@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pruebas de interfaz · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="pruebas">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 13</span><h1>Pruebas de interfaz</h1><p class="lede">Olga Montoya cambia una línea del panel de pedidos y no sabe si rompió algo. Puede abrir el navegador y probar a mano cada pantalla, cada filtro y el formulario de nuevo pedido, o puede dejar que unas pruebas lo hagan en segundos, cada vez. Este capítulo arma esas pruebas por niveles: funciones con Vitest, componentes con Testing Library buscando lo que ve la persona, la API simulada con MSW, Playwright con el Chrome instalado creando el pedido 60234 de Renata de punta a punta, capturas que detectan un cambio de un píxel y todo junto en la integración continua.</p></header>
+<section><h2>Qué probar en el frontend. La pirámide y TDD están en Ingeniería de software</h2><div class="prose"><p>Olga Montoya ya tiene el panel de pedidos de Tienda Ejemplo: la lista que el equipo de atención filtra por estado, la tabla con sus estados de carga, vacío y error del <a href="05-consumir-apis.html">capítulo 5</a> y el formulario de nuevo pedido del <a href="06-formularios.html">capítulo 6</a>. Cada semana le piden algo nuevo, y cada cambio puede romper lo que ya andaba. Este capítulo arma la red que la protege: pruebas automáticas, escritas una vez y repetidas en cada cambio.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un piloto no confía en su memoria antes de despegar: recorre una lista de chequeo. No revisa cómo se fabricó cada tornillo, sino lo que importa para volar: que los flaps se muevan, que los instrumentos marquen, que el combustible alcance. Y la lista no se hace una vez al comprar el avión, sino antes de cada vuelo. Las pruebas de interfaz son esa lista: revisan lo que la persona va a usar, y se repiten antes de cada entrega.</p></div><div class="prose"><p>Qué es una prueba automática, por qué se escriben, la <b>pirámide de pruebas</b> (<i>test pyramid</i>) con sus unitarias, de integración y de punta a punta, los dobles de prueba y el ciclo de <b>TDD</b> (<i>Test-Driven Development</i>, desarrollo guiado por pruebas) están explicados en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/08-pruebas.html" target="_blank" rel="noopener">Ingeniería de software, cap. 8 «Pruebas»</a>. Aquí se usan esas ideas y se adaptan a la interfaz, que tiene tres particularidades:</p><ol class="steps"><li><span><b>La interfaz se usa, no se llama.</b> Una función del servidor recibe parámetros; un componente recibe clics, teclas y lectores de pantalla. Lo que hay que probar es lo que pasa cuando una persona hace algo.</span></li><li><span><b>Casi todo depende de la red.</b> La lista de pedidos no existe sin la API. Hay que decidir en cada nivel si la red es real, simulada o ninguna.</span></li><li><span><b>Lo que se ve también es comportamiento.</b> Un botón tapado por otro, un total que se sale de su celda o un texto gris sobre gris no rompen ninguna función, pero rompen la pantalla.</span></li></ol><p>Por eso en el frontend la pirámide se dibuja con otra forma. En 2018, Kent C. Dodds, el autor de Testing Library, propuso el <b>trofeo de pruebas</b> (<i>testing trophy</i>): una base de <b>análisis estático</b> (tipos y <i>linter</i>, que atrapan errores sin ejecutar nada), una capa delgada de <b>unitarias</b>, un cuerpo ancho de <b>pruebas de integración</b> (varios componentes juntos, con su cliente HTTP real y la red simulada) y una punta de pruebas <b>de punta a punta</b> (<i>end-to-end</i>, E2E) en un navegador de verdad. El argumento es de costo y confianza: las de integración dan casi tanta confianza como las de punta a punta y cuestan casi tan poco como las unitarias.</p></div><figure class="fig fig-esquema" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="La pirámide del frontend con forma de trofeo. De abajo hacia arriba: estáticas, el linter y los tipos marcan una variable sin usar; unitarias, formatearDinero convierte 173.70 en 173,70 USD, de 1 a 4 ms; de componentes e integración, la capa más ancha, la lista con su cliente HTTP real contra la API simulada con MSW, de 9 a 712 ms; de punta a punta, Playwright abre Chrome y crea el pedido 60234, unos 2,6 s. A la izquierda, una flecha que sube: más confianza en que la persona puede usar el panel. A la derecha, otra que sube: más lentas y más caras de mantener.">
+<defs>
+<marker id="f11d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="450" y="28" class="t t-b" text-anchor="middle">El trofeo de pruebas del panel de pedidos</text>
+
+<path d="M335 52H565L580 120H320Z" class="c-apl"/>
+<text x="450" y="80" class="t t-b k-apl" text-anchor="middle">De punta a punta</text>
+<text x="450" y="98" class="t t-s" text-anchor="middle">Playwright + Chrome crean el 60234</text>
+<text x="450" y="113" class="t t-s t-m" text-anchor="middle">~2,6 s</text>
+
+<path d="M300 128H600L650 258H250Z" class="c-tra"/>
+<text x="450" y="168" class="t t-b k-tra" text-anchor="middle">De componentes e integración</text>
+<text x="450" y="190" class="t t-s" text-anchor="middle">ListaPedidos + su cliente HTTP real</text>
+<text x="450" y="207" class="t t-s" text-anchor="middle">contra la API simulada con MSW</text>
+<text x="450" y="230" class="t t-s t-m" text-anchor="middle">de 9 a 712 ms cada una · la capa más ancha</text>
+
+<path d="M380 266H520L530 330H370Z" class="c-red"/>
+<text x="450" y="292" class="t t-b k-red" text-anchor="middle">Unitarias</text>
+<text x="450" y="310" class="t t-s" text-anchor="middle">173.70 → «173,70 USD»</text>
+<text x="450" y="325" class="t t-s t-m" text-anchor="middle">de 1 a 4 ms</text>
+
+<rect x="300" y="338" width="300" height="62" rx="6" class="c-enl"/>
+<text x="450" y="362" class="t t-b k-enl" text-anchor="middle">Estáticas</text>
+<text x="450" y="380" class="t t-s" text-anchor="middle">linter y tipos: una variable sin usar</text>
+<text x="450" y="394" class="t t-s t-m" text-anchor="middle">sin ejecutar nada</text>
+
+<path d="M190 400V60" class="ln" marker-end="url(#f11d1-a)"/>
+<text x="170" y="230" class="t t-s" text-anchor="middle" transform="rotate(-90 170 230)">más confianza en que la persona puede usarlo</text>
+<path d="M710 400V60" class="ln" marker-end="url(#f11d1-a)"/>
+<text x="735" y="230" class="t t-s" text-anchor="middle" transform="rotate(-90 735 230)">más lentas y más caras de mantener</text>
+<text x="450" y="436" class="t t-s t-m" text-anchor="middle">Tiempos medidos con el proyecto cap11_pruebas en la máquina donde se escribió el curso.</text>
+<text x="450" y="456" class="t t-s t-m" text-anchor="middle">La pirámide clásica y TDD: Ingeniería de software, cap. 8.</text>
+</svg></div><figcaption><b>La pirámide del frontend, con forma de trofeo.</b> De abajo hacia arriba, cuatro capas con un ejemplo del panel en cada una. Estáticas: el <i>linter</i> y los tipos marcan una variable sin usar. Unitarias: <code>formatearDinero</code> convierte <code>173.70</code> en «173,70 USD». De componentes e integración, la capa más ancha: la lista con su cliente HTTP real contra la API simulada con MSW. De punta a punta: Playwright abre Chrome y crea el pedido 60234. A la izquierda, una flecha que sube: más confianza en que la persona puede usar el panel. A la derecha, otra: más lentas y más caras de mantener. Las cifras de tiempo son las del proyecto del capítulo en la máquina donde se escribió: de 1 a 4 ms una unitaria, de 9 a 712 ms una de componente, unos 2,6 s la de punta a punta.</figcaption></figure><div class="prose"><p>La regla que ordena todo el capítulo viene de Testing Library, y la cumplen las cuatro capas: <b>cuanto más se parezcan las pruebas a la forma en que se usa el programa, más confianza pueden dar</b>. Una prueba que revisa que el componente tenga la clase CSS <code>estado-entregado</code> sabe cómo está hecho por dentro; una que busca el texto «entregado» sabe lo que ve la persona. La primera falla cuando alguien cambia el nombre de la clase, aunque nada cambió para el usuario; la segunda falla solo cuando la persona deja de ver el estado. A los detalles internos (nombres de variables, clases, el estado de un <code>useState</code>, cuántas veces se dibujó algo) se les llama <b>detalles de implementación</b> (<i>implementation details</i>), y una buena prueba de interfaz no los toca.</p><p>¿Qué conviene probar, entonces? En el panel de Olga, lo que el equipo de atención notaría si se rompe:</p><div class="tbl"><table><thead><tr><th>Qué</th><th>Ejemplo en el panel</th><th>Nivel que lo atrapa</th></tr></thead><tbody><tr><td>Cálculos y formatos</td><td>90,80 USD como suma de 22,90 y 67,90</td><td>unitaria</td></tr><tr><td>Lo que muestra un componente</td><td>el estado «entregado» como texto, no solo como color</td><td>de componente</td></tr><tr><td>Los cuatro estados de una petición</td><td>cargando, vacío, error con <code>traceId</code> y con datos</td><td>de integración con MSW</td></tr><tr><td>Reglas de interacción</td><td>un doble clic en «Crear pedido» manda una sola petición</td><td>de integración</td></tr><tr><td>El camino principal completo</td><td>crear el 60234 y verlo en la lista</td><td>de punta a punta</td></tr><tr><td>Cómo se ve</td><td>la tabla no cambió de tamaño ni de color</td><td>regresión visual</td></tr><tr><td>Que se pueda usar con teclado y lector</td><td>etiquetas, roles, contraste</td><td>auditoría con axe</td></tr></tbody></table></div></div></section>
+<section><h2>Vitest y Jest</h2><div class="prose"><p>Un <b>ejecutor de pruebas</b> (<i>test runner</i>) busca los archivos de prueba, los corre, compara lo que pasó con lo que se esperaba y te dice qué falló. En JavaScript, durante casi una década el ejecutor de referencia fue <b>Jest</b>, creado en Facebook y, desde 2022, a cargo de la OpenJS Foundation. Jest trajo todo en una caja: el ejecutor, las aserciones con <code>expect</code>, los dobles de prueba con <code>jest.fn()</code> y las capturas de texto (<i>snapshots</i>).</p><p><b>Vitest</b> nació en el ecosistema de Vite con una idea sencilla: si el proyecto ya transforma su código con Vite (JSX, módulos ES, alias, CSS), las pruebas deberían usar la misma transformación en lugar de una configuración aparte. Su API es casi la misma de Jest (<code>describe</code>, <code>it</code>, <code>expect</code>; <code>vi.fn()</code> en lugar de <code>jest.fn()</code>), así que pasar de uno a otro suele ser cambiar las importaciones. La diferencia práctica más visible está en los módulos ES: Vitest los usa de fábrica, mientras que la documentación de Jest todavía describe su soporte de ECMAScript Modules como experimental. Jest sigue siendo enorme y estable, sobre todo en proyectos con Babel, React Native o configuraciones antiguas; Vitest es lo habitual en un proyecto nuevo con Vite, como el del curso.</p><p>En <code>panel-ejemplo</code>, la configuración común de la raíz (<code>vite.config.js</code>) ya trae Vitest con <b>jsdom</b>, una implementación en JavaScript del DOM y de las API del navegador que corre en Node. jsdom permite montar componentes de React sin abrir un navegador, con una limitación que conviene recordar: no dibuja nada. No calcula tamaños ni posiciones (<code>getBoundingClientRect</code> devuelve ceros) y no sabe si un botón está tapado por otro. Por eso hay cosas que solo puede probar un navegador de verdad.</p><p>La prueba más simple del capítulo no necesita ni el DOM. Es <code>cap11_pruebas/src/dinero.test.js</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { describe, expect, it } from "vitest";</span>
+<span class="ln">import { formatearDinero, totalDeLineas } from "./dinero.js";</span>
+<span class="ln">import { productos } from "./pruebas/datos.js";</span>
+<span class="ln"></span>
+<span class="ln">describe("formatearDinero", () =&gt; {</span>
+<span class="ln">  it("usa coma decimal y la moneda al final", () =&gt; {</span>
+<span class="ln">    expect(formatearDinero({ monto: "173.70", moneda: "USD" })).toBe("173,70 USD");</span>
+<span class="ln">  });</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">describe("totalDeLineas", () =&gt; {</span>
+<span class="ln">  it("suma en centavos: 1 cafetera + 1 olla = 90,80", () =&gt; {</span>
+<span class="ln">    const lineas = [{ productoId: 40, cantidad: 1 }, { productoId: 61, cantidad: 1 }];</span>
+<span class="ln">    expect(totalDeLineas(lineas, productos)).toEqual({ monto: "90.80", moneda: "USD" });</span>
+<span class="ln">  });</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cada <code>it</code> es un caso: un nombre que dice qué se espera, una preparación, una acción y una verificación, la estructura de tres pasos del capítulo 8 de Ingeniería de software. <code>toBe</code> compara con <code>===</code>; <code>toEqual</code> compara la forma completa de un objeto.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Las pruebas del panel y la que falla a propósito</h3></div><p>Vas a descargar el proyecto del curso, instalarlo una vez y correr las 12 pruebas de Vitest del capítulo, y después la prueba roja contra una versión rota de la fila de pedido. Necesitas Node 22.18 o más nuevo. Si ya tienes <code>panel-ejemplo</code> instalado de un capítulo anterior, entra en su carpeta y empieza por la línea de <code>npx vitest</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap11_pruebas --reporter=verbose</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap11_pruebas/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap11_pruebas --reporter=verbose</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap11_pruebas/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera corrida, lee el tiempo de cada prueba: las de <code>dinero.test.js</code>, las de <code>FilaPedido.test.jsx</code> y las de <code>NuevoPedido.test.jsx</code>.</span></li><li><span>En la segunda, lee los dos mensajes de error y abre <code>cap11_pruebas/src/roto/FilaPedido.jsx</code> para ver qué se rompió.</span></li></ol><p><b>Qué observar:</b> la primera corrida termina con <code>Tests  12 passed (12)</code>. En la máquina donde se escribió el curso, las unitarias tardaron de 1 a 4 ms, las de componente entre 9 y 172 ms y las del formulario, entre 423 y 712 ms: cada nivel cuesta unas cien veces más que el anterior. La segunda termina con <code>Tests  2 failed (2)</code>, y los mensajes no hablan de clases ni de variables, sino de lo que la persona no encontró: <code>Unable to find an element with the text: 173,70 USD</code> y <code>... with the text: entregado</code>. La versión rota muestra <code>173.70</code> y un punto de color. Los tiempos cambian de una máquina a otra.</p></div></section>
+<section><h2>Testing Library: probar como lo usa una persona</h2><div class="prose"><p><b>Testing Library</b> es una familia de bibliotecas (para React, Vue, Angular, Svelte y el DOM a secas) que Kent C. Dodds publicó en 2018. Su aporte no es técnico sino de disciplina: te obliga a buscar los elementos como los busca una persona, y te hace difícil tocar los detalles de implementación. No tiene una función para leer el estado de un componente ni para llamar a sus métodos; tiene funciones para encontrar «el botón que se llama Crear pedido» o «el campo cuya etiqueta es Cliente».</p><p>Esas funciones se llaman <b>consultas</b> (<i>queries</i>), y la documentación las ordena por preferencia:</p></div><figure class="fig fig-comparacion" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="Qué consulta de Testing Library usar, en orden de preferencia. Siete peldaños. Primero getByRole, por rol y nombre, como un lector de pantalla: lo encuentran una persona que ve y una que usa lector de pantalla. Después getByLabelText, también para los dos. getByPlaceholderText, getByText, getByDisplayValue y getByAltText o getByTitle: solo quien ve. Al final getByTestId, la salida de emergencia: nadie, solo la prueba.">
+<text x="30" y="28" class="t t-b">Consultas de Testing Library, de la más parecida a una persona a la menos</text>
+<text x="30" y="56" class="t t-xs t-m">CONSULTA</text>
+<text x="330" y="56" class="t t-xs t-m">EJEMPLO EN EL PANEL</text>
+<text x="660" y="56" class="t t-xs t-m">QUIÉN ENCUENTRA LO MISMO</text>
+<g>
+<rect x="30" y="66" width="840" height="40" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="44" y="91" class="t t-b t-mono">1 getByRole</text>
+<text x="330" y="91" class="t t-s t-mono">("button", {name: "Crear pedido"})</text>
+<text x="660" y="91" class="t t-s">quien ve y quien usa lector</text>
+</g>
+<g>
+<rect x="30" y="112" width="840" height="40" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="44" y="137" class="t t-b t-mono">2 getByLabelText</text>
+<text x="330" y="137" class="t t-s t-mono">("Cliente")</text>
+<text x="660" y="137" class="t t-s">quien ve y quien usa lector</text>
+</g>
+<g>
+<rect x="30" y="158" width="840" height="40" rx="6" class="caja"/>
+<text x="44" y="183" class="t t-b t-mono">3 getByPlaceholderText</text>
+<text x="330" y="183" class="t t-s t-mono">("Busca por número")</text>
+<text x="660" y="183" class="t t-s">solo quien ve (y se borra al escribir)</text>
+</g>
+<g>
+<rect x="30" y="204" width="840" height="40" rx="6" class="caja"/>
+<text x="44" y="229" class="t t-b t-mono">4 getByText</text>
+<text x="330" y="229" class="t t-s t-mono">("173,70 USD")</text>
+<text x="660" y="229" class="t t-s">quien ve; texto que no es interactivo</text>
+</g>
+<g>
+<rect x="30" y="250" width="840" height="40" rx="6" class="caja"/>
+<text x="44" y="275" class="t t-b t-mono">5 getByDisplayValue</text>
+<text x="330" y="275" class="t t-s t-mono">("1")  el valor de un campo</text>
+<text x="660" y="275" class="t t-s">quien ve el campo lleno</text>
+</g>
+<g>
+<rect x="30" y="296" width="840" height="40" rx="6" class="caja"/>
+<text x="44" y="321" class="t t-b t-mono">6 getByAltText / getByTitle</text>
+<text x="330" y="321" class="t t-s t-mono">("Logo de Tienda Ejemplo")</text>
+<text x="660" y="321" class="t t-s">poco confiable para lectores</text>
+</g>
+<g>
+<rect x="30" y="342" width="840" height="40" rx="6" class="caja" style="stroke-dasharray:4 4"/>
+<text x="44" y="367" class="t t-b t-mono t-m">7 getByTestId</text>
+<text x="330" y="367" class="t t-s t-mono t-m">data-testid="fila-59521"</text>
+<text x="660" y="367" class="t t-s t-b" style="fill:var(--warm)">nadie: solo la prueba</text>
+</g>
+<text x="30" y="410" class="t t-s t-m">Si getByRole no encuentra el botón por su nombre, es probable que un lector de pantalla tampoco.</text>
+</svg></div><figcaption><b>Qué consulta usar, en orden de preferencia.</b> Una escalera de siete peldaños, del más parecido a una persona al menos. Arriba, en verde, <code>getByRole</code>: busca por el rol de accesibilidad y su nombre, como un lector de pantalla (<code>getByRole("button", { name: "Crear pedido" })</code>). Después <code>getByLabelText</code> (el campo de la etiqueta «Cliente»), <code>getByPlaceholderText</code>, <code>getByText</code> (el texto «173,70 USD»), <code>getByDisplayValue</code> y <code>getByAltText</code> o <code>getByTitle</code>. Abajo, en gris, <code>getByTestId</code>, la salida de emergencia: un atributo <code>data-testid</code> que la persona no ve. A la derecha de cada peldaño, quién encuentra lo mismo: «una persona que ve y una que usa lector de pantalla», «solo quien ve», «nadie: solo la prueba».</figcaption></figure><div class="prose"><p>La consulta preferida, <code>getByRole</code>, tiene un efecto secundario valioso: si la prueba no encuentra el botón por su rol y su nombre, es probable que un lector de pantalla tampoco. Escribir la prueba con roles empuja a escribir el marcado accesible del <a href="09-accesibilidad.html">capítulo 9</a>. Las variantes de cada consulta dicen qué pasa si no hay nada: <code>getBy…</code> falla al instante, <code>queryBy…</code> devuelve <code>null</code> (para comprobar que algo <b>no</b> está) y <code>findBy…</code> espera, reintentando hasta un plazo, a que aparezca (para lo que llega después de una petición).</p><p>La prueba de la fila del pedido 59521 se lee casi como la describiría una persona:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">it("muestra el número, la fecha, el estado y el total del pedido 59521", () =&gt; {</span>
+<span class="ln">  render(&lt;table&gt;&lt;tbody&gt;&lt;FilaPedido pedido={pedido59521} /&gt;&lt;/tbody&gt;&lt;/table&gt;);</span>
+<span class="ln">  const fila = screen.getByRole("row", { name: /59521/ });</span>
+<span class="ln">  expect(within(fila).getByRole("rowheader")).toHaveTextContent("59521");</span>
+<span class="ln">  expect(within(fila).getByText("14-10-2026 19:32")).toBeInTheDocument();</span>
+<span class="ln">  expect(within(fila).getByText("173,70 USD")).toBeInTheDocument();</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>render</code> monta el componente en el DOM de jsdom; <code>screen</code> es la pantalla entera; <code>within</code> limita la búsqueda a una parte. <code>toBeInTheDocument</code> y <code>toHaveTextContent</code> vienen de <b>jest-dom</b>, un conjunto de comparadores para el DOM que la raíz del proyecto carga en <code>vitest.setup.js</code>.</p><p>Para interactuar se usa <b>user-event</b>, que simula lo que hace una persona con la secuencia completa de eventos del navegador: al hacer clic, primero el puntero entra, luego se presiona, luego se suelta; al escribir, una tecla por vez. Es la diferencia con disparar a mano un evento <code>click</code> suelto, que se salta pasos que un componente real sí recibe. El formulario de nuevo pedido se prueba así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const usuario = userEvent.setup();</span>
+<span class="ln">render(&lt;NuevoPedido /&gt;);</span>
+<span class="ln">await screen.findByRole("option", { name: "Renata Ortiz" });      // espera a que lleguen los clientes</span>
+<span class="ln">await usuario.selectOptions(screen.getByRole("combobox", { name: "Cliente" }), "Renata Ortiz");</span>
+<span class="ln">await usuario.selectOptions(screen.getByRole("combobox", { name: "Producto" }), "Cafetera modelo A");</span>
+<span class="ln">await usuario.click(screen.getByRole("button", { name: "Agregar línea" }));</span>
+<span class="ln">// ... la Olla modelo E ...</span>
+<span class="ln">await usuario.click(screen.getByRole("button", { name: "Crear pedido" }));</span>
+<span class="ln">expect(await screen.findByRole("status")).toHaveTextContent("Pedido 60234 creado por 90,80 USD.");</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La primera línea con <code>findByRole</code> no es decorado. En la primera versión de esta prueba no estaba, y la prueba pasaba casi siempre y fallaba a veces: elegía «Renata Ortiz» antes de que la respuesta de la API llenara la lista de clientes. A una prueba que pasa o falla sin que cambie el código se le llama <b>prueba inestable</b> (<i>flaky test</i>), y la causa más común en la interfaz es esa: no esperar lo que llega tarde. La cura es esperar algo que ve la persona (la opción en la lista), nunca un tiempo fijo.</p></div><div class="lab" id="11-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Rompe un componente y mira qué pruebas fallan y por qué</h3></div><p class="hint">Elige un cambio en el panel: dos refactorizaciones que no cambian nada para la persona (renombrar una clase, cambiar <code>useState</code> por <code>useReducer</code>) y cinco fallas reales o visuales. La tabla muestra qué pasa con siete pruebas: una que revisa detalles de implementación y las seis del proyecto (componente, integración con MSW, formulario, punta a punta, visual y axe), con el mensaje de cada una que falla. Abajo se cuentan las falsas alarmas y las fallas que nadie atrapó. Los mensajes son los que imprimen Vitest y Playwright en el proyecto; la prueba de detalles es un ejemplo de lo que no conviene escribir.</p><style>
+[id="11-lab-2"] .c11l2-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="11-lab-2"] .c11l2-desc{border-left:4px solid var(--line);padding:6px 10px;margin:10px 0;font:500 .86rem/1.5 var(--f-body);background:var(--paper);border-radius:0 8px 8px 0}
+[id="11-lab-2"] .c11l2-desc.inocuo{border-left-color:var(--good)}
+[id="11-lab-2"] .c11l2-desc.real{border-left-color:var(--warm)}
+[id="11-lab-2"] .c11l2-pruebas{display:grid;gap:6px}
+[id="11-lab-2"] .c11l2-p{border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card);display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:2px 8px;align-items:baseline}
+[id="11-lab-2"] .c11l2-p .ic{font:700 .95rem var(--f-mono);grid-row:span 2}
+[id="11-lab-2"] .c11l2-p .nom{font:600 .86rem var(--f-body)}
+[id="11-lab-2"] .c11l2-p .nom small{font:500 .74rem var(--f-mono);color:var(--muted);margin-left:6px}
+[id="11-lab-2"] .c11l2-p pre{grid-column:2;margin:2px 0 0;font:500 .72rem/1.45 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+[id="11-lab-2"] .c11l2-p.ok .ic{color:var(--good)}
+[id="11-lab-2"] .c11l2-p.falla{border-color:var(--warm)}
+[id="11-lab-2"] .c11l2-p.falla .ic{color:var(--warm)}
+[id="11-lab-2"] .c11l2-p.falsa{border-color:var(--warm);border-style:dashed}
+[id="11-lab-2"] .c11l2-p.mala{background:var(--paper)}
+[id="11-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">Siete pruebas sobre el panel de pedidos. Los mensajes de las seis del proyecto son los que imprimieron Vitest y Playwright con cada cambio, en la máquina donde se escribió el curso. La primera, «detalles», revisa cómo está hecho el componente por dentro (una clase CSS y su estado interno): es el tipo de prueba que el capítulo desaconseja. Las otras seis son las del proyecto <code>cap11_pruebas</code>.</p>
+<span class="c11l2-rot">El cambio en el panel</span>
+<div class="btns" id="c11l2-cambio" role="group" aria-label="Cambio en el panel">
+  <button type="button" data-v="clase" aria-pressed="true">renombrar una clase CSS</button>
+  <button type="button" data-v="reducer" aria-pressed="false">useState → useReducer</button>
+  <button type="button" data-v="total" aria-pressed="false">total sin formato</button>
+  <button type="button" data-v="color" aria-pressed="false">estado solo con color</button>
+  <button type="button" data-v="etiqueta" aria-pressed="false">sin etiqueta «Estado»</button>
+  <button type="button" data-v="boton" aria-pressed="false">botón siempre deshabilitado</button>
+  <button type="button" data-v="margen" aria-pressed="false">relleno de 8 a 10 px</button>
+</div>
+<div class="c11l2-desc" id="c11l2-desc"></div>
+<div class="c11l2-pruebas" id="c11l2-pruebas"></div>
+<div class="readout texto" id="c11l2-out" aria-live="polite"></div></div></section>
+<section><h2>Simular la API con MSW</h2><div class="prose"><p>Para probar la lista de pedidos hace falta que alguien responda <code>GET /api/v1/pedidos</code>. Hay tres opciones. La primera es levantar la API simulada de verdad (<code>npm run api</code>), que funciona pero hace a las pruebas lentas y dependientes de un proceso externo. La segunda es reemplazar <code>fetch</code> por una función falsa con <code>vi.fn()</code>, que es rápida pero ata la prueba a cómo hace las peticiones el componente: si mañana Olga cambia <code>fetch</code> por otro cliente HTTP, todas las pruebas se rompen aunque el panel funcione igual. La tercera es la que usa el capítulo: interceptar las peticiones a nivel de red.</p></div><div class="analogia"><b>Imagínalo así</b><p>En un simulador de vuelo, la cabina es la de verdad: los mismos instrumentos, las mismas palancas. Lo simulado es el mundo de afuera: el viento, la pista, la torre de control. El piloto no sabe que no está volando, y por eso lo que aprende sirve en el avión. MSW hace eso con el panel: el componente, su cliente HTTP y su <code>fetch</code> son los de verdad; lo simulado es el servidor del otro lado.</p></div><div class="prose"><p><b>MSW</b> (<i>Mock Service Worker</i>) es una biblioteca de Artem Zakharchenko que intercepta las peticiones donde salen. En el navegador usa un <b>Service Worker</b>, el mismo mecanismo que permite a una aplicación funcionar sin conexión: un script que se interpone entre la página y la red. En Node, donde no hay Service Workers, intercepta los módulos de red. En los dos casos, las peticiones se atienden con <b>manejadores</b> (<i>handlers</i>) que tú escribes, y el código de la aplicación no se entera de nada. El proyecto usa MSW 3, que ya está en la raíz de <code>panel-ejemplo</code>.</p></div><figure class="fig fig-flujo" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:740px" role="img" aria-label="Una petición atendida por MSW. Participantes: la prueba, el componente ListaPedidos, el cliente api.js, el interceptor de MSW y el manejador. 1: la prueba hace render de ListaPedidos. 2: el componente llama a listarPedidos. 3: el cliente hace fetch de /api/v1/pedidos?limite=10, igual que en el navegador. 4: el interceptor la atrapa antes de que salga a la red; aquí no hay servidor. 5: busca el manejador GET */api/v1/pedidos y lo llama. 6: el manejador responde data con los pedidos 59521 y 59530 y meta total 2. 7: el cliente recibe la respuesta como si viniera del servidor y el componente dibuja dos filas. Variante: server.use cambia, solo para esa prueba, la respuesta por un 503 servicio-no-disponible con traceId.">
+<defs>
+<marker id="f11d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f11d3-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker>
+<marker id="f11d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+</defs>
+<rect x="20" y="16" width="130" height="42" rx="8" class="caja"/><text x="85" y="42" class="t t-b" text-anchor="middle">Prueba</text>
+<rect x="190" y="16" width="150" height="42" rx="8" class="caja"/><text x="265" y="42" class="t t-b t-mono" text-anchor="middle">ListaPedidos</text>
+<rect x="380" y="16" width="130" height="42" rx="8" class="caja"/><text x="445" y="42" class="t t-b t-mono" text-anchor="middle">api.js</text>
+<rect x="550" y="16" width="150" height="42" rx="8" class="c-apl"/><text x="625" y="42" class="t t-b k-apl" text-anchor="middle">Interceptor MSW</text>
+<rect x="740" y="16" width="140" height="42" rx="8" class="c-apl"/><text x="810" y="42" class="t t-b k-apl" text-anchor="middle">Manejador</text>
+<path d="M85 58V400M265 58V400M445 58V400M625 58V400M810 58V400" class="vida"/>
+<path d="M85 90H261" class="ln" marker-end="url(#f11d3-a)"/><text x="173" y="83" class="t t-s" text-anchor="middle">① render(&lt;ListaPedidos/&gt;)</text>
+<path d="M265 128H441" class="ln" marker-end="url(#f11d3-a)"/><text x="355" y="121" class="t t-s" text-anchor="middle">② listarPedidos()</text>
+<path d="M445 166H621" class="ln s-apl" marker-end="url(#f11d3-p)"/><text x="535" y="159" class="t t-s t-mono" text-anchor="middle">③ fetch …/pedidos?limite=10</text>
+<rect x="612" y="180" width="26" height="40" rx="3" class="c-apl"/>
+<text x="650" y="198" class="t t-s t-b k-apl">④ la atrapa:</text>
+<text x="650" y="213" class="t t-s">aquí no hay servidor</text>
+<path d="M625 240H806" class="ln s-apl" marker-end="url(#f11d3-p)"/><text x="715" y="233" class="t t-s t-mono" text-anchor="middle">⑤ GET */api/v1/pedidos</text>
+<path d="M810 284H449" class="ln" style="stroke:var(--good)" marker-end="url(#f11d3-g)"/>
+<text x="630" y="277" class="t t-s t-mono" text-anchor="middle">⑥ 200 {data: [59521, 59530], meta: {total: 2}}</text>
+<path d="M445 324H269" class="ln" style="stroke:var(--good)" marker-end="url(#f11d3-g)"/><text x="355" y="317" class="t t-s" text-anchor="middle">⑦ como si viniera del servidor</text>
+<rect x="196" y="340" width="138" height="44" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="265" y="358" class="t t-s t-b" text-anchor="middle">dibuja dos filas</text>
+<text x="265" y="374" class="t t-s t-mono" text-anchor="middle">59521 · 59530</text>
+<rect x="20" y="420" width="860" height="66" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="36" y="444" class="t t-s t-b" style="fill:var(--warm)">Variante de error, solo para una prueba:</text>
+<text x="36" y="464" class="t t-s t-mono">server.use(http.get("*/api/v1/pedidos", () =&gt; errorApi(503, "servicio-no-disponible", …)))</text>
+<text x="36" y="480" class="t t-s">→ el componente muestra la alerta con el traceId 4f9c2a7e1b3d5f60; después de la prueba, resetHandlers() vuelve a la respuesta de fábrica.</text>
+</svg></div><figcaption><b>Una petición atendida por MSW.</b> Cinco participantes con sus líneas de vida: la prueba, el componente <code>ListaPedidos</code>, el cliente <code>api.js</code>, el interceptor de MSW y el manejador. ① La prueba hace <code>render(&lt;ListaPedidos /&gt;)</code>. ② El componente llama a <code>listarPedidos()</code>. ③ El cliente hace <code>fetch("…/api/v1/pedidos?limite=10")</code>, igual que en el navegador. ④ El interceptor la atrapa antes de que salga a la red (una barrera dibujada: «aquí no hay servidor»). ⑤ Busca un manejador que coincida con <code>GET */api/v1/pedidos</code> y lo llama. ⑥ El manejador responde <code>{data: [59521, 59530], meta: {total: 2}}</code>. ⑦ El cliente recibe la respuesta como si viniera del servidor y el componente dibuja dos filas. Abajo, la variante de error: <code>server.use(...)</code> cambia solo para esa prueba la respuesta por un <code>503 servicio-no-disponible</code> con <code>traceId</code>.</figcaption></figure><div class="prose"><p>Los manejadores del capítulo están en <code>cap11_pruebas/src/pruebas/servidor.js</code>. Responden con el mismo sobre de <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">algunos lineamientos de referencia</a> que la API de Diego Paz: <code>data</code> en el éxito, <code>error</code> con <code>codigo</code>, <code>mensaje</code> y <code>traceId</code> en el fallo.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { http, HttpResponse } from "msw";</span>
+<span class="ln">import { setupServer } from "msw/node";</span>
+<span class="ln"></span>
+<span class="ln">export const manejadores = [</span>
+<span class="ln">  http.get("*/api/v1/pedidos", ({ request }) =&gt; {</span>
+<span class="ln">    const estado = new URL(request.url).searchParams.get("estado");</span>
+<span class="ln">    const data = estado ? pedidos.filter((p) =&gt; p.estado === estado) : pedidos;</span>
+<span class="ln">    return HttpResponse.json({ data, meta: { limite: 10, total: data.length, siguienteCursor: null } });</span>
+<span class="ln">  }),</span>
+<span class="ln">  http.post("*/api/v1/pedidos", () =&gt;</span>
+<span class="ln">    HttpResponse.json({ data: pedido60234 }, { status: 201, headers: { Location: "/api/v1/pedidos/60234" } }),</span>
+<span class="ln">  ),</span>
+<span class="ln">];</span>
+<span class="ln">export const server = setupServer(...manejadores);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El archivo <code>preparar.js</code> lo enciende antes de las pruebas (<code>server.listen</code>), devuelve los manejadores a los de fábrica después de cada una (<code>server.resetHandlers</code>) y lo apaga al final. La opción <code>onUnhandledRequest: "error"</code> hace que una prueba falle si el componente pide una ruta que nadie simuló: así no hay peticiones escapándose a una red real. Cada prueba puede cambiar la respuesta para su caso:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">it("muestra el error con su código de rastreo cuando la API responde 503", async () =&gt; {</span>
+<span class="ln">  server.use(http.get("*/api/v1/pedidos", () =&gt; errorApi(503, "servicio-no-disponible", "El servicio no está disponible.")));</span>
+<span class="ln">  render(&lt;ListaPedidos /&gt;);</span>
+<span class="ln">  const alerta = await screen.findByRole("alert");</span>
+<span class="ln">  expect(alerta).toHaveTextContent("servicio-no-disponible");</span>
+<span class="ln">  expect(alerta).toHaveTextContent("4f9c2a7e1b3d5f60");</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con cuatro pruebas así se cubren los cuatro estados de la lista: cargando, con datos, vacía y con error. Otra comprueba el filtro: elige «pagado» en el desplegable y verifica que la petición llevó <code>estado=pagado</code> y que solo queda el 59530 de Martina García. Y una del formulario comprueba una regla que importa mucho en una tienda: que un doble clic en «Crear pedido» mande <b>una sola</b> petición, con la clave <code>Idempotency-Key</code> que se genera una vez por intención, como pide <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">Backend y APIs, cap. 16</a>.</p><p>Los mismos manejadores sirven en el navegador. Con <code>setupWorker</code> en lugar de <code>setupServer</code>, MSW registra su Service Worker y el panel funciona en desarrollo sin ninguna API levantada; en la pestaña Red de las DevTools, las respuestas aparecen marcadas como servidas por el Service Worker. Es útil para trabajar en una pantalla antes de que exista su ruta en el servidor, siempre que el contrato esté acordado.</p></div></section>
+<section><h2>Playwright: pruebas de punta a punta</h2><div class="prose"><p>Las pruebas con jsdom y MSW tienen dos puntos ciegos: no hay navegador que dibuje, y no hay servidor de verdad. Una prueba <b>de punta a punta</b> quita las dos simulaciones: abre un navegador real, carga la aplicación servida como en desarrollo o producción y la usa contra una API que corre de verdad. Es la que más se parece a una persona usando el panel, y la más lenta y frágil de todas.</p><p>La historia de estas herramientas empieza con <b>Selenium</b> (2004), que controlaba el navegador desde afuera y cuyo protocolo se volvió la norma <b>WebDriver</b> del W3C en 2018. Después llegaron Cypress, que corre dentro del navegador, y Puppeteer, de Google, para controlar Chrome. En enero de 2020, parte del equipo que había hecho Puppeteer publicó en Microsoft <b>Playwright</b>, que controla Chromium, Firefox y WebKit con una sola API y que hoy es una de las herramientas más usadas para esto. Tres ideas lo hacen menos frágil que sus antecesores:</p><ul><li><b>Localizadores</b> (<i>locators</i>) por rol y por texto, los mismos de Testing Library: <code>page.getByRole("button", { name: "Crear pedido" })</code>.</li><li><b>Espera automática</b> (<i>auto-waiting</i>): antes de hacer clic, espera a que el elemento exista, sea visible, esté habilitado y no se mueva. No hace falta escribir esperas fijas.</li><li><b>Aserciones que reintentan</b> (<i>web-first assertions</i>): <code>await expect(fila).toBeVisible()</code> vuelve a mirar hasta que se cumple o se agota el plazo (5 segundos por defecto).</li></ul><p>El proyecto no descarga navegadores. La configuración de <code>cap11_pruebas/playwright.config.js</code> dice <code>channel: "chrome"</code>, que le pide a Playwright usar el Google Chrome que ya está instalado en la máquina en lugar de bajar su propia copia de Chromium. Esa configuración también levanta lo que la prueba necesita y lo apaga al terminar: la API simulada de la raíz y el servidor de Vite del capítulo, cada uno en su puerto (<code>PUERTO_API</code> y <code>PUERTO_WEB</code>, 8000 y 5173 si no se dice otro).</p></div><figure class="fig fig-arquitectura" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:740px" role="img" aria-label="Las piezas de una prueba de punta a punta. En Node, el ejecutor de Playwright con crear-pedido.spec.js. En el centro, el navegador: el Google Chrome instalado, channel chrome, controlado por el ejecutor con el protocolo de herramientas de Chrome, CDP. A la derecha, los servidores que la configuración webServer levanta antes de la prueba y apaga después: Vite en localhost:5173, que sirve el panel y pasa /api al proxy, y la API simulada en 127.0.0.1:8000 con los pedidos en memoria. El ejecutor manda haz clic a Chrome; Chrome pide la página a Vite; el panel pide /api/v1/pedidos; Vite la pasa a la API. Vuelven capturas, la traza y el informe HTML.">
+<defs>
+<marker id="f11d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="16" y="40" width="230" height="300" rx="10" class="d-sis"/>
+<text x="131" y="64" class="t t-xs k-sis" text-anchor="middle">NODE</text>
+<rect x="320" y="40" width="220" height="300" rx="10" class="d-casa"/>
+<text x="430" y="64" class="t t-xs k-casa" text-anchor="middle">NAVEGADOR</text>
+<rect x="614" y="40" width="270" height="300" rx="10" class="d-oper"/>
+<text x="749" y="64" class="t t-xs k-oper" text-anchor="middle">SERVIDORES (webServer)</text>
+<rect x="36" y="90" width="190" height="92" rx="8" class="caja"/>
+<text x="131" y="116" class="t t-b" text-anchor="middle">Ejecutor de Playwright</text>
+<text x="131" y="138" class="t t-s t-mono" text-anchor="middle">crear-pedido.spec.js</text>
+<text x="131" y="156" class="t t-s t-mono" text-anchor="middle">visual.spec.js</text>
+<text x="131" y="172" class="t t-s t-mono" text-anchor="middle">accesibilidad.spec.js</text>
+<rect x="340" y="90" width="180" height="92" rx="8" class="caja"/>
+<text x="430" y="116" class="t t-b" text-anchor="middle">Google Chrome</text>
+<text x="430" y="136" class="t t-s" text-anchor="middle">el instalado en la máquina</text>
+<text x="430" y="154" class="t t-s t-mono" text-anchor="middle">channel: "chrome"</text>
+<text x="430" y="172" class="t t-s t-m" text-anchor="middle">sin npx playwright install</text>
+<rect x="634" y="90" width="230" height="78" rx="8" class="caja"/>
+<text x="749" y="114" class="t t-b" text-anchor="middle">Vite · localhost:5173</text>
+<text x="749" y="134" class="t t-s" text-anchor="middle">sirve el panel de cap11_pruebas</text>
+<text x="749" y="152" class="t t-s t-mono" text-anchor="middle">proxy /api → PUERTO_API</text>
+<rect x="634" y="214" width="230" height="78" rx="8" class="caja"/>
+<text x="749" y="238" class="t t-b" text-anchor="middle">API simulada · :8000</text>
+<text x="749" y="258" class="t t-s t-mono" text-anchor="middle">node api/servidor.mjs</text>
+<text x="749" y="276" class="t t-s" text-anchor="middle">pedidos en memoria: nace el 60234</text>
+<path d="M226 120H336" class="ln" marker-end="url(#f11d4-a)"/>
+<text x="281" y="112" class="t t-s" text-anchor="middle">«haz clic»</text>
+<text x="281" y="140" class="t t-s t-m" text-anchor="middle">CDP</text>
+<path d="M520 120H630" class="ln" marker-end="url(#f11d4-a)"/>
+<text x="575" y="112" class="t t-s" text-anchor="middle">GET /</text>
+<path d="M520 160C580 160 580 250 630 250" class="ln" marker-end="url(#f11d4-a)"/>
+<text x="560" y="230" class="t t-s t-mono" text-anchor="middle">/api/v1/…</text>
+<path d="M749 168V210" class="ln ln-d" marker-end="url(#f11d4-a)"/>
+<text x="760" y="194" class="t t-s">pasa /api</text>
+<path d="M340 160H230" class="ln ln-d" marker-end="url(#f11d4-a)"/>
+<text x="285" y="176" class="t t-s t-m" text-anchor="middle">resultados</text>
+<rect x="36" y="214" width="190" height="104" rx="8" class="caja"/>
+<text x="131" y="238" class="t t-b" text-anchor="middle">Lo que vuelve</text>
+<text x="131" y="258" class="t t-s" text-anchor="middle">una captura por paso</text>
+<text x="131" y="276" class="t t-s" text-anchor="middle">la traza (trace.zip)</text>
+<text x="131" y="294" class="t t-s" text-anchor="middle">el informe HTML</text>
+<text x="131" y="310" class="t t-s t-m" text-anchor="middle">show-report · show-trace</text>
+<text x="450" y="378" class="t t-s" text-anchor="middle">Antes de la primera prueba, webServer arranca la API y Vite y espera a que respondan; al terminar, los apaga.</text>
+<text x="450" y="400" class="t t-s t-m" text-anchor="middle">Puertos por defecto 8000 y 5173; con PUERTO_API y PUERTO_WEB se cambian si ya están ocupados.</text>
+</svg></div><figcaption><b>Las piezas de una prueba de punta a punta.</b> Tres franjas. A la izquierda, en Node: el ejecutor de Playwright con <code>crear-pedido.spec.js</code>. En el centro, el navegador: el Google Chrome instalado (<code>channel: "chrome"</code>), controlado por el ejecutor con el protocolo de herramientas de Chrome (CDP). A la derecha, los servidores que la configuración <code>webServer</code> levanta antes de la prueba y apaga después: Vite en <code>localhost:5173</code>, que sirve el panel y pasa <code>/api</code> al proxy, y la API simulada en <code>127.0.0.1:8000</code>, con los pedidos en memoria. Las flechas: el ejecutor manda «haz clic» a Chrome; Chrome pide la página a Vite; el panel pide <code>/api/v1/pedidos</code>; Vite la pasa a la API. Abajo, lo que vuelve: capturas, la traza y el informe HTML.</figcaption></figure><div class="prose"><p>La prueba recorre lo que hace una persona del equipo de atención, en cinco pasos con nombre. <code>test.step</code> agrupa las acciones de cada paso en el informe, y la función <code>capturar</code> adjunta una captura de pantalla al final de cada uno:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">test("crear el pedido 60234 de Renata desde el panel", async ({ page }) =&gt; {</span>
+<span class="ln">  await test.step("1. abrir el panel", async () =&gt; {</span>
+<span class="ln">    await page.goto("/");</span>
+<span class="ln">    await expect(page.getByRole("row", { name: /59521/ })).toBeVisible();</span>
+<span class="ln">    await capturar(page, "1-panel");</span>
+<span class="ln">  });</span>
+<span class="ln">  // 2. elegir a Renata Ortiz · 3. agregar 1 Cafetera modelo A y 1 Olla modelo E</span>
+<span class="ln">  await test.step("4. crear el pedido", async () =&gt; {</span>
+<span class="ln">    await page.getByRole("button", { name: "Crear pedido" }).click();</span>
+<span class="ln">    const aviso = page.getByRole("region", { name: "Nuevo pedido" }).getByRole("status");</span>
+<span class="ln">    await expect(aviso).toHaveText("Pedido 60234 creado por 90,80 USD.");</span>
+<span class="ln">    await capturar(page, "4-creado");</span>
+<span class="ln">  });</span>
+<span class="ln">  // 5. verlo en la lista, en estado «creado»</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El localizador del paso 4 tiene una historia. La primera versión decía solo <code>page.getByRole("status")</code> y falló con un error de <b>modo estricto</b> (<i>strict mode violation</i>): había dos elementos con ese rol, el aviso del formulario y el «Cargando pedidos…» de la lista, que se estaba recargando. Playwright se niega a adivinar cuál querías y falla. La corrección fue buscar el aviso dentro de la región «Nuevo pedido». Ninguna prueba con jsdom había mostrado ese choque, porque cada una montaba un componente suelto: es exactamente lo que una prueba de punta a punta encuentra y las demás no.</p><p>Como la API simulada guarda los pedidos en memoria y la configuración la levanta nueva en cada corrida, el pedido creado es siempre el 60234, el número que fija la ficha de Tienda Ejemplo. Si una prueba de punta a punta dependiera de datos que dejó la corrida anterior, sería inestable por diseño.</p></div><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Una prueba de punta a punta grabada: crea un pedido y mira cada paso con su captura</h3></div><p class="hint">Avanza paso a paso o reproduce la prueba completa, y mira en cada paso la captura de la pantalla, la acción de Playwright y cuánto esperó. Después elige un problema en la aplicación (la API lenta, la API caída, el botón con otro nombre o la lista que no se refresca) y vuelve a correrla: verás en qué paso falla, con qué mensaje y por qué la espera automática aguanta una API lenta pero no una caída. Los tiempos son simulados, con valores parecidos a los del proyecto.</p><style>
+[id="11-lab-1"] .c11l1-cols>div{min-width:0}
+[id="11-lab-1"] .c11l1-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="11-lab-1"] .c11l1-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+[id="11-lab-1"] .c11l1-pasos{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+[id="11-lab-1"] .c11l1-pasos li{display:flex;gap:8px;align-items:baseline;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);font:500 .84rem var(--f-body)}
+[id="11-lab-1"] .c11l1-pasos li.actual{border-color:var(--accent)}
+[id="11-lab-1"] .c11l1-pasos li .ic{font:700 .8rem var(--f-mono);width:1.4em;flex:none;text-align:center}
+[id="11-lab-1"] .c11l1-pasos li .ms{margin-left:auto;font:500 .76rem var(--f-mono);color:var(--muted);white-space:nowrap}
+[id="11-lab-1"] .c11l1-pasos li.ok .ic{color:var(--good)}
+[id="11-lab-1"] .c11l1-pasos li.mal .ic{color:var(--warm)}
+[id="11-lab-1"] .c11l1-pasos li.omit{opacity:.5}
+[id="11-lab-1"] .c11l1-cap{border:1.5px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;font:500 .8rem var(--f-body);min-height:250px}
+[id="11-lab-1"] .c11l1-cap h5{margin:0 0 6px;font:700 .9rem var(--f-body)}
+[id="11-lab-1"] .c11l1-cap .sec{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:6px 8px;margin-bottom:6px}
+[id="11-lab-1"] .c11l1-cap .campo{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 4px 2px 0;background:var(--paper)}
+[id="11-lab-1"] .c11l1-cap .boton{display:inline-block;border-radius:4px;padding:2px 8px;background:var(--accent);color:var(--paper);font-weight:700}
+[id="11-lab-1"] .c11l1-cap .boton.off{opacity:.45}
+[id="11-lab-1"] .c11l1-cap .aviso{color:var(--good);font-weight:700}
+[id="11-lab-1"] .c11l1-cap .alerta{color:var(--warm);font-weight:700}
+[id="11-lab-1"] .c11l1-cap table{width:100%;border-collapse:collapse;font:500 .76rem var(--f-mono)}
+[id="11-lab-1"] .c11l1-cap td{border-bottom:1px solid var(--line);padding:2px 4px}
+[id="11-lab-1"] .c11l1-cap tr.nueva td{background:var(--good-soft)}
+[id="11-lab-1"] .c11l1-cap .foco{outline:2px dashed var(--warm);outline-offset:2px}
+[id="11-lab-1"] pre.c11l1-log{margin:8px 0 0;background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:8px;font:500 .74rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;min-height:5em}
+[id="11-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">La prueba <code>crear-pedido.spec.js</code> del capítulo, paso a paso. Elige si la aplicación tiene algún problema y avanza o reproduce: la captura muestra la pantalla al terminar cada paso. Los tiempos son simulados.</p>
+<span class="c11l1-rot">Problema en la aplicación</span>
+<div class="btns" id="c11l1-prob" role="group" aria-label="Problema en la aplicación">
+  <button type="button" data-v="ninguno" aria-pressed="true">ninguno</button>
+  <button type="button" data-v="lenta" aria-pressed="false">API lenta (1,5 s)</button>
+  <button type="button" data-v="caida" aria-pressed="false">API caída (503)</button>
+  <button type="button" data-v="boton" aria-pressed="false">botón «Guardar pedido»</button>
+  <button type="button" data-v="lista" aria-pressed="false">la lista no se refresca</button>
+</div>
+<div class="btns" style="margin-top:8px">
+  <button type="button" id="c11l1-ant">◀ Paso anterior</button>
+  <button type="button" id="c11l1-sig">Siguiente paso ▶</button>
+  <button type="button" id="c11l1-todo">Reproducir todo</button>
+  <button type="button" id="c11l1-rei">Reiniciar</button>
+</div>
+<div class="c11l1-cols">
+  <div>
+    <span class="c11l1-rot">Pasos</span>
+    <ol class="c11l1-pasos" id="c11l1-lista"></ol>
+    <pre class="c11l1-log" id="c11l1-log" aria-label="Acciones de Playwright"></pre>
+  </div>
+  <div>
+    <span class="c11l1-rot">Captura del paso</span>
+    <div class="c11l1-cap" id="c11l1-cap"></div>
+  </div>
+</div>
+<div class="readout texto" id="c11l1-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El pedido 60234 creado por Chrome, con una captura por paso</h3></div><p>Vas a correr las pruebas de Playwright del capítulo con el Google Chrome de tu máquina, sin descargar navegadores, y a abrir el informe con las capturas. Necesitas el proyecto instalado y Google Chrome. Desde la carpeta <code>panel-ejemplo</code>, la primera línea crea la captura de referencia de la prueba visual, que la sección siguiente usa; la segunda corre las tres pruebas y la tercera abre el informe.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>npx playwright test --config cap11_pruebas/playwright.config.js --update-snapshots</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx playwright test --config cap11_pruebas/playwright.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx playwright show-report cap11_pruebas/playwright-report</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>npx playwright test --config cap11_pruebas/playwright.config.js --update-snapshots</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx playwright test --config cap11_pruebas/playwright.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx playwright show-report cap11_pruebas/playwright-report</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Si el puerto 8000 o el 5173 están ocupados, la configuración avisa; en ese caso define otro con <code>$env:PUERTO_API = "8100"</code> en PowerShell, o antepón <code>PUERTO_API=8100</code> al comando en macOS y Linux.</span></li><li><span>En el informe, abre la prueba «crear el pedido 60234 de Renata desde el panel», despliega los cinco pasos y mira las capturas adjuntas.</span></li><li><span>Detén el informe con Ctrl+C en la terminal.</span></li></ol><p><b>Qué observar:</b> la segunda línea imprime tres <code>ok</code> (la auditoría de accesibilidad, la creación del pedido y la prueba visual) y <code>3 passed</code>, en unos 14 segundos en la máquina donde se escribió el curso, de los que la creación del pedido tomó unos 2,6. Casi todo el resto es levantar los dos servidores y Chrome. En las capturas se ve el panel vacío, a Renata elegida, las dos líneas con el total de 90,80 USD, el aviso «Pedido 60234 creado» y la fila nueva en la lista. Si cambias el texto del botón «Crear pedido» por «Guardar pedido» en <code>NuevoPedido.jsx</code> y vuelves a correr, la prueba falla en el paso 4 con <code>locator.click: Test timeout of 30000ms exceeded</code> y <code>waiting for getByRole('button', { name: 'Crear pedido' })</code>: un clic espera hasta que se agota el plazo de la prueba, 30 segundos por defecto. Deja el texto como estaba al terminar.</p></div></section>
+<section><h2>Regresión visual</h2><div class="prose"><p>Ninguna de las pruebas anteriores se da cuenta si la tabla de pedidos cambia de tamaño, si un color se vuelve ilegible o si un margen empuja el total fuera de la pantalla. Para eso existe la <b>regresión visual</b> (<i>visual regression testing</i>): sacar una captura de pantalla, compararla píxel por píxel con una <b>captura de referencia</b> (<i>baseline</i>) aprobada antes, y fallar si difieren más de un umbral.</p></div><figure class="fig fig-esquema" id="11-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:740px" role="img" aria-label="Cómo decide una prueba visual. Tres cuadros con la lista de pedidos. Referencia, aprobada antes: 760 por 576 píxeles. Actual, después de cambiar el relleno de las celdas de 8 a 10 píxeles: 760 por 620, la tabla más alta. Diferencia: la imagen apagada con los píxeles distintos en rojo, en bandas en cada fila. La cuenta: 13 220 píxeles distintos, el 3 por ciento, contra un umbral de 1 por ciento. Veredicto: falla. Si el cambio fue a propósito, se aprueba la nueva referencia con update-snapshots; si no, se corrige el código.">
+<text x="30" y="28" class="t t-b">Referencia, captura actual y diferencia</text>
+
+<text x="140" y="58" class="t t-xs t-m" text-anchor="middle">REFERENCIA · 760 × 576</text>
+<rect x="40" y="68" width="200" height="200" rx="6" class="caja"/>
+<rect x="56" y="82" width="70" height="10" rx="2" class="caja" style="fill:var(--line)"/>
+<g class="t t-s">
+<rect x="56" y="104" width="168" height="1" style="fill:var(--line)"/>
+<rect x="56" y="128" width="168" height="1" style="fill:var(--line)"/>
+<rect x="56" y="152" width="168" height="1" style="fill:var(--line)"/>
+<rect x="56" y="176" width="168" height="1" style="fill:var(--line)"/>
+<rect x="56" y="200" width="168" height="1" style="fill:var(--line)"/>
+<rect x="56" y="224" width="168" height="1" style="fill:var(--line)"/>
+</g>
+<text x="60" y="122" class="t t-s t-mono">59521  173,70</text>
+<text x="60" y="146" class="t t-s t-mono">59530   48,90</text>
+<text x="60" y="170" class="t t-s t-mono">59540  …</text>
+
+<text x="450" y="58" class="t t-xs t-m" text-anchor="middle">ACTUAL · 760 × 620</text>
+<rect x="350" y="68" width="200" height="218" rx="6" class="caja"/>
+<rect x="366" y="82" width="70" height="10" rx="2" class="caja" style="fill:var(--line)"/>
+<rect x="366" y="108" width="168" height="1" style="fill:var(--line)"/>
+<rect x="366" y="136" width="168" height="1" style="fill:var(--line)"/>
+<rect x="366" y="164" width="168" height="1" style="fill:var(--line)"/>
+<rect x="366" y="192" width="168" height="1" style="fill:var(--line)"/>
+<rect x="366" y="220" width="168" height="1" style="fill:var(--line)"/>
+<rect x="366" y="248" width="168" height="1" style="fill:var(--line)"/>
+<text x="370" y="128" class="t t-s t-mono">59521  173,70</text>
+<text x="370" y="156" class="t t-s t-mono">59530   48,90</text>
+<text x="370" y="184" class="t t-s t-mono">59540  …</text>
+<text x="450" y="304" class="t t-s" text-anchor="middle">padding: 8px → 10px</text>
+
+<text x="760" y="58" class="t t-xs t-m" text-anchor="middle">DIFERENCIA</text>
+<rect x="660" y="68" width="200" height="218" rx="6" class="caja apagado"/>
+<rect x="676" y="104" width="168" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="116" width="120" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="132" width="168" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="144" width="120" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="160" width="168" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="172" width="120" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="188" width="168" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="216" width="168" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="244" width="168" height="8" style="fill:var(--warm)"/>
+<rect x="676" y="262" width="168" height="16" style="fill:var(--warm)"/>
+
+<rect x="40" y="330" width="510" height="82" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="56" y="354" class="t t-s">13 220 píxeles distintos = 3 % de la imagen (y otro tamaño)</text>
+<text x="56" y="374" class="t t-s t-mono">umbral: maxDiffPixelRatio 0.01 (1 %)</text>
+<text x="56" y="398" class="t t-b" style="fill:var(--warm)">Veredicto: falla</text>
+<rect x="580" y="330" width="280" height="38" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="594" y="353" class="t t-s">¿A propósito? → --update-snapshots</text>
+<rect x="580" y="374" width="280" height="38" rx="8" class="caja"/>
+<text x="594" y="397" class="t t-s">¿Sin querer? → se corrige el código</text>
+</svg></div><figcaption><b>Cómo decide una prueba visual.</b> Tres cuadros en fila con la lista de pedidos. El primero, «referencia», aprobada antes: 760 × 576 píxeles. El segundo, «actual», después de cambiar el relleno de las celdas de 8 a 10 píxeles: 760 × 620, la tabla un poco más alta. El tercero, «diferencia»: la misma imagen apagada con los píxeles distintos en rojo, que forman bandas en cada fila. Debajo, la cuenta: 13 220 píxeles distintos, el 3 % de la imagen, contra un umbral de 1 % (<code>maxDiffPixelRatio: 0.01</code>). Veredicto, en naranja: falla. Al costado, las dos salidas posibles: si el cambio fue a propósito, se aprueba la nueva referencia con <code>--update-snapshots</code>; si no, se corrige el código.</figcaption></figure><div class="prose"><p>En Playwright es una línea: <code>await expect(lista).toHaveScreenshot("lista-pedidos.png")</code>. La primera vez no hay referencia, así que se crea con <code>--update-snapshots</code>. Las siguientes, compara. El archivo <code>visual.spec.js</code> del capítulo captura solo la región «Pedidos», con un tamaño de ventana fijo, y la configuración desactiva las animaciones y tolera hasta un 1 % de píxeles distintos.</p><p>Tres cuidados hacen que una prueba visual sirva en lugar de molestar:</p><ol class="steps"><li><span><b>Datos fijos.</b> Si la lista mostrara la hora actual o pedidos al azar, cada captura sería distinta. La API simulada genera sus pedidos con una semilla fija, así que la lista es la misma en cada corrida. Lo que cambia solo (una fecha, un avatar) se tapa con la opción <code>mask</code>.</span></li><li><span><b>Una referencia por sistema operativo.</b> Windows, macOS y Linux dibujan el texto con fuentes y suavizados distintos; la misma página da capturas distintas. Playwright agrega el sistema al nombre del archivo (<code>lista-pedidos-win32.png</code>) y las referencias de la integración continua se generan en el mismo sistema donde corre.</span></li><li><span><b>Pocas y en lo que importa.</b> Una captura de página entera falla con cualquier cambio de texto. Conviene capturar componentes o regiones estables, y usar el resto de las pruebas para el comportamiento.</span></li></ol><p>Hay servicios que hacen esto a escala, guardando las referencias en la nube y mostrando las diferencias para que alguien las apruebe en cada cambio; Chromatic (de los creadores de Storybook) y Percy son ejemplos del mercado. Las capturas de Playwright alcanzan para empezar.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Un cambio de dos píxeles que ninguna otra prueba ve</h3></div><p>Vas a cambiar el relleno de las celdas de la tabla y a correr de nuevo la prueba visual, y después la de Vitest, para comparar qué ve cada una. Necesitas haber corrido la práctica anterior, que creó la referencia. Abre <code>cap11_pruebas/src/panel.css</code>, busca la regla <code>th, td</code> y cambia <code>padding: 8px</code> por <code>padding: 10px</code>. Después, desde <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx playwright test --config cap11_pruebas/playwright.config.js visual</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap11_pruebas</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee el mensaje de la prueba visual: los tamaños de las dos imágenes y el número de píxeles distintos.</span></li><li><span>Abre la carpeta <code>cap11_pruebas/test-results/</code> y mira las tres imágenes que dejó la prueba: <code>-expected</code>, <code>-actual</code> y <code>-diff</code>.</span></li><li><span>Vuelve a dejar <code>padding: 8px</code> en el CSS y borra la carpeta <code>cap11_pruebas/test-results/</code>.</span></li></ol><p><b>Qué observar:</b> la prueba visual falla con <code>Expected an image 760px by 576px, received 760px by 620px. 13220 pixels (ratio 0.03 of all image pixels) are different</code> en la máquina donde se escribió el curso; las cifras exactas dependen del sistema y sus fuentes. Las 12 pruebas de Vitest, en cambio, siguen pasando: para jsdom, que no dibuja nada, el relleno de una celda no existe. Si el cambio hubiera sido a propósito, la salida correcta sería aprobarlo con <code>--update-snapshots</code>, no relajar el umbral.</p></div></section>
+<section><h2>Pruebas en la integración continua</h2><div class="prose"><p>Una prueba que nadie corre no protege nada. La <b>integración continua</b> (<i>continuous integration</i>, CI) es la práctica de correr automáticamente las pruebas en un servidor cada vez que alguien sube un cambio, antes de que se mezcle con el código de los demás. Cómo se diseña un sistema de integración y entrega continuas, sus etapas y sus entornos es tema de <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>; aquí interesa qué pruebas del frontend van ahí y en qué orden.</p></div><figure class="fig fig-flujo" id="11-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="Las pruebas del panel en la integración continua. Seis etapas de izquierda a derecha: 1 llega un cambio, push o pull request; 2 npm ci instala exactamente lo de package-lock.json; 3 el linter y los tipos, en segundos; 4 npm test corre Vitest con jsdom y MSW, unos segundos; 5 el paquete con vite build y el presupuesto de peso; 6 Playwright con Chrome, punta a punta y axe, unos 15 segundos. Entre etapas, una compuerta: si una falla, las siguientes no corren y el cambio queda en rojo. Regla del orden: primero lo barato, que falla rápido; al final lo caro. Si algo falla, el informe de Playwright queda como artefacto.">
+<defs>
+<marker id="f11d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="30" y="28" class="t t-b">Un cambio pasa por seis etapas; si una falla, el resto no corre</text>
+<g>
+<rect x="20" y="60" width="124" height="96" rx="8" class="caja"/>
+<text x="82" y="84" class="t t-b" text-anchor="middle">① Cambio</text>
+<text x="82" y="106" class="t t-s" text-anchor="middle">push o</text>
+<text x="82" y="122" class="t t-s" text-anchor="middle">pull request</text>
+</g>
+<g>
+<rect x="166" y="60" width="124" height="96" rx="8" class="caja"/>
+<text x="228" y="84" class="t t-b" text-anchor="middle">② Instalar</text>
+<text x="228" y="106" class="t t-s t-mono" text-anchor="middle">npm ci</text>
+<text x="228" y="122" class="t t-s" text-anchor="middle">versiones del lock</text>
+</g>
+<g>
+<rect x="312" y="60" width="124" height="96" rx="8" class="c-enl"/>
+<text x="374" y="84" class="t t-b k-enl" text-anchor="middle">③ Estáticas</text>
+<text x="374" y="106" class="t t-s" text-anchor="middle">linter y tipos</text>
+<text x="374" y="140" class="t t-s t-m" text-anchor="middle">segundos</text>
+</g>
+<g>
+<rect x="458" y="60" width="124" height="96" rx="8" class="c-tra"/>
+<text x="520" y="84" class="t t-b k-tra" text-anchor="middle">④ npm test</text>
+<text x="520" y="106" class="t t-s" text-anchor="middle">Vitest, jsdom</text>
+<text x="520" y="122" class="t t-s" text-anchor="middle">y MSW</text>
+<text x="520" y="140" class="t t-s t-m" text-anchor="middle">~5 s</text>
+</g>
+<g>
+<rect x="604" y="60" width="124" height="96" rx="8" class="c-red"/>
+<text x="666" y="84" class="t t-b k-red" text-anchor="middle">⑤ Paquete</text>
+<text x="666" y="106" class="t t-s t-mono" text-anchor="middle">vite build</text>
+<text x="666" y="122" class="t t-s" text-anchor="middle">+ presupuesto</text>
+<text x="666" y="140" class="t t-s t-m" text-anchor="middle">~1 s</text>
+</g>
+<g>
+<rect x="750" y="60" width="130" height="96" rx="8" class="c-apl"/>
+<text x="815" y="84" class="t t-b k-apl" text-anchor="middle">⑥ Playwright</text>
+<text x="815" y="106" class="t t-s" text-anchor="middle">Chrome: E2E</text>
+<text x="815" y="122" class="t t-s" text-anchor="middle">y axe</text>
+<text x="815" y="140" class="t t-s t-m" text-anchor="middle">~15 s</text>
+</g>
+<path d="M144 108H162M290 108H308M436 108H454M582 108H600M728 108H746" class="ln" marker-end="url(#f11d6-a)"/>
+<g class="t t-xs t-m">
+<text x="155" y="176" text-anchor="middle">◆</text><text x="301" y="176" text-anchor="middle">◆</text><text x="447" y="176" text-anchor="middle">◆</text><text x="593" y="176" text-anchor="middle">◆</text><text x="739" y="176" text-anchor="middle">◆</text>
+</g>
+<text x="447" y="198" class="t t-s t-m" text-anchor="middle">◆ compuerta: si la etapa anterior falla, el cambio queda en rojo y no se sigue</text>
+<path d="M60 236H840" class="ln" marker-end="url(#f11d6-a)"/>
+<text x="60" y="226" class="t t-s">barato, falla rápido</text>
+<text x="840" y="226" class="t t-s" text-anchor="end">caro, se corre al final</text>
+<rect x="560" y="266" width="320" height="74" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="576" y="290" class="t t-s t-b" style="fill:var(--warm)">Si falla</text>
+<text x="576" y="310" class="t t-s">el informe con capturas y la traza</text>
+<text x="576" y="328" class="t t-s">quedan como artefacto para descargar</text>
+<rect x="20" y="266" width="510" height="74" rx="8" class="caja"/>
+<text x="36" y="290" class="t t-s t-b">En CI: retries 2</text>
+<text x="36" y="310" class="t t-s">una prueba que pasa al segundo intento se marca «inestable»:</text>
+<text x="36" y="328" class="t t-s">se revisa, no se ignora</text>
+<text x="450" y="378" class="t t-s t-m" text-anchor="middle">Tiempos aproximados del proyecto en la máquina donde se escribió el curso. La integración continua a fondo: DevOps.</text>
+</svg></div><figcaption><b>Las pruebas del panel en la integración continua.</b> Una banda horizontal con seis etapas, de izquierda a derecha, cada una con su tiempo aproximado en el proyecto: ① llega un cambio (<i>push</i> o <i>pull request</i>); ② <code>npm ci</code> instala exactamente lo de <code>package-lock.json</code>; ③ el <i>linter</i> y los tipos, en segundos; ④ <code>npm test</code> corre Vitest con jsdom y MSW, unos segundos; ⑤ el paquete con <code>vite build</code> y el presupuesto de peso; ⑥ Playwright con Chrome: punta a punta y axe, unos 15 segundos. Entre etapas, una compuerta: si una falla, las siguientes no corren y el cambio queda marcado en rojo. Abajo, la regla del orden: primero lo barato, que falla rápido; al final lo caro. Al costado de la última etapa, el informe de Playwright guardado como artefacto cuando algo falla.</figcaption></figure><div class="prose"><p>El orden importa por el costo: si un error de tipos se detecta en diez segundos, no tiene sentido esperar a que Chrome arranque para enterarse. El archivo <code>cap11_pruebas/ci/pruebas.yml</code> es un flujo de <b>GitHub Actions</b>, el sistema de integración continua de GitHub, escrito para leer:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">jobs:</span>
+<span class="ln">  pruebas:</span>
+<span class="ln">    runs-on: ubuntu-latest</span>
+<span class="ln">    steps:</span>
+<span class="ln">      - uses: actions/checkout@v4</span>
+<span class="ln">      - uses: actions/setup-node@v4</span>
+<span class="ln">        with: { node-version: 22, cache: npm }</span>
+<span class="ln">      - run: npm ci</span>
+<span class="ln">      - run: npm test</span>
+<span class="ln">      - run: npx playwright test --config cap11_pruebas/playwright.config.js --grep-invert "se ve igual"</span>
+<span class="ln">      - uses: actions/upload-artifact@v4</span>
+<span class="ln">        if: failure()</span>
+<span class="ln">        with: { name: informe-playwright, path: cap11_pruebas/playwright-report }</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Tres decisiones de ese archivo se repiten en casi cualquier proyecto:</p><ul><li><b><code>npm ci</code> en lugar de <code>npm install</code>.</b> Instala exactamente las versiones de <code>package-lock.json</code> y falla si no coinciden con <code>package.json</code>. En el servidor no se quiere que una prueba pase hoy y falle mañana porque salió una versión nueva de una dependencia.</li><li><b>El mismo Chrome, sin descargar.</b> La imagen <code>ubuntu-latest</code> de GitHub Actions ya trae Google Chrome instalado, así que <code>channel: "chrome"</code> funciona allí igual que en la máquina de Olga. Si un proyecto necesitara Firefox o WebKit, ahí sí se instalarían con Playwright.</li><li><b>La visual, aparte.</b> Las referencias de la prueba visual de Olga son de Windows, y el servidor es Linux. Por eso este flujo la excluye con <code>--grep-invert</code>; un equipo que la quiera en la integración continua genera y aprueba las referencias en el mismo sistema del servidor.</li></ul><p>La configuración de Playwright también cambia en la integración continua: con la variable <code>CI</code> definida, reintenta dos veces una prueba que falla (<code>retries: enCI ? 2 : 0</code>). Los reintentos esconden la inestabilidad en lugar de curarla, así que el informe marca como <b>inestable</b> (<i>flaky</i>) la prueba que pasó al segundo intento; un equipo sano las revisa en lugar de ignorarlas. Y si la prueba falla de verdad, el informe con capturas y la <b>traza</b> (<i>trace</i>) quedan como artefacto para descargar: la traza de Playwright es una grabación con el DOM, la red y la consola de cada paso, que se abre con <code>npx playwright show-trace</code>.</p></div><div class="ml"><b>En la práctica</b><p><b>Lo que cambia en el equipo cuando hay pruebas.</b> Antes de las pruebas, cada entrega del panel pasaba por una tarde de clics: Olga y alguien del equipo de atención abrían cada pantalla, creaban un pedido de prueba y revisaban la lista. Con la integración continua corriendo <code>npm test</code> y Playwright en cada cambio, esa tarde se convierte en unos minutos de espera y en una revisión enfocada en lo nuevo. Las pruebas no reemplazan a la persona que mira el panel con ojos de usuario (la prueba exploratoria encuentra lo que nadie pensó en automatizar), pero la liberan de repetir lo que ya se sabe que funciona. Y cuando una falla, falla con un mensaje que dice qué dejó de ver la persona: «no encuentro el botón Crear pedido», no «la variable <code>x</code> vale <code>undefined</code>».</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Probar el comportamiento que ve la persona, no los detalles de la implementación.</b> En el frontend, la pirámide toma forma de trofeo: análisis estático en la base, pocas unitarias para cálculos y formatos, muchas de integración que montan componentes reales con su cliente HTTP real contra una API simulada con MSW, y unas pocas de punta a punta con Playwright y un Chrome de verdad. Vitest corre las pruebas con la misma transformación de Vite y casi la misma API de Jest; jsdom pone un DOM sin dibujar nada. Testing Library obliga a buscar como una persona (rol, etiqueta, texto), y así las pruebas sobreviven a las refactorizaciones y empujan hacia el marcado accesible. MSW intercepta las peticiones en la red y permite probar los cuatro estados de cada pantalla sin servidor. Playwright espera solo, reintenta sus aserciones y encuentra lo que nadie ve al probar piezas sueltas. La regresión visual atrapa los píxeles que el resto ignora, y la integración continua corre todo en orden, de lo barato a lo caro, en cada cambio. En el capítulo siguiente, esas mismas piezas se ordenan en carpetas y patrones para que el panel siga siendo fácil de probar cuando crezca.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué una prueba que busca la clase CSS <code>estado-entregado</code> es peor que una que busca el texto «entregado»?</summary><p>Porque la clase es un detalle de implementación: la primera falla si alguien la renombra aunque nada cambie para la persona, y sigue pasando si el texto desaparece y solo queda el color. La segunda falla justo cuando la persona deja de ver el estado.</p></details><details><summary>¿Qué diferencia hay entre <code>getByRole</code>, <code>queryByRole</code> y <code>findByRole</code>?</summary><p><code>getBy…</code> falla si no encuentra el elemento; <code>queryBy…</code> devuelve <code>null</code>, para comprobar que algo no está; <code>findBy…</code> devuelve una promesa que espera, reintentando, a que el elemento aparezca, para lo que llega después de una petición.</p></details><details><summary>¿Por qué MSW es preferible a reemplazar <code>fetch</code> con una función falsa?</summary><p>Porque intercepta a nivel de red: el componente y su cliente HTTP son los reales, y la prueba no depende de cómo se hace la petición. Si se cambia <code>fetch</code> por otro cliente, las pruebas siguen sirviendo.</p></details><details><summary>La prueba visual falla y la de Vitest pasa después de cambiar el relleno de una celda. ¿Por qué?</summary><p>Porque jsdom no dibuja: no calcula tamaños ni posiciones, así que para Vitest el relleno no existe. La prueba visual compara una captura real de Chrome con la referencia y ve 13 220 píxeles distintos.</p></details><details><summary>¿Qué es una prueba inestable y cuál es su causa más común en la interfaz?</summary><p>Una que pasa o falla sin que cambie el código. En la interfaz, casi siempre es no esperar lo que llega tarde, como las opciones que se llenan después de una respuesta de la API. Se cura esperando algo visible, no un tiempo fijo.</p></details><details><summary>¿Por qué el flujo de integración continua corre Vitest antes que Playwright?</summary><p>Porque Vitest tarda segundos y Playwright necesita levantar servidores y un navegador. Si hay un error que una prueba barata detecta, se sabe antes y no se gasta tiempo en las caras.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el árbol de accesibilidad del navegador y cómo calcula el «nombre accesible» de un botón o un campo?<small>Pista: busca «Accessible Name and Description Computation» del W3C.</small></li><li>¿Qué es el protocolo de herramientas de Chrome (CDP) y en qué se diferencia de WebDriver BiDi?<small>Pista: busca «Chrome DevTools Protocol» y «WebDriver BiDi W3C».</small></li><li>¿Cómo funciona por dentro el ciclo de vida de un Service Worker (registro, instalación y activación)?<small>Pista: busca «Service Worker lifecycle» en web.dev o MDN.</small></li><li>¿Qué es la prueba de mutación y qué mide que la cobertura no mide?<small>Pista: busca «mutation testing Stryker JavaScript».</small></li><li>¿Qué son las pruebas de contrato dirigidas por el consumidor y cómo se usarían entre el panel y la API de pedidos?<small>Pista: busca «consumer-driven contract testing Pact».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://testing-library.com/docs/guiding-principles" target="_blank" rel="noopener">Guiding Principles <small>los principios de Testing Library y su frase central, en inglés</small></a><a class="vid" href="https://testing-library.com/docs/queries/about" target="_blank" rel="noopener">About Queries <small>las consultas y su orden de prioridad, en inglés</small></a><a class="vid" href="https://mswjs.io/docs/" target="_blank" rel="noopener">Mock Service Worker <small>la documentación de MSW: manejadores, navegador y Node, en inglés</small></a><a class="vid" href="https://playwright.dev/docs/browsers" target="_blank" rel="noopener">Browsers: Google Chrome &amp; Microsoft Edge <small>cómo usar con Playwright el Chrome instalado con <code>channel</code>, en inglés</small></a><a class="vid" href="https://playwright.dev/docs/test-snapshots" target="_blank" rel="noopener">Visual comparisons <small><code>toHaveScreenshot</code>, referencias por sistema y umbrales, en inglés</small></a><a class="vid" href="https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications" target="_blank" rel="noopener">The Testing Trophy and Testing Classifications <small>el artículo de Kent C. Dodds sobre el trofeo de pruebas, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-2"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const PRUEBAS=[
+    {id:'det', nom:'detalles de implementación', arch:'ejemplo de lo que no conviene', mala:true},
+    {id:'fila', nom:'FilaPedido (componente)', arch:'FilaPedido.test.jsx'},
+    {id:'lista', nom:'ListaPedidos con MSW', arch:'ListaPedidos.test.jsx'},
+    {id:'form', nom:'NuevoPedido con MSW', arch:'NuevoPedido.test.jsx'},
+    {id:'e2e', nom:'De punta a punta', arch:'e2e/crear-pedido.spec.js'},
+    {id:'vis', nom:'Regresión visual', arch:'e2e/visual.spec.js'},
+    {id:'axe', nom:'Auditoría con axe', arch:'e2e/accesibilidad.spec.js'}
+  ];
+  const CAMBIOS={
+    clase:{real:false, desc:'Se renombra la clase <code>estado</code> a <code>insignia</code> en el componente y en el CSS. La persona ve exactamente lo mismo.',
+      fallan:{det:'Error: expected null not to be null\n  container.querySelector(".estado-entregado")'}},
+    reducer:{real:false, desc:'La lista cambia sus dos <code>useState</code> por un <code>useReducer</code>. Mismo comportamiento, otra organización interna.',
+      fallan:{det:'TypeError: Cannot read properties of undefined (reading \'tipo\')\n  estadoInterno(lista).resultado.tipo'}},
+    total:{real:true, desc:'La fila muestra el total tal como llega de la API: <code>173.70</code> en lugar de «173,70 USD».',
+      fallan:{fila:'TestingLibraryElementError: Unable to find an element with the text: 173,70 USD.',
+              e2e:'Error: expect(locator).toContainText(expected) failed\n  Locator: getByRole(\'row\', { name: /60234/ })\n  Expected substring: "90,80 USD"\n  Received string:    "6023402-12-2026 22:26creado90.80"',
+              vis:'Error: expect(locator).toHaveScreenshot(expected) failed\n  9112 pixels (ratio 0.03 of all image pixels) are different.'}},
+    color:{real:true, desc:'El estado se muestra solo como un punto de color, sin la palabra. Quien no distingue colores, o usa lector de pantalla, ya no sabe en qué estado está el pedido.',
+      fallan:{fila:'TestingLibraryElementError: Unable to find an element with the text: entregado.',
+              e2e:'Error: expect(locator).toContainText(expected) failed\n  Locator: getByRole(\'row\', { name: /60234/ })\n  Expected substring: "creado"\n  Received string:    "6023402-12-2026 22:26●90,80 USD"',
+              vis:'Error: expect(locator).toHaveScreenshot(expected) failed\n  5913 pixels (ratio 0.02 of all image pixels) are different.'}},
+    etiqueta:{real:true, desc:'Se borra el texto «Estado» de la etiqueta del filtro. El desplegable sigue funcionando con el ratón, pero un lector de pantalla lo anuncia como «cuadro combinado» sin nombre.',
+      fallan:{lista:'TestingLibraryElementError: Unable to find an accessible element with the role "combobox" and name "Estado"',
+              axe:'Error: expect(received).toEqual(expected)\n  + "select-name: Select element must have an accessible name"'}},
+    boton:{real:true, desc:'Un error en la condición deja el botón «Crear pedido» deshabilitado aunque el formulario esté completo. Nadie puede crear pedidos.',
+      fallan:{form:'TestingLibraryElementError: Unable to find role="status"\n  (el clic sobre un botón deshabilitado no hace nada)',
+              e2e:'Error: locator.click: Test timeout of 30000ms exceeded.\n  - element is not enabled'}},
+    margen:{real:true, visual:true, desc:'El relleno de las celdas pasa de 8 a 10 píxeles. La tabla crece 44 píxeles de alto: nada se rompe, pero la pantalla cambió.',
+      fallan:{vis:'Error: expect(locator).toHaveScreenshot(expected) failed\n  Expected an image 760px by 576px, received 760px by 620px. 13220 pixels (ratio 0.03 of all image pixels) are different.'}}
+  };
+  let actual='clase';
+  function pintar(){
+    const c=CAMBIOS[actual];
+    const d=$('#c11l2-desc');
+    d.className='c11l2-desc '+(c.real?'real':'inocuo');
+    d.innerHTML=(c.real?(c.visual?'<b>Cambio visual.</b> ':'<b>Falla real.</b> '):'<b>Refactorización inocua.</b> ')+c.desc;
+    const cont=$('#c11l2-pruebas');
+    cont.innerHTML='';
+    let falsas=0, atrapan=[];
+    PRUEBAS.forEach(p=>{
+      const msg=c.fallan[p.id];
+      const div=document.createElement('div');
+      let clase='c11l2-p '+(msg?'falla':'ok');
+      if(msg && !c.real){ clase+=' falsa'; falsas++; }
+      if(msg && c.real) atrapan.push(p.nom);
+      if(p.mala) clase+=' mala';
+      div.className=clase;
+      div.innerHTML='<span class="ic" aria-hidden="true">'+(msg?'✗':'✓')+'</span><span class="nom">'+p.nom+'<small>'+p.arch+'</small></span>'+
+        '<pre>'+(msg?msg.replace(/</g,'&lt;'):'pasa')+'</pre>';
+      cont.appendChild(div);
+    });
+    const detPasa=!c.fallan.det;
+    let t;
+    if(!c.real){
+      t='<b>Falsas alarmas: '+falsas+'.</b> Solo falló la prueba de detalles, y no había nada roto: alguien perderá tiempo «arreglando» una prueba. Las seis pruebas por comportamiento siguen en verde, como debe ser.';
+    } else {
+      t='<b>La atrapan '+atrapan.length+' de 7 pruebas:</b> '+atrapan.join(', ')+'.';
+      if(detPasa) t+=' La prueba de detalles sigue en verde: mira la clase y el estado interno, que no cambiaron, y no ve lo que ve la persona.';
+      if(c.visual) t+=' Solo la regresión visual lo nota: jsdom no dibuja, y las demás pruebas miran comportamiento, no píxeles.';
+      if(actual==='etiqueta') t+=' La prueba de punta a punta no lo ve porque no usa el filtro, y la visual tampoco: la palabra que falta cambia menos píxeles que el umbral del 1 %. axe sí, porque revisa el nombre accesible de cada control.';
+    }
+    $('#c11l2-out').innerHTML=t;
+  }
+  raiz.querySelectorAll('#c11l2-cambio button').forEach(b=>b.addEventListener('click',()=>{
+    raiz.querySelectorAll('#c11l2-cambio button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    actual=b.dataset.v; pintar();
+  }));
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-1"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const PASOS=[
+    {n:'1. abrir el panel', base:620, api:true,
+     log:['page.goto("/")','expect(getByRole("heading", { name: "Pedidos de Tienda Ejemplo" })).toBeVisible()','expect(getByRole("row", { name: /59521/ })).toBeVisible()','adjunta 1-panel.png']},
+    {n:'2. elegir a Renata Ortiz', base:90, api:false,
+     log:['getByRole("combobox", { name: "Cliente" }).selectOption({ label: "Renata Ortiz" })','adjunta 2-cliente.png']},
+    {n:'3. agregar la cafetera y la olla', base:260, api:false,
+     log:['getByRole("combobox", { name: "Producto" }).selectOption("Cafetera modelo A")','getByRole("button", { name: "Agregar línea" }).click()','… lo mismo con «Olla modelo E»','expect(getByText("90,80 USD")).toBeVisible()','adjunta 3-lineas.png']},
+    {n:'4. crear el pedido', base:410, api:true,
+     log:['getByRole("button", { name: "Crear pedido" }).click()','expect(getByRole("region", { name: "Nuevo pedido" }).getByRole("status")).toHaveText("Pedido 60234 creado por 90,80 USD.")','adjunta 4-creado.png']},
+    {n:'5. verlo en la lista, «creado»', base:120, api:true,
+     log:['expect(getByRole("row", { name: /60234/ })).toBeVisible()','expect(fila).toContainText("creado")','adjunta 5-en-la-lista.png']}
+  ];
+  const FALLAS={
+    caida:{paso:0, ms:5000, msg:'Error: expect(locator).toBeVisible() failed\nLocator: getByRole(\'row\', { name: /59521/ })\nTimeout: 5000ms', porque:'La lista nunca llegó: la API respondió 503 y el panel mostró la alerta. La aserción reintentó durante 5 segundos y se rindió. Con la API caída no hay espera que alcance: la prueba hace bien en fallar.'},
+    boton:{paso:3, ms:30000, msg:'Error: locator.click: Test timeout of 30000ms exceeded.\nCall log:\n  - waiting for getByRole(\'button\', { name: \'Crear pedido\' })', porque:'El botón ahora dice «Guardar pedido». Un clic espera a que aparezca su elemento hasta que se agota el plazo de la prueba (30 s por defecto). Si el cambio de nombre fue a propósito, se corrige la prueba; si no, la prueba encontró un error.'},
+    lista:{paso:4, ms:5000, msg:'Error: expect(locator).toBeVisible() failed\nLocator: getByRole(\'row\', { name: /60234/ })\nTimeout: 5000ms', porque:'El pedido se creó (el aviso del paso 4 apareció) pero la lista no se volvió a pedir. Ninguna prueba de un componente suelto ve esto: hace falta la pantalla entera.'}
+  };
+  let prob='ninguno', hecho=0, temporizador=null;
+
+  function duracion(i){
+    const p=PASOS[i];
+    if(prob==='lenta' && p.api) return p.base+1500;
+    return p.base;
+  }
+  function resultado(i){ // 'ok' | 'mal' | 'omit'
+    const f=FALLAS[prob];
+    if(!f) return 'ok';
+    if(i<f.paso) return 'ok';
+    if(i===f.paso) return 'mal';
+    return 'omit';
+  }
+  function captura(i){
+    // estado de la pantalla al terminar el paso i (o antes de empezar, i = -1)
+    const r=i>=0?resultado(i):'ok';
+    const nombreBoton=prob==='boton'?'Guardar pedido':'Crear pedido';
+    const cliente=i>=1?'Renata Ortiz':'Elige un cliente';
+    let h='<h5>Pedidos de Tienda Ejemplo</h5>';
+    if(i<0){ return h+'<p>(Chrome todavía no abrió la página)</p>'; }
+    if(prob==='caida'){
+      h+='<div class="sec"><b>Nuevo pedido</b><br><span class="campo">Elige un cliente</span></div>';
+      h+='<div class="sec"><b>Pedidos</b><br><span class="alerta">No pudimos cargar los pedidos (servicio-no-disponible). Código de rastreo: 4f9c2a7e1b3d5f60.</span></div>';
+      return h;
+    }
+    const creado=(i>=3 && prob!=='boton');
+    h+='<div class="sec"><b>Nuevo pedido</b><br>';
+    h+='<span class="campo'+(i===1?' foco':'')+'">Cliente: '+cliente+'</span>';
+    h+='<span class="campo'+(i===2?' foco':'')+'">Producto ▾</span>';
+    if(i===2 || (i>=3 && prob==='boton')){
+      h+='<br>1 × Cafetera modelo A<br>1 × Olla modelo E<br>Total: <b>90,80 USD</b><br>';
+    } else h+='<br>';
+    const off=(i<2)||creado;
+    h+='<span class="boton'+(off?' off':'')+(i===3?' foco':'')+'">'+nombreBoton+'</span>';
+    if(creado) h+='<br><span class="aviso">Pedido 60234 creado por 90,80 USD.</span>';
+    h+='</div>';
+    const filas=[['59540','creado','…'],['59539','entregado','…'],['59521','entregado','173,70 USD']];
+    const conNueva=creado && prob!=='lista' && i>=3;
+    h+='<div class="sec"><b>Pedidos</b><table>';
+    if(conNueva) h+='<tr class="nueva'+(i===4?' foco':'')+'"><td>60234</td><td>creado</td><td>90,80 USD</td></tr>';
+    filas.forEach(f=>{h+='<tr><td>'+f[0]+'</td><td>'+f[1]+'</td><td>'+f[2]+'</td></tr>';});
+    h+='</table></div>';
+    return h;
+  }
+  function pintar(){
+    const lista=$('#c11l1-lista');
+    let total=0, falla=null;
+    lista.innerHTML='';
+    PASOS.forEach((p,i)=>{
+      const li=document.createElement('li');
+      let ic='·', ms='';
+      if(i<hecho){
+        const r=resultado(i);
+        li.className=r;
+        if(r==='ok'){ic='✓'; const d=duracion(i); total+=d; ms=d.toLocaleString('es')+' ms';}
+        else if(r==='mal'){ic='✗'; const d=FALLAS[prob].ms; total+=d; ms=d.toLocaleString('es')+' ms'; falla=i;}
+        else {ic='–'; ms='no corre';}
+      }
+      if(i===hecho-1) li.classList.add('actual');
+      li.innerHTML='<span class="ic" aria-hidden="true">'+ic+'</span><span>'+p.n+'</span><span class="ms">'+ms+'</span>';
+      lista.appendChild(li);
+    });
+    $('#c11l1-cap').innerHTML=captura(hecho-1);
+    const log=$('#c11l1-log');
+    if(hecho===0){ log.textContent='Pulsa «Siguiente paso» o «Reproducir todo».'; }
+    else{
+      const i=hecho-1, r=resultado(i);
+      if(r==='omit'){ log.textContent='Este paso no corre: un paso anterior falló y la prueba se detuvo.'; }
+      else{
+        let t=PASOS[i].log.map(x=>'→ '+x).join('\n');
+        if(prob==='lenta' && PASOS[i].api && r==='ok') t+='\n  (esperó 1,5 s a la API: la espera automática lo absorbe)';
+        if(r==='mal') t+='\n\n'+FALLAS[prob].msg;
+        log.textContent=t;
+      }
+    }
+    const out=$('#c11l1-out');
+    if(hecho===0){ out.textContent='Prueba lista para empezar. Problema elegido: '+etiqueta()+'.'; }
+    else if(falla!==null){ out.innerHTML='<b>Falló en el paso '+(falla+1)+'</b> después de '+(total/1000).toLocaleString('es',{maximumFractionDigits:1})+' s. '+FALLAS[prob].porque; }
+    else if(hecho===PASOS.length){ out.innerHTML='<b>La prueba pasó</b>: 5 pasos en '+(total/1000).toLocaleString('es',{maximumFractionDigits:2})+' s (sin contar el arranque de Chrome y de los servidores).'+(prob==='lenta'?' Con la API lenta tardó 4,5 s más, pero no falló: cada espera quedó por debajo de los 5 s de las aserciones.':''); }
+    else { out.textContent='Paso '+hecho+' de 5 · acumulado '+total.toLocaleString('es')+' ms.'; }
+    $('#c11l1-ant').disabled=hecho===0;
+    $('#c11l1-sig').disabled=hecho===PASOS.length || falla!==null;
+  }
+  function etiqueta(){ return raiz.querySelector('#c11l1-prob [aria-pressed="true"]').textContent; }
+  function parar(){ if(temporizador){ clearInterval(temporizador); temporizador=null; } }
+  function avanzar(){
+    if(hecho>=PASOS.length) return false;
+    const f=FALLAS[prob];
+    if(f && hecho>f.paso) return false;
+    hecho++; pintar();
+    return !(f && hecho-1===f.paso) && hecho<PASOS.length;
+  }
+  raiz.querySelectorAll('#c11l1-prob button').forEach(b=>b.addEventListener('click',()=>{
+    parar();
+    raiz.querySelectorAll('#c11l1-prob button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    prob=b.dataset.v; hecho=0; pintar();
+  }));
+  $('#c11l1-sig').addEventListener('click',()=>{ parar(); avanzar(); });
+  $('#c11l1-ant').addEventListener('click',()=>{ parar(); if(hecho>0){hecho--; pintar();} });
+  $('#c11l1-rei').addEventListener('click',()=>{ parar(); hecho=0; pintar(); });
+  $('#c11l1-todo').addEventListener('click',()=>{
+    parar(); hecho=0; pintar();
+    const reducido=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reducido){ while(avanzar()){} return; }
+    temporizador=setInterval(()=>{ if(!avanzar()) parar(); },700);
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

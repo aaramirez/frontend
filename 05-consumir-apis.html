@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Consumir APIs · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="consumir-apis">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 05 DE 13</span><h1>Consumir APIs REST con los lineamientos de referencia</h1><p class="lede">El panel de pedidos ya sabe dónde guardar cada dato; ahora tiene que pedírselo a la API de Diego Paz sin repetir en cada componente cómo se arma una petición, qué significa un 409 o qué hacer cuando la red se cae a la mitad de un pago. Este capítulo construye un solo cliente HTTP para toda la aplicación: abre el sobre data, convierte cada error en algo que la persona entiende y que soporte puede rastrear con su traceId, pagina con el cursor, reintenta sin crear pedidos dobles gracias a la clave de idempotencia, sigue un pago que tarda con 202 Accepted y Server-Sent Events, renueva el token sin que nadie lo note y muestra los estados de carga, vacío y error.</p></header>
+<section><h2>Un cliente HTTP para toda la aplicación</h2><div class="prose"><p>Olga Montoya ya tiene el panel de pedidos de Tienda Ejemplo partido en componentes y con su estado ordenado, como vio el <a href="04-estado.html">capítulo 4</a>. Ahora necesita los datos de verdad, los de la API REST de pedidos que construyó Diego Paz en <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a>. La tentación es escribir <code>fetch('/api/v1/pedidos')</code> dentro de la lista, otro <code>fetch</code> en el detalle, otro en el formulario de pedido nuevo, y resolver en cada lugar cómo se lee la respuesta. Al mes, el panel tiene veinte llamadas a <code>fetch</code> y cada una maneja los errores a su manera: una muestra «Error», otra no muestra nada, otra se queda girando para siempre.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en la ventanilla de un consulado. El que llega no habla con cada oficina del edificio: entrega sus papeles en una sola ventanilla, y la persona que atiende sabe qué formulario va a qué oficina, qué sello falta, cuánto hay que esperar y cómo explicar un rechazo en palabras simples. Si mañana cambia una regla, se le avisa a la ventanilla, no a cada visitante. Un cliente HTTP único es esa ventanilla entre los componentes y la API.</p></div><div class="prose"><p>Un <b>cliente HTTP</b> (<i>HTTP client</i>) es el código que arma las peticiones, las envía y lee las respuestas. El navegador trae uno de fábrica, <b><code>fetch</code></b> (<i>Fetch API</i>), definido por el estándar Fetch del WHATWG y disponible en todos los navegadores actuales y en Node, que lo incluye desde la versión 18. Su historia, desde <code>XMLHttpRequest</code> y AJAX, está en <a href="https://aaramirez.github.io/aplicaciones-web/06-ajax.html" target="_blank" rel="noopener">Aplicaciones web</a>, y las promesas y <code>async</code>/<code>await</code> que usa, en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>. <code>fetch</code> es deliberadamente básico: no lanza un error cuando el servidor responde <code>404</code> o <code>500</code> (solo cuando no hay respuesta), no sabe nada del sobre <code>data</code>, no reintenta y no conoce tu token.</p><p>La regla de este capítulo es que <b>ningún componente llama a <code>fetch</code></b>. Llaman a un módulo de operaciones (<code>listar</code>, <code>crear</code>, <code>pagar</code>), y ese módulo usa un único cliente que concentra todo lo que el panel sabe de la API:</p></div><figure class="fig fig-arquitectura" id="05-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Un solo cliente HTTP entre los componentes y la API. A la izquierda, tres componentes del panel: la lista de pedidos, el formulario de pedido nuevo y el seguimiento de un pago. Llaman a funciones del negocio en pedidos.js: listar, crear y pagar. Todas pasan por una sola caja, cliente.js, con seis tareas: armar la URL y la consulta, poner Authorization e Idempotency-Key, abrir el sobre data, convertir el error en un ErrorApi con traceId, renovar el token y reintentar lo que se puede repetir. Solo esa caja usa fetch, que cruza la red hasta la API de pedidos. Regla: los componentes hablan del negocio; el cliente habla HTTP.">
+<defs>
+<marker id="f05d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f05d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f05d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f05d1-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f05d1-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-m">COMPONENTES</text>
+<rect x="20" y="40" width="190" height="56" rx="8" class="caja"/>
+<text x="115" y="73" class="t t-s t-b" text-anchor="middle">ListaPedidos</text>
+<path d="M210 68L262 68" class="ln" marker-end="url(#f05d1-a)"/>
+<text x="236" y="60" class="t t-xs t-mono" text-anchor="middle">listar()</text>
+<rect x="20" y="135" width="190" height="56" rx="8" class="caja"/>
+<text x="115" y="168" class="t t-s t-b" text-anchor="middle">FormularioPedido</text>
+<path d="M210 163L262 163" class="ln" marker-end="url(#f05d1-a)"/>
+<text x="236" y="155" class="t t-xs t-mono" text-anchor="middle">crear()</text>
+<rect x="20" y="230" width="190" height="56" rx="8" class="caja"/>
+<text x="115" y="263" class="t t-s t-b" text-anchor="middle">PagoEnCurso</text>
+<path d="M210 258L262 258" class="ln" marker-end="url(#f05d1-a)"/>
+<text x="236" y="250" class="t t-xs t-mono" text-anchor="middle">pagar()</text>
+<text x="266" y="24" class="t t-xs t-m">OPERACIONES</text>
+<rect x="266" y="40" width="160" height="246" rx="8" class="c-apl"/>
+<text x="346" y="70" class="t t-s t-b k-apl" text-anchor="middle">pedidos.js</text>
+<text x="346" y="104" class="t t-s t-mono k-apl" text-anchor="middle">listar</text>
+<text x="346" y="132" class="t t-s t-mono k-apl" text-anchor="middle">ver</text>
+<text x="346" y="160" class="t t-s t-mono k-apl" text-anchor="middle">crear</text>
+<text x="346" y="188" class="t t-s t-mono k-apl" text-anchor="middle">cancelar</text>
+<text x="346" y="216" class="t t-s t-mono k-apl" text-anchor="middle">pagar</text>
+<text x="346" y="244" class="t t-s t-mono k-apl" text-anchor="middle">verPago</text>
+<path d="M426 163L478 163" class="ln" marker-end="url(#f05d1-a)"/>
+<text x="482" y="24" class="t t-xs t-m">EL CLIENTE ÚNICO</text>
+<rect x="482" y="40" width="240" height="290" rx="8" class="c-tra"/>
+<text x="602" y="68" class="t t-s t-b k-tra" text-anchor="middle">cliente.js</text>
+<rect x="496" y="82" width="212" height="32" rx="6" class="caja"/>
+<text x="506" y="103" class="t t-s">① URL y consulta sin vacíos</text>
+<rect x="496" y="122" width="212" height="32" rx="6" class="caja"/>
+<text x="506" y="143" class="t t-s">② Authorization, Idempotency-Key</text>
+<rect x="496" y="162" width="212" height="32" rx="6" class="caja"/>
+<text x="506" y="183" class="t t-s">③ abrir el sobre { data, meta }</text>
+<rect x="496" y="202" width="212" height="32" rx="6" class="caja"/>
+<text x="506" y="223" class="t t-s">④ error → ErrorApi con traceId</text>
+<rect x="496" y="242" width="212" height="32" rx="6" class="caja"/>
+<text x="506" y="263" class="t t-s">⑤ 401 token-vencido → renovar</text>
+<rect x="496" y="282" width="212" height="32" rx="6" class="caja"/>
+<text x="506" y="303" class="t t-s">⑥ reintentar lo que se puede</text>
+<path d="M722 185L764 185" class="ln" marker-end="url(#f05d1-k)"/>
+<text x="743" y="177" class="t t-xs t-mono" text-anchor="middle">fetch</text>
+<rect x="768" y="140" width="120" height="90" rx="8" class="d-sis"/>
+<text x="828" y="172" class="t t-s t-b k-sis" text-anchor="middle">API de</text>
+<text x="828" y="190" class="t t-s t-b k-sis" text-anchor="middle">pedidos</text>
+<text x="828" y="212" class="t t-xs t-mono k-sis" text-anchor="middle">/api/v1</text>
+<text x="450" y="370" class="t t-s t-b" text-anchor="middle">Los componentes hablan del negocio; el cliente habla HTTP. Solo cliente.js toca fetch.</text>
+</svg></div><figcaption><b>Un solo cliente HTTP entre los componentes y la API.</b> A la izquierda, tres componentes del panel (la lista de pedidos, el formulario de pedido nuevo y el seguimiento de un pago) llaman a funciones con nombre del negocio en <code>pedidos.js</code>: <code>listar</code>, <code>crear</code>, <code>pagar</code>. Todas pasan por una sola caja, <code>cliente.js</code>, con sus seis tareas apiladas: armar la URL y la consulta, poner <code>Authorization</code> e <code>Idempotency-Key</code>, abrir el sobre <code>data</code>, convertir el error en un <code>ErrorApi</code> con <code>traceId</code>, renovar el token y reintentar lo que se puede repetir. Solo esa caja toca <code>fetch</code>, que cruza la red hasta la API de pedidos de Diego. Abajo, la regla: los componentes hablan del negocio; el cliente habla HTTP.</figcaption></figure><div class="prose"><p>En el proyecto, el cliente vive en <code>cap05_consumir_apis/src/api/cliente.js</code> y se crea una vez:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// el token (sección del token)</span>
+<span class="ln">const sesion = crearSesion();</span>
+<span class="ln">// base "/api/v1", reintentos, sobre y errores</span>
+<span class="ln">const cliente = crearCliente({ sesion });</span>
+<span class="ln">// listar, ver, crear, cancelar, pagar</span>
+<span class="ln">const api = crearApiPedidos(cliente);</span>
+<span class="ln"></span>
+<span class="ln">// en un componente:</span>
+<span class="ln">const r = await api.listar({ estado: "entregado", limite: 10 });</span>
+<span class="ln">r.data;   // los pedidos</span>
+<span class="ln">r.meta;   // { limite, total, siguienteCursor }</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Hay bibliotecas públicas que hacen el papel de <code>crearCliente</code>: <b>axios</b>, el clásico, con interceptores para el token y los errores; <b>ky</b> y <b>ofetch</b>, envoltorios pequeños sobre <code>fetch</code> con reintentos; y <b>openapi-fetch</b>, que genera las funciones a partir del contrato OpenAPI de la API (<a href="https://aaramirez.github.io/backend/15-openapi.html" target="_blank" rel="noopener">Backend y APIs, capítulo 15</a>). El proyecto escribe el suyo en unas 90 líneas para que se vea cada decisión, pero la forma es la misma: un punto de entrada, configurado una vez.</p><p>Un detalle que el cliente resuelve sin que se note: la <b>cancelación</b>. Si Olga cambia el filtro de «entregado» a «pagado» antes de que llegue la primera respuesta, la primera ya no sirve, y si llega tarde puede pisar a la segunda. <code>fetch</code> acepta una señal de un <b><code>AbortController</code></b> (<i>controlador de cancelación</i>) y corta la petición; el cliente la pasa tal cual, y TanStack Query, que usa la lista, entrega una señal nueva por cada consulta y cancela la vieja.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira el sobre, el cursor y el traceId en la pestaña Red</h3></div><p>Vas a levantar la API simulada con un retraso y algunas fallas, abrir el panel del capítulo y mirar cada petición con las herramientas de desarrollador. Necesitas Node 22.18 o más nuevo. Si ya tienes <code>panel-ejemplo</code> con su <code>npm install</code> de un capítulo anterior, entra a la carpeta y empieza por la línea que define <code>RETRASO_MS</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:RETRASO_MS="1500"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:FALLAR="30"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>RETRASO_MS=1500 FALLAR=30 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En otra, desde <code>panel-ejemplo</code>, escribe <code>npx vite cap05_consumir_apis --config vite.config.js</code> y abre <code>http://localhost:5173</code>.</p><ol class="steps"><li><span>Abre las herramientas de desarrollador (F12), la pestaña <b>Red</b> (<i>Network</i>), y filtra por «Fetch/XHR». Recarga la página.</span></li><li><span>Toca la petición <code>pedidos?limite=10</code>: mira la respuesta, la cabecera <code>X-Trace-Id</code> y busca ese mismo valor en la terminal de la API.</span></li><li><span>Toca «Cargar más» y mira el parámetro nuevo de la petición. En la pestaña <b>Consola</b>, busca las líneas que empiezan con «reintento».</span></li><li><span>Al terminar, detén los dos procesos con Ctrl+C. En PowerShell, borra las variables con <code>Remove-Item Env:RETRASO_MS, Env:FALLAR</code>.</span></li></ol><p><b>Qué observar:</b> mientras la API tarda 1,5 s ves tres barras grises y «Cargando pedidos…». La respuesta trae <code>data</code> con diez pedidos y <code>meta</code> con <code>"limite": 10</code>, <code>"total": 40</code> y <code>"siguienteCursor": "MTA"</code>, y la tabla dice «10 de 40 pedidos». «Cargar más» pide <code>pedidos?limite=10&amp;cursor=MTA</code>. Cada respuesta trae un <code>X-Trace-Id</code> de 16 caracteres que la terminal de la API anota junto a la ruta. Con <code>FALLAR=30</code>, cerca de una de cada tres peticiones responde <code>503</code>, y la consola dice <code>reintento 1 en 2000 ms por 503 servicio-no-disponible</code>: el cliente esperó los 2 s que pidió la cabecera <code>Retry-After</code> y volvió a intentar, sin que la tabla mostrara un error. Las peticiones van a <code>localhost:5173/api/...</code>: el servidor de desarrollo de Vite las reenvía a la API del puerto 8000.</p></div></section>
+<section><h2>El sobre de respuesta: <code>data</code> en el éxito y errores con <code>traceId</code></h2><div class="prose"><p>La API de pedidos sigue los lineamientos de referencia del <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">capítulo 14 de Backend y APIs</a>: el éxito va dentro de un <b>sobre</b> (<i>envelope</i>), <code>{"data": …}</code>, con <code>meta</code> al lado cuando es una lista, y el error tiene siempre la misma forma:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{</span>
+<span class="ln">  "error": {</span>
+<span class="ln">    "codigo": "pedido-invalido",</span>
+<span class="ln">    "mensaje": "El pedido no cumple las reglas.",</span>
+<span class="ln">    "detalles": [{"campo": "lineas[0].cantidad", "problema": "fuera-de-rango"}]</span>
+<span class="ln">  },</span>
+<span class="ln">  "traceId": "59f1fba4cbb00649"</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Del lado del servidor, ese capítulo explica por qué cada campo es como es. Del lado del cliente, el trabajo es el inverso: <b>abrir el sobre una sola vez</b>, en el cliente, para que ningún componente escriba <code>respuesta.data.data</code> ni se pregunte si el error vino en <code>error.message</code> o en <code>error.mensaje</code>. El cliente devuelve <code>{ data, meta }</code> cuando el código de estado es 2xx, y en cualquier otro caso lanza un <b><code>ErrorApi</code></b>, una clase propia que hereda de <code>Error</code> y trae todo lo que el resto del panel necesita:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">async function leerError(resp) {</span>
+<span class="ln">  let cuerpo = null;</span>
+<span class="ln">  try { cuerpo = await resp.json(); }</span>
+<span class="ln">  catch { /* un proxy puede responder HTML: no hay sobre */ }</span>
+<span class="ln">  return new ErrorApi({</span>
+<span class="ln">    estado: resp.status,                // 0 si no hubo respuesta</span>
+<span class="ln">    codigo: cuerpo?.error?.codigo ?? "error-desconocido",</span>
+<span class="ln">    mensaje: cuerpo?.error?.mensaje ?? `El servidor respondió ${resp.status}.`,</span>
+<span class="ln">    detalles: cuerpo?.error?.detalles ?? [],   // un problema por campo</span>
+<span class="ln">    traceId: cuerpo?.traceId ?? resp.headers.get("X-Trace-Id"),</span>
+<span class="ln">    reintentarEn: Number(resp.headers.get("Retry-After")) || null,</span>
+<span class="ln">  });</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Tres decisiones están escondidas en esas líneas. La primera: la interfaz decide qué hacer con el <b><code>codigo</code></b>, nunca buscando palabras dentro del mensaje. Si mañana Diego cambia «El pedido no cumple las reglas» por «Revisa el pedido», el panel no se rompe. La segunda: el cuerpo puede no ser el sobre. Un balanceador caído, un proxy de la empresa o un error 502 del servidor de desarrollo responden HTML, y el cliente tiene que fallar con elegancia, con un código genérico y el número de estado. La tercera: el <b><code>traceId</code></b> se busca en el cuerpo y, si no está, en la cabecera <code>X-Trace-Id</code>, que la API pone en todas las respuestas.</p><p>El <code>traceId</code> no es un detalle técnico para esconder. Es lo que convierte un «me salió un error» en una búsqueda de cinco segundos. Cuando alguien del equipo de atención llama a Olga, ella no necesita que le describan la pantalla: le basta el código que el panel muestra junto al mensaje, y Diego encuentra en el registro del servidor la línea exacta, con la hora y la ruta. Por eso el panel lo muestra en los errores del servidor, en letra chica y con la frase «si llamas a soporte, dicta este código». No lo muestra en un error de validación, donde la persona sabe qué corregir.</p><p>La API simulada agrega <code>total</code> en <code>meta</code> (<code>"total": 40</code>) porque su muestra es pequeña. Los lineamientos no lo piden, y con razón: contar todos los pedidos de un filtro obliga a la base a recorrerlos. Un panel que se diseña para la API real no promete «página 3 de 87»; dice «10 de 40» solo si el total viene, y si no, solo ofrece «Cargar más».</p></div></section>
+<section><h2>Cada código de estado y qué ve la persona</h2><div class="prose"><p>El código de estado es lo primero que mira el cliente, y el <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">capítulo 14 de Backend y APIs</a> fija cuál usa la API en cada caso. Del lado de la interfaz, cada código responde a tres preguntas: ¿se puede reintentar?, ¿qué le digo a la persona?, ¿qué botón le ofrezco? La función <code>mensajeParaPersona</code> de <code>errores.js</code> las contesta en un solo lugar:</p><div class="tbl"><table><thead><tr><th>Código</th><th>Qué hace el cliente</th><th>Qué ve la persona</th></tr></thead><tbody><tr><td><code>200</code>, <code>201</code></td><td>abre el sobre y devuelve <code>data</code></td><td>los datos; tras crear, «Pedido 60234 creado»</td></tr><tr><td><code>202</code></td><td>devuelve <code>data</code> y el <code>Location</code> del recurso de estado</td><td>una barra de avance (sección de las asíncronas)</td></tr><tr><td><code>400</code></td><td>no reintenta: va a dar lo mismo</td><td>«No pudimos hacer esa búsqueda. Es un error del panel, no tuyo», con el <code>traceId</code></td></tr><tr><td><code>401</code></td><td>renueva el token una vez y repite; si no puede, se rinde</td><td>«Tu sesión terminó» y un botón para iniciar sesión</td></tr><tr><td><code>403</code></td><td>no reintenta</td><td>«Tu usuario no puede hacer esto»</td></tr><tr><td><code>404</code></td><td>no reintenta</td><td>el mensaje del servidor: «No existe el pedido 60235»</td></tr><tr><td><code>409</code></td><td>no reintenta</td><td>el mensaje del servidor y «Recarga para ver cómo está ahora»</td></tr><tr><td><code>422</code></td><td>no reintenta; pasa <code>detalles</code> al formulario</td><td>cada campo marcado con su problema (<a href="06-formularios.html">capítulo 6</a>)</td></tr><tr><td><code>429</code></td><td>espera lo que diga <code>Retry-After</code> y reintenta</td><td>si se agotan los intentos, «Espera unos segundos»</td></tr><tr><td><code>500</code></td><td>no reintenta</td><td>«Algo falló de nuestro lado», con el <code>traceId</code></td></tr><tr><td><code>502</code>, <code>503</code>, <code>504</code>, sin respuesta</td><td>reintenta con espera creciente, si repetir es seguro</td><td>nada, si el reintento funciona; si no, «Algo falló» y «Reintentar»</td></tr></tbody></table></div><p>Dos filas merecen una explicación. El <code>409 Conflict</code> no es un error de nadie: la petición era correcta cuando Olga la pensó, pero el mundo cambió. Si intenta cancelar el pedido 59521 y la API responde <code>pedido-no-cancelable</code> porque ya está entregado, el panel no debe decir «Error 409»: debe repetir el mensaje del servidor, «El pedido 59521 está entregado y ya no se puede cancelar», y ofrecer recargar para ver el estado actual. Y el <code>500</code> no se reintenta solo, a diferencia del <code>503</code>: un <code>503</code> dice «estoy sobrecargado, vuelve luego», y un <code>500</code> dice «algo se rompió adentro», que rara vez se arregla en un segundo.</p></div><figure class="fig fig-esquema" id="05-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="Del código de estado a lo que ve la persona. Un árbol que empieza en llegó una respuesta. Si es 2xx, en verde, abrir el sobre y mostrar data; el 202 va aparte, a seguir el recurso de estado. Si no, tres ramas. En morado, se arregla solo: 401 token-vencido, renovar y repetir; 429, 502, 503, 504 y la falta de respuesta, esperar y reintentar si es seguro. En naranja, la persona tiene que hacer algo: 401 sin refresco, iniciar sesión; 409, recargar; 422, corregir los campos marcados. En gris, no hay nada que hacer pero hay que decirlo bien: 400, 403, 404 y 500, los del servidor con el traceId visible. Regla: el programa decide con el código; la persona lee el mensaje.">
+<defs>
+<marker id="f05d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f05d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f05d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f05d2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f05d2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="350" y="14" width="200" height="38" rx="8" class="caja"/>
+<text x="450" y="38" class="t t-s t-b" text-anchor="middle">llegó una respuesta</text>
+<path d="M450 52L450 78" class="ln" marker-end="url(#f05d2-a)"/>
+<path d="M450 80L520 108L450 136L380 108Z" class="caja"/>
+<text x="450" y="112" class="t t-s t-b" text-anchor="middle">¿es 2xx?</text>
+<path d="M520 108L610 108" class="ln" style="stroke:var(--good)" marker-end="url(#f05d2-g)"/>
+<text x="560" y="100" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">sí</text>
+<rect x="614" y="84" width="270" height="48" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="749" y="105" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">abrir el sobre y mostrar data</text>
+<text x="749" y="123" class="t t-xs t-mono" text-anchor="middle">202: seguir el recurso de estado</text>
+<path d="M450 136L450 146" class="ln"/>
+<text x="458" y="143" class="t t-xs t-b">no</text>
+<path d="M150 146L750 146" class="ln"/>
+<path d="M150 146L150 162" class="ln" marker-end="url(#f05d2-a)"/>
+<path d="M450 146L450 162" class="ln" marker-end="url(#f05d2-a)"/>
+<path d="M750 146L750 162" class="ln" marker-end="url(#f05d2-a)"/>
+<rect x="20" y="164" width="260" height="216" rx="8" class="c-tra"/>
+<text x="150" y="188" class="t t-xs t-b k-tra" text-anchor="middle">SE ARREGLA SOLO</text>
+<text x="36" y="216" class="t t-s t-mono k-tra">401 token-vencido</text>
+<text x="36" y="238" class="t t-s t-mono k-tra">→ renovar y repetir</text>
+<text x="36" y="282" class="t t-s t-mono k-tra">429 · 502 · 503 · 504</text>
+<text x="36" y="304" class="t t-s t-mono k-tra">sin respuesta</text>
+<text x="36" y="326" class="t t-s t-mono k-tra">→ esperar y reintentar,</text>
+<text x="36" y="348" class="t t-s t-mono k-tra">  si repetir es seguro</text>
+<rect x="320" y="164" width="260" height="216" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="450" y="188" class="t t-xs t-b" text-anchor="middle" style="fill:var(--warm)">LA PERSONA HACE ALGO</text>
+<text x="336" y="216" class="t t-s t-mono">401 sin refresco</text>
+<text x="336" y="238" class="t t-s t-mono">→ «Iniciar sesión»</text>
+<text x="336" y="282" class="t t-s t-mono">409 → mensaje del</text>
+<text x="336" y="304" class="t t-s t-mono">  servidor y «Recargar»</text>
+<text x="336" y="348" class="t t-s t-mono">422 → corregir los</text>
+<text x="336" y="370" class="t t-s t-mono">  campos marcados</text>
+<rect x="620" y="164" width="260" height="216" rx="8" class="caja"/>
+<text x="750" y="188" class="t t-xs t-b" text-anchor="middle">DECIRLO BIEN</text>
+<text x="636" y="216" class="t t-s t-mono">400 → «error del panel»</text>
+<text x="636" y="238" class="t t-s t-mono">403 → «sin permiso»</text>
+<text x="636" y="260" class="t t-s t-mono">404 → «no lo encontramos»</text>
+<text x="636" y="282" class="t t-s t-mono">500 → «algo falló de</text>
+<text x="636" y="304" class="t t-s t-mono">  nuestro lado»</text>
+<text x="636" y="348" class="t t-s t-mono">400 y 500 con traceId</text>
+<text x="450" y="420" class="t t-s t-b" text-anchor="middle">El programa decide con el código; la persona lee el mensaje.</text>
+</svg></div><figcaption><b>Del código de estado a lo que ve la persona.</b> Un árbol que empieza en «llegó una respuesta». ¿Es 2xx? Por el sí, en verde, «abrir el sobre y mostrar <code>data</code>», con el <code>202</code> aparte hacia «seguir el recurso de estado». Por el no, tres ramas. En morado, «se arregla solo»: <code>401 token-vencido</code> (renovar y repetir), <code>429</code>, <code>502</code>, <code>503</code>, <code>504</code> y la falta de respuesta (esperar y reintentar si es seguro). En naranja, «la persona tiene que hacer algo»: <code>401</code> sin refresco (iniciar sesión), <code>409</code> (recargar), <code>422</code> (corregir los campos marcados). En gris, «no hay nada que hacer, pero hay que decirlo bien»: <code>400</code>, <code>403</code>, <code>404</code> y <code>500</code>, los del servidor con el <code>traceId</code> visible. Abajo, la regla: el programa decide con el código; la persona lee el mensaje.</figcaption></figure><div class="lab" id="05-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un cliente que maneja cada código de estado</h3></div><p class="hint">Elige la operación (leer la lista de pedidos, crear el pedido 60234 con clave de idempotencia o crearlo sin clave) y la respuesta del servidor en el primer intento: desde un <code>200</code> con datos o una lista vacía hasta un <code>409</code>, un <code>422</code> con detalles, un <code>503</code> con <code>Retry-After</code>, una red caída o una respuesta que se pierde. Decide si el servidor se recupera en el segundo intento. Mira cada intento con sus cabeceras y su espera, la decisión del cliente y lo que muestra el panel. Las esperas usan el mismo azar fijo de las pruebas del proyecto (la mitad del máximo).</p><style>
+[id="05-lab-1"] .c5a-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:10px}
+[id="05-lab-1"] .c5a-caja{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="05-lab-1"] .c5a-caja h4{margin:0 0 8px;font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="05-lab-1"] .c5a-resp{display:flex;flex-wrap:wrap;gap:6px}
+[id="05-lab-1"] .c5a-resp button{font:600 .78rem var(--f-mono);padding:5px 8px}
+[id="05-lab-1"] .c5a-int{border-left:3px solid var(--line);padding:4px 0 6px 10px;margin:0 0 8px;font:400 .82rem/1.45 var(--f-mono);overflow-wrap:anywhere}
+[id="05-lab-1"] .c5a-int.ok{border-color:var(--good)} [id="05-lab-1"] .c5a-int.mal{border-color:var(--warm)}
+[id="05-lab-1"] .c5a-int b{font-family:var(--f-body)}
+[id="05-lab-1"] .c5a-espera{color:var(--muted);font:italic .8rem var(--f-body);margin:-2px 0 8px 13px}
+[id="05-lab-1"] .c5a-panel{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--paper);font:400 .9rem/1.45 var(--f-body)}
+[id="05-lab-1"] .c5a-panel.error{border-color:var(--warm);background:var(--warm-soft)}
+[id="05-lab-1"] .c5a-panel.exito{border-color:var(--good);background:var(--good-soft)}
+[id="05-lab-1"] .c5a-panel .c5a-boton{display:inline-block;margin-top:6px;border:1.5px solid currentColor;border-radius:6px;padding:2px 10px;font-weight:600}
+[id="05-lab-1"] .c5a-tabla{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:6px}
+[id="05-lab-1"] .c5a-tabla td{border-bottom:1px solid var(--line);padding:3px 4px}
+[id="05-lab-1"] .c5a-traza{font:400 .75rem var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+[id="05-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="05-lab-1"] .c5a-fila{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+</style>
+<div class="c5a-fila">
+  <label>Operación
+    <select id="c5a-op">
+      <option value="get">GET la lista de pedidos</option>
+      <option value="post-clave">POST crear el pedido 60234, con Idempotency-Key</option>
+      <option value="post">POST crear el pedido 60234, sin clave</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="c5a-recupera" checked> el servidor se recupera en el segundo intento</label>
+</div>
+<p class="hint" style="margin:8px 0 4px">Respuesta del servidor en el primer intento:</p>
+<div class="c5a-resp btns" id="c5a-resp" role="group" aria-label="Respuesta del servidor"></div>
+<div class="c5a-grid">
+  <div class="c5a-caja"><h4>Lo que hace el cliente</h4><div id="c5a-log"></div></div>
+  <div class="c5a-caja"><h4>Lo que ve la persona en el panel</h4><div id="c5a-panel" class="c5a-panel"></div></div>
+</div>
+<div class="readout texto" id="c5a-out" aria-live="polite"></div></div></section>
+<section><h2>Paginación, filtros y orden en la interfaz</h2><div class="prose"><p>La lista de pedidos pagina por <b>cursor</b> (<i>cursor pagination</i>): cada respuesta trae en <code>meta.siguienteCursor</code> un marcador opaco que el cliente devuelve tal cual para pedir la página siguiente, y la cabecera <code>Link</code> con <code>rel="next"</code> repite lo mismo para quien prefiera leer cabeceras. El <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">capítulo 14 de Backend y APIs</a> explica por qué el cursor no repite ni salta pedidos cuando la lista cambia mientras se lee. La consecuencia para la interfaz es una sola, y conviene aceptarla desde el diseño: <b>con cursor no hay «ir a la página 7»</b>. Hay «Cargar más» o el desplazamiento infinito (<i>infinite scroll</i>), que pide la página siguiente cuando la persona llega al final.</p><p>TanStack Query, que el <a href="04-estado.html">capítulo 4</a> presentó para el estado del servidor, trae una consulta pensada para esto, <b><code>useInfiniteQuery</code></b> (<i>consulta infinita</i>). Guarda las páginas en orden y sabe cuál es la siguiente:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const consulta = useInfiniteQuery({</span>
+<span class="ln">  // otra combinación de filtros, otra entrada en la caché</span>
+<span class="ln">  queryKey: ["pedidos", filtros, limite],</span>
+<span class="ln">  queryFn: ({ pageParam, signal }) =&gt;</span>
+<span class="ln">    api.listar({ ...filtros, limite, cursor: pageParam }, signal),</span>
+<span class="ln">  initialPageParam: undefined,          // la primera página va sin cursor</span>
+<span class="ln">  // siguienteCursor null: no hay más páginas</span>
+<span class="ln">  getNextPageParam: (ultima) =&gt; ultima.meta?.siguienteCursor ?? undefined,</span>
+<span class="ln">  retry: false,                         // reintenta el cliente único</span>
+<span class="ln">});</span>
+<span class="ln">const pedidos = consulta.data?.pages.flatMap((p) =&gt; p.data) ?? [];</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los <b>filtros</b> y el <b>orden</b> entran en la clave de la consulta. Cuando Olga elige «entregado», la clave cambia, TanStack Query cancela la petición anterior con su <code>signal</code> y empieza desde la primera página del filtro nuevo; si vuelve a «todos», encuentra esa lista en caché y la muestra al instante mientras la revalida. Los valores viajan como parámetros de la consulta con los nombres de la API (<code>estado</code>, <code>clienteId</code>, <code>q</code>, <code>orden</code>), y el cliente quita los vacíos: un filtro «todos» no manda <code>estado=</code>, y la primera página no manda <code>cursor=undefined</code>, un texto que el servidor intentaría leer como cursor.</p><p>Dos detalles completan la lista. El campo de búsqueda no consulta en cada tecla: espera a que la persona toque «Buscar» (o, en otras interfaces, a que deje de escribir unos cientos de milisegundos, la técnica llamada <i>debounce</i>). Y los filtros pueden vivir en la URL, como <code>?estado=entregado</code>, para que Olga comparta con un compañero exactamente la lista que está mirando; cómo se hace eso con el enrutador está en el <a href="04-estado.html">capítulo 4</a>.</p></div></section>
+<section><h2>Reintentos seguros con clave de idempotencia</h2><div class="prose"><p>La red falla de dos maneras que el cliente no puede distinguir: la petición no llegó, o llegó, el servidor hizo el trabajo, y la respuesta se perdió de vuelta. Para una lectura da igual: un <code>GET</code> se repite y listo, porque leer dos veces no cambia nada. Para <code>POST /api/v1/pedidos</code> es la diferencia entre un pedido y dos. El <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">capítulo 16 de Backend y APIs</a> lo resuelve del lado del servidor con la cabecera <b><code>Idempotency-Key</code></b>: el servidor guarda la respuesta de la primera petición con cada clave y se la devuelve a las repeticiones, con <code>Idempotent-Replayed: true</code>, sin volver a crear nada. Al cliente le toca la otra mitad, y tiene sus reglas:</p><ol class="steps"><li><span><b>Una clave por intención, no por intento.</b> La clave se genera cuando Olga toca «Crear», con <code>crypto.randomUUID()</code>, y se guarda mientras ese pedido no se confirme. Cada reintento manda la misma. Generarla dentro del bucle de reintentos es el error más común, y anula todo. En el componente, la clave vive en un <code>useRef</code> o en un <code>useMemo</code>, no en una variable que se recalcula en cada render.</span></li><li><span><b>Se reintenta solo lo que puede cambiar</b>: sin respuesta, <code>408</code>, <code>429</code>, <code>502</code>, <code>503</code>, <code>504</code> y <code>409 peticion-en-curso</code>. Un <code>422</code> o un <code>409 pedido-no-cancelable</code> darán lo mismo siempre.</span></li><li><span><b>Solo se reintenta lo que es seguro repetir</b>: <code>GET</code>, <code>PUT</code> y <code>DELETE</code> por naturaleza, y <code>POST</code> únicamente si lleva clave. Un <code>POST</code> sin clave que falla se le informa a la persona; no se adivina.</span></li><li><span><b>Se espera cada vez más, con azar y con tope.</b> Es la <b>espera exponencial con variación aleatoria</b> (<i>exponential backoff with jitter</i>): el máximo se duplica (0,5 s, 1 s, 2 s, 4 s…, hasta 8 s) y la espera real se elige al azar entre cero y ese máximo, para que mil navegadores que fallaron juntos no vuelvan juntos. Si el servidor manda <code>Retry-After</code>, se espera al menos eso.</span></li><li><span><b>Hay un límite</b>: cuatro intentos en el panel. Después, la verdad: «No pudimos confirmar el pedido».</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">if (!error.reintentable || !sePuedeRepetir || intento + 1 &gt;= maxIntentos) {</span>
+<span class="ln">  throw error;</span>
+<span class="ln">}</span>
+<span class="ln">const exponencial = Math.min(tope, esperaBase * 2 ** intento);</span>
+<span class="ln">const pedida = (error.reintentarEn ?? 0) * 1000;   // Retry-After, en ms</span>
+<span class="ln">const espera = Math.max(azar() * exponencial, pedida);</span>
+<span class="ln">await esperar(espera);   // y vuelve a pedir, con la MISMA Idempotency-Key</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="05-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="Una respuesta perdida y un reintento con la misma clave. Tres participantes: el panel, la red y la API de pedidos. Uno, Olga toca Crear; el panel genera la clave olga-60234-1 y manda POST /api/v1/pedidos con Idempotency-Key. Dos, la API crea el pedido 60234 y guarda la respuesta con la clave. Tres, la respuesta se pierde en la red: el panel recibe sin respuesta. Cuatro, el cliente espera y reintenta con la misma clave. Cinco, la API encuentra la clave y devuelve el 201 guardado con Location /api/v1/pedidos/60234 e Idempotent-Replayed true, sin crear otro. A la derecha: un clic, dos peticiones, un pedido. Abajo, sin clave: dos pedidos, 60234 y 60235.">
+<defs>
+<marker id="f05d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f05d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f05d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f05d3-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f05d3-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="20" y="14" width="170" height="40" rx="8" class="c-apl"/>
+<text x="105.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">panel (cliente.js)</text>
+<path d="M105.0 54V380" class="vida"/>
+<rect x="270" y="14" width="140" height="40" rx="8" class="caja"/>
+<text x="340.0" y="39" class="t t-s t-b" text-anchor="middle">red</text>
+<path d="M340.0 54V380" class="vida"/>
+<rect x="480" y="14" width="190" height="40" rx="8" class="d-sis"/>
+<text x="575.0" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M575.0 54V380" class="vida"/>
+<text x="110" y="84" class="t t-s"><tspan style="font-family:var(--f-display)">①</tspan> Olga toca «Crear»: clave olga-60234-1</text>
+<path d="M105 104L571 104" class="ln" marker-end="url(#f05d3-a)"/>
+<text x="120" y="98" class="t t-xs t-mono">POST /api/v1/pedidos · Idempotency-Key: olga-60234-1</text>
+<rect x="585" y="116" width="16" height="40" rx="3" class="c-tra"/>
+<text x="608" y="132" class="t t-s"><tspan style="font-family:var(--f-display)">②</tspan> crea el 60234</text>
+<text x="608" y="150" class="t t-xs t-m">guarda la respuesta con la clave</text>
+<path d="M575 176L350 176" class="ln" style="stroke:var(--warm)" marker-end="url(#f05d3-w)"/>
+<path d="M333 169L347 183M347 169L333 183" class="ln" style="stroke:var(--warm);stroke-width:2.5"/>
+<text x="360" y="196" class="t t-xs t-mono" style="fill:var(--warm)">201 … se pierde</text>
+<text x="30" y="220" class="t t-s" style="fill:var(--warm)"><tspan style="font-family:var(--f-display)">③</tspan> sin respuesta: ¿se creó o no?</text>
+<text x="30" y="244" class="t t-xs t-m">espera y reintenta (la clave es la misma)</text>
+<text x="110" y="272" class="t t-s"><tspan style="font-family:var(--f-display)">④</tspan> </text>
+<path d="M105 284L571 284" class="ln" marker-end="url(#f05d3-a)"/>
+<text x="130" y="278" class="t t-xs t-mono">POST /api/v1/pedidos · Idempotency-Key: olga-60234-1</text>
+<text x="608" y="306" class="t t-s"><tspan style="font-family:var(--f-display)">⑤</tspan> la clave ya existe:</text>
+<text x="608" y="324" class="t t-xs t-m">no crea otro pedido</text>
+<path d="M575 340L109 340" class="ln" style="stroke:var(--good)" marker-end="url(#f05d3-g)"/>
+<text x="120" y="334" class="t t-xs t-mono" style="fill:var(--good)">201 · Location: /api/v1/pedidos/60234 · Idempotent-Replayed: true</text>
+<rect x="700" y="70" width="186" height="120" rx="8" class="caja"/>
+<text x="714" y="94" class="t t-xs t-m">LA CUENTA</text>
+<text x="714" y="122" class="t t-s t-b">1 clic</text>
+<text x="714" y="146" class="t t-s t-b">2 peticiones</text>
+<text x="714" y="170" class="t t-s t-b" style="fill:var(--good)">1 pedido: 60234</text>
+<rect x="20" y="392" width="866" height="40" rx="8" class="caja" style="opacity:.75"/>
+<text x="36" y="417" class="t t-s t-m">Sin clave, el reintento es otra petición: la API crea el 60235 y Renata tiene dos pedidos iguales.</text>
+</svg></div><figcaption><b>Una respuesta perdida y un reintento con la misma clave.</b> Tres participantes: el panel, la red y la API de pedidos. ① Olga toca «Crear»; el panel genera la clave <code>olga-60234-1</code> y manda <code>POST /api/v1/pedidos</code> con <code>Idempotency-Key</code>. ② La API crea el pedido 60234 y guarda la respuesta con la clave. ③ La respuesta se pierde en la red (cruz naranja): el panel recibe «sin respuesta». ④ El cliente espera y reintenta con <b>la misma</b> clave. ⑤ La API encuentra la clave y devuelve el <code>201</code> guardado con <code>Location: /api/v1/pedidos/60234</code> e <code>Idempotent-Replayed: true</code>, sin crear otro. A la derecha, la cuenta: un clic, dos peticiones, un pedido. Abajo, en gris, el mismo caso sin clave: dos pedidos, 60234 y 60235.</figcaption></figure><div class="prose"><p>El cliente único es el lugar natural para esto, y TanStack Query también sabe reintentar. Conviene que reintente uno solo: si los dos lo hacen, cuatro intentos del cliente por cuatro de la consulta son dieciséis peticiones contra un servidor que ya está en problemas. El panel apaga los reintentos de TanStack Query (<code>retry: false</code>) y deja la política en el cliente, que sabe qué es seguro repetir.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Pierde una respuesta y reintenta con la misma clave</h3></div><p>La variable <code>PERDER=100</code> hace que la API simulada cree el pedido y corte la conexión sin responder, solo en la primera ejecución de cada <code>POST</code> con clave: el caso exacto que la clave de idempotencia resuelve. En una terminal, desde <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:PERDER="100"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>PERDER=100 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En otra terminal, también desde <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: olga-60234-1" -d "@cap05_consumir_apis/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: olga-60234-1" -d "@cap05_consumir_apis/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s http://localhost:8000/api/v1/pedidos/60235</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap05_consumir_apis</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: olga-60234-1" -d "@cap05_consumir_apis/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -H "Idempotency-Key: olga-60234-1" -d "@cap05_consumir_apis/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s http://localhost:8000/api/v1/pedidos/60235</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap05_consumir_apis</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara lo que imprime el primer <code>curl</code> con lo que anota la terminal de la API.</span></li><li><span>En el segundo, busca <code>Location</code> e <code>Idempotent-Replayed</code>.</span></li><li><span>El tercero pregunta por un pedido que existiría si se hubiera creado dos veces.</span></li><li><span>Al terminar, detén la API con Ctrl+C (en PowerShell, después <code>Remove-Item Env:PERDER</code>).</span></li></ol><p><b>Qué observar:</b> el primer <code>curl</code> termina con <code>curl: (52) Empty reply from server</code>, pero la terminal de la API anota el <code>POST</code> y la línea «respuesta perdida a propósito»: el pedido se creó y nadie se enteró. El segundo responde <code>201 Created</code> con <code>Location: /api/v1/pedidos/60234</code> e <code>Idempotent-Replayed: true</code>. El tercero responde <code>404</code> con <code>pedido-no-encontrado</code>: hay un solo pedido. Las pruebas terminan con <code>Test Files 3 passed (3)</code> y <code>Tests 25 passed (25)</code>; una de ellas hace lo mismo con el cliente del panel (un reintento por <code>sin-conexion</code> y la respuesta repetida) y otras comprueban la espera exponencial y el <code>Retry-After</code> sin esperar de verdad.</p></div></section>
+<section><h2>Operaciones asíncronas con <code>202 Accepted</code> y avisos por SSE</h2><div class="prose"><p>Algunas operaciones no terminan mientras dura una petición. Cuando Olga cobra el pedido 60234, la API le pide el cobro a la Pasarela Ejemplo, espera su confirmación, registra el pago y avisa a inventario y envíos: en la API simulada, cinco pasos de un segundo. Ninguna petición HTTP debería quedarse abierta esperando eso. El <a href="https://aaramirez.github.io/backend/17-asincronas-y-webhooks.html" target="_blank" rel="noopener">capítulo 17 de Backend y APIs</a> explica la respuesta del servidor: <b><code>202 Accepted</code></b> (aceptado, todavía no terminado) con un <code>Location</code> que apunta a un <b>recurso de estado</b> (<i>status resource</i>) y <code>Retry-After: 1</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">POST /api/v1/pedidos/60234/pagos</span>
+<span class="ln">{"metodo": "tarjeta"}</span>
+<span class="ln"></span>
+<span class="ln">202 Accepted</span>
+<span class="ln">Location: /api/v1/pedidos/60234/pagos/61562</span>
+<span class="ln">Retry-After: 1</span>
+<span class="ln"></span>
+<span class="ln">{"data": {"pagoId": 61562, "estado": "pendiente", "avance": 0,</span>
+<span class="ln">          "monto": {"monto": "90.80", "moneda": "USD"},</span>
+<span class="ln">          "enlaces": {</span>
+<span class="ln">            "estado": "/api/v1/pedidos/60234/pagos/61562",</span>
+<span class="ln">            "eventos": "/api/v1/pedidos/60234/pagos/61562/eventos"}}}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Del lado de la interfaz, un <code>202</code> no es un éxito para celebrar: es una promesa de avisar. El panel cambia el botón «Pagar» por una barra de avance y tiene dos formas de enterarse de cómo va. La <b>consulta periódica</b> (<i>polling</i>) pregunta por el recurso de estado cada tanto, al ritmo que sugiere <code>Retry-After</code>, hasta que el estado deja de ser <code>pendiente</code>. Es simple y funciona en cualquier lado, pero desperdicia: preguntar cada medio segundo por un pago de seis segundos son doce peticiones para enterarse de una noticia. <b>Server-Sent Events</b> (SSE, eventos enviados por el servidor) invierte la conversación: el navegador abre una sola petición con <b><code>EventSource</code></b>, el servidor la deja abierta con <code>Content-Type: text/event-stream</code> y escribe un evento cada vez que hay novedades:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const fuente = new EventSource(pago.enlaces.eventos);</span>
+<span class="ln">// cada avance trae {avance: 40, paso: "…"}</span>
+<span class="ln">fuente.addEventListener("avance", (e) =&gt; alAvanzar(JSON.parse(e.data)));</span>
+<span class="ln">fuente.addEventListener("terminada", (e) =&gt; {</span>
+<span class="ln">  fuente.close();  // si no se cierra, el navegador se reconecta solo</span>
+<span class="ln">  alTerminar(JSON.parse(e.data));   // estado «aprobado», cobro PE-7F3A21</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="05-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 490" style="min-width:760px" role="img" aria-label="Un pago que tarda: 202, recurso de estado y SSE. Tres participantes: el panel, la API de pedidos y la Pasarela Ejemplo. Uno, el panel manda POST pagos del pedido 60234 y en milisegundos recibe 202 Accepted con Location pagos 61562; muestra la barra en 0 por ciento. Dos, el panel abre GET eventos con EventSource y la conexión queda abierta. Tres, la API pide el cobro a la pasarela. Cuatro, llegan los eventos 1 a 5, uno por segundo, de 20 a 100 por ciento. Cinco, el evento 6, terminada, trae estado aprobado y el cobro PE-7F3A21; el panel cierra la conexión. Abajo, con consulta periódica cada segundo: seis GET al recurso de estado. A la derecha, la petición del POST dura milisegundos y el pago seis segundos.">
+<defs>
+<marker id="f05d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f05d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f05d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f05d4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f05d4-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="20" y="14" width="170" height="40" rx="8" class="c-apl"/>
+<text x="105.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">panel</text>
+<path d="M105.0 54V400" class="vida"/>
+<rect x="300" y="14" width="190" height="40" rx="8" class="d-sis"/>
+<text x="395.0" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M395.0 54V400" class="vida"/>
+<rect x="560" y="14" width="160" height="40" rx="8" class="caja"/>
+<text x="640.0" y="39" class="t t-s t-b" text-anchor="middle">Pasarela Ejemplo</text>
+<path d="M640.0 54V400" class="vida"/>
+<path d="M105 82L391 82" class="ln" marker-end="url(#f05d4-a)"/>
+<text x="112" y="76" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">①</tspan> POST …/60234/pagos</text>
+<path d="M395 106L109 106" class="ln" style="stroke:var(--good)" marker-end="url(#f05d4-g)"/>
+<text x="112" y="100" class="t t-xs t-mono" style="fill:var(--good)">202 Accepted · Location: …/pagos/61562</text>
+<text x="30" y="128" class="t t-xs t-m">barra en 0 %</text>
+<path d="M105 152L391 152" class="ln" marker-end="url(#f05d4-a)"/>
+<text x="112" y="146" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">②</tspan> GET …/61562/eventos (EventSource)</text>
+<rect x="96" y="160" width="18" height="214" rx="4" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="30" y="196" class="t t-xs t-m">conexión</text>
+<text x="30" y="210" class="t t-xs t-m">abierta</text>
+<path d="M395 176L636 176" class="ln ln-d" marker-end="url(#f05d4-a)"/>
+<text x="410" y="170" class="t t-xs"><tspan style="font-family:var(--f-display)">③</tspan> pedir el cobro</text>
+<path d="M395 206L118 206" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-b)"/>
+<text x="126" y="201" class="t t-xs t-mono" style="fill:var(--accent)">id: 1 · avance 20 %</text>
+<path d="M395 236L118 236" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-b)"/>
+<text x="126" y="231" class="t t-xs t-mono" style="fill:var(--accent)">id: 2 · avance 40 %</text>
+<path d="M395 266L118 266" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-b)"/>
+<text x="126" y="261" class="t t-xs t-mono" style="fill:var(--accent)">id: 3 · avance 60 %</text>
+<path d="M395 296L118 296" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-b)"/>
+<text x="126" y="291" class="t t-xs t-mono" style="fill:var(--accent)">id: 4 · avance 80 %</text>
+<path d="M395 326L118 326" class="ln" style="stroke:var(--accent)" marker-end="url(#f05d4-b)"/>
+<text x="126" y="321" class="t t-xs t-mono" style="fill:var(--accent)">id: 5 · avance 100 %</text>
+<text x="330" y="222" class="t t-xs"><tspan style="font-family:var(--f-display)">④</tspan> uno por segundo</text>
+<path d="M395 360L118 360" class="ln" style="stroke:var(--good)" marker-end="url(#f05d4-g)"/>
+<text x="126" y="354" class="t t-xs t-mono" style="fill:var(--good)"><tspan style="font-family:var(--f-display)">⑤</tspan> id: 6 · terminada · aprobado · PE-7F3A21</text>
+<text x="126" y="388" class="t t-xs t-m">el panel cierra la conexión</text>
+<rect x="20" y="414" width="700" height="60" rx="8" class="caja" style="opacity:.8"/>
+<text x="36" y="438" class="t t-s t-m">Con consulta periódica cada segundo: seis GET …/pagos/61562 hasta ver «aprobado».</text>
+<text x="36" y="458" class="t t-s t-m">Con SSE: una petición, y cada avance llega en cuanto ocurre.</text>
+<rect x="740" y="70" width="150" height="190" rx="8" class="caja"/>
+<text x="752" y="94" class="t t-xs t-m">CUÁNTO DURA</text>
+<text x="752" y="122" class="t t-s">el POST</text>
+<rect x="752" y="130" width="6" height="14" rx="2" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="764" y="142" class="t t-s t-b" style="fill:var(--good)">milisegundos</text>
+<text x="752" y="180" class="t t-s">el pago</text>
+<rect x="752" y="188" width="126" height="14" rx="2" class="c-tra"/>
+<text x="752" y="224" class="t t-xs k-tra">6 s (5 pasos de 1 s</text>
+<text x="752" y="240" class="t t-xs k-tra">y el final)</text>
+</svg></div><figcaption><b>Un pago que tarda: <code>202</code>, recurso de estado y SSE.</b> Tres participantes: el panel, la API de pedidos y la Pasarela Ejemplo. ① El panel manda <code>POST …/60234/pagos</code> y en milisegundos recibe <code>202 Accepted</code> con <code>Location: …/pagos/61562</code>; muestra la barra en 0 %. ② El panel abre <code>GET …/61562/eventos</code> con <code>EventSource</code>; la conexión queda abierta (franja verde). ③ La API pide el cobro a la pasarela. ④ Llegan los eventos 1 a 5, uno por segundo: 20 %, 40 %, 60 %, 80 % y 100 %, cada uno con su <code>id</code> y su paso; la barra avanza. ⑤ El evento 6, <code>terminada</code>, trae <code>estado: aprobado</code> y el cobro <code>PE-7F3A21</code>; el panel cierra la conexión. Abajo, la misma espera con consulta periódica cada segundo: seis <code>GET</code> al recurso de estado. A la derecha, la duración: la petición del <code>POST</code>, milisegundos; el pago, seis segundos.</figcaption></figure><div class="prose"><p>Cada evento lleva un <code>id</code>. Si la conexión se corta (el wifi del celular, un proxy que cierra conexiones inactivas), el navegador se reconecta solo después de los milisegundos que indique el campo <code>retry</code> (la API manda <code>retry: 2000</code>) y agrega la cabecera <b><code>Last-Event-ID</code></b> con el último que recibió; el servidor sigue desde el siguiente, y el panel no pierde ningún avance. Si el navegador se rinde (el <code>readyState</code> de la fuente queda en <code>CLOSED</code>), la función <code>seguirPago</code> del proyecto pasa a la consulta periódica. Una limitación práctica: <code>EventSource</code> <b>no puede mandar cabeceras propias</b>, así que no puede mandar <code>Authorization</code>. Las salidas habituales son una cookie de sesión, que el navegador agrega solo; un token corto en la URL, que la API simulada acepta como <code>?access_token=</code> cuando exige token y que tiene el riesgo de quedar en los registros; o leer el flujo con <code>fetch</code> y un lector de flujos, como hacen algunas bibliotecas.</p><p>El componente que sigue el pago también debe <b>cerrar la conexión al desmontarse</b>: si Olga sale de la pantalla a la mitad, un <code>EventSource</code> abierto sigue recibiendo eventos para un componente que ya no existe. En <code>PagoEnCurso.jsx</code>, un <code>useEffect</code> devuelve la función que la cierra, el uso clásico de la limpieza de un efecto del <a href="03-react-a-fondo.html">capítulo 3</a>.</p></div><div class="lab" id="05-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un pedido que tarda: síguelo con 202 Accepted y SSE hasta que termina</h3></div><p class="hint">Paga el pedido 60234 y elige cómo seguirlo: consulta periódica (cada 0,5, 2 o 5 segundos) o SSE. Mueve el tiempo o tócalo con «Reproducir» y mira la línea de tiempo de las peticiones y los eventos, la barra de avance, cuántas peticiones hizo el panel, cuántas fueron inútiles y con cuánto atraso se enteró del final. Con SSE, corta la conexión en el segundo 2,5 y mira la reconexión con <code>Last-Event-ID</code>. Simulado, con los tiempos de la API del proyecto: cinco pasos de 1 s (<code>PASO_MS=1000</code>) y el final en el segundo 6.</p><style>
+[id="05-lab-2"] .c5b-fila{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
+[id="05-lab-2"] .c5b-svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="05-lab-2"] .c5b-svg text{font:500 11px var(--f-mono);fill:var(--ink)}
+[id="05-lab-2"] .c5b-svg .m{fill:var(--muted)}
+[id="05-lab-2"] .c5b-barra{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font:500 .9rem var(--f-body)}
+[id="05-lab-2"] .c5b-pista{flex:1;height:14px;border-radius:7px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+[id="05-lab-2"] .c5b-lleno{height:100%;width:0;background:var(--accent);transition:width .2s}
+[id="05-lab-2"] .c5b-lleno.fin{background:var(--good)}
+[id="05-lab-2"] .c5b-num{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin:8px 0}
+[id="05-lab-2"] .c5b-num div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card);font:400 .8rem var(--f-body)}
+[id="05-lab-2"] .c5b-num b{display:block;font:600 1.1rem var(--f-mono)}
+[id="05-lab-2"] .readout.texto{display:block;line-height:1.55}
+@media (prefers-reduced-motion:reduce){[id="05-lab-2"] .c5b-lleno{transition:none}}
+</style>
+<div class="c5b-fila">
+  <div class="btns" role="group" aria-label="Cómo seguir el pago" id="c5b-modo">
+    <button type="button" data-m="p0.5" aria-pressed="false">Consulta cada 0,5 s</button>
+    <button type="button" data-m="p2" aria-pressed="false">Consulta cada 2 s</button>
+    <button type="button" data-m="p5" aria-pressed="false">Consulta cada 5 s</button>
+    <button type="button" data-m="sse" aria-pressed="true">SSE</button>
+  </div>
+  <label><input type="checkbox" id="c5b-corte"> cortar la conexión SSE en el segundo 2,5</label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="c5b-t">Tiempo desde «Pagar»</label><input type="range" id="c5b-t" min="0" max="12" step="0.5" value="6"><output id="c5b-tv">6,0 s</output></div>
+</div>
+<div class="btns"><button type="button" id="c5b-play">Reproducir</button></div>
+<svg class="c5b-svg" id="c5b-svg" viewBox="0 0 640 170" role="img" aria-label="Línea de tiempo de las peticiones del panel y los eventos de la API"></svg>
+<div class="c5b-barra"><span id="c5b-pct">0 %</span><div class="c5b-pista" aria-hidden="true"><div class="c5b-lleno" id="c5b-lleno"></div></div></div>
+<div class="c5b-num">
+  <div>peticiones del panel<b id="c5b-n">0</b></div>
+  <div>inútiles (sin novedades)<b id="c5b-inu">0</b></div>
+  <div>se enteró del final<b id="c5b-fin">—</b></div>
+</div>
+<div class="readout texto" id="c5b-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Sigue un pago con 202 y SSE, y retómalo con Last-Event-ID</h3></div><p>Vas a crear el pedido 60234, pagarlo y escuchar sus eventos con <code>curl</code>, como los escucha el panel con <code>EventSource</code>. En una terminal, desde <code>panel-ejemplo</code>, levanta la API normal con <code>npm run api</code> (si en PowerShell quedó <code>PERDER</code>, bórrala antes con <code>Remove-Item Env:PERDER</code>). En otra, desde <code>panel-ejemplo</code>, escribe los cuatro primeros comandos seguidos, sin esperar:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -s -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -d "@cap05_consumir_apis/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -i -X POST http://localhost:8000/api/v1/pedidos/60234/pagos -H "Content-Type: application/json" -d "@cap05_consumir_apis/pago.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s http://localhost:8000/api/v1/pedidos/60234/pagos/61562</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -N http://localhost:8000/api/v1/pedidos/60234/pagos/61562/eventos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -N -H "Last-Event-ID: 4" http://localhost:8000/api/v1/pedidos/60234/pagos/61562/eventos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -s http://localhost:8000/api/v1/pedidos/60234</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -s -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -d "@cap05_consumir_apis/pedido-60234.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -i -X POST http://localhost:8000/api/v1/pedidos/60234/pagos -H "Content-Type: application/json" -d "@cap05_consumir_apis/pago.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s http://localhost:8000/api/v1/pedidos/60234/pagos/61562</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -N http://localhost:8000/api/v1/pedidos/60234/pagos/61562/eventos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -N -H "Last-Event-ID: 4" http://localhost:8000/api/v1/pedidos/60234/pagos/61562/eventos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -s http://localhost:8000/api/v1/pedidos/60234</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la respuesta del pago, busca el código, <code>Location</code> y <code>Retry-After</code>.</span></li><li><span>En la consulta al recurso de estado, lee <code>estado</code> y <code>avance</code>.</span></li><li><span>Mira cómo llegan los eventos del cuarto comando y cuándo termina.</span></li><li><span>Compara los eventos del quinto con los del cuarto. Al terminar, detén la API con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> el pago responde <code>202 Accepted</code> al instante, con <code>Location: /api/v1/pedidos/60234/pagos/61562</code> y <code>Retry-After: 1</code>. La consulta muestra <code>"estado": "pendiente"</code> con un avance parcial (depende de cuánto tardaste). El cuarto comando empieza con <code>retry: 2000</code> y va imprimiendo bloques <code>id</code>, <code>event: avance</code> y <code>data</code> con el avance de 20 en 20, uno por segundo, hasta <code>id: 6</code> con <code>event: terminada</code>, <code>"estado": "aprobado"</code> y <code>"cobroId": "PE-7F3A21"</code>, y ahí <code>curl</code> termina solo. Si lo escribiste tarde, recibes todos los eventos juntos: el servidor los guarda. El quinto trae solo el 5 y el 6, porque <code>Last-Event-ID: 4</code> le dijo al servidor desde dónde seguir. El pedido 60234 quedó <code>pagado</code>. La opción <code>-N</code> le pide a <code>curl</code> que no guarde la salida en un búfer; sin ella, verías todo al final.</p></div></section>
+<section><h2>El token de sesión y su renovación. El diseño de las APIs y la autenticación están en Backend y APIs</h2><div class="prose"><p>Cómo se emite un token, qué lleva un JWT por dentro, el flujo de OAuth 2.0 con PKCE y por qué los servicios validan pero no emiten está en el <a href="https://aaramirez.github.io/backend/11-autenticacion.html" target="_blank" rel="noopener">capítulo 11 de Backend y APIs</a>. Aquí importa lo que hace la interfaz con el token. La API simulada trae un proveedor de identidad de juguete en <code>POST /api/auth/token</code>, que usa los nombres de OAuth 2.0 (<a href="https://www.rfc-editor.org/rfc/rfc6749" target="_blank" rel="noopener">RFC 6749</a>) porque no es la API de pedidos sino el emisor: con el usuario <code>olga.montoya</code> y la clave de ejemplo entrega un <b>token de acceso</b> (<i>access token</i>) que vale 60 segundos, para verlo vencer (en producción, de 5 a 15 minutos), y un <b>token de refresco</b> (<i>refresh token</i>) que solo sirve para pedir otro token de acceso.</p><p>El cliente pone el token de acceso en cada petición, <code>Authorization: Bearer eyJ…</code>. Cuando vence, la API responde <code>401</code> con el código <code>token-vencido</code> y la cabecera <code>WWW-Authenticate</code>. Entonces el cliente pide uno nuevo con el refresco, <b>repite la petición</b> con el token nuevo y la persona no se entera. Si el refresco tampoco sirve, el cliente se rinde con el <code>401</code> y el panel ofrece iniciar sesión. El refresco <b>rota</b>: cada uso entrega uno nuevo e invalida el anterior, y si alguien usa uno viejo, el emisor anula toda la sesión, porque eso delata un robo.</p></div><figure class="fig fig-flujo" id="05-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 480" style="min-width:760px" role="img" aria-label="El token vence a la mitad: dos peticiones, una sola renovación. Participantes: la lista, el detalle, el cliente único con su sesión, el proveedor de identidad y la API. Uno, la lista y el detalle piden datos casi al mismo tiempo con el token viejo. Dos, la API responde a las dos 401 token-vencido. Tres, el cliente pide una sola renovación con el refresco; la segunda petición vencida espera esa misma promesa. Cuatro, el proveedor responde con un token de acceso y un refresco nuevos; el viejo queda anulado. Cinco, el cliente repite las dos peticiones con el token nuevo y las dos reciben 200. Abajo, sin renovación única, dos renovaciones con el mismo refresco: la segunda parece un robo y el proveedor anula la sesión.">
+<defs>
+<marker id="f05d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f05d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f05d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f05d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f05d5-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="15" y="14" width="120" height="40" rx="8" class="c-apl"/>
+<text x="75.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">lista</text>
+<path d="M75.0 54V390" class="vida"/>
+<rect x="165" y="14" width="120" height="40" rx="8" class="c-apl"/>
+<text x="225.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">detalle</text>
+<path d="M225.0 54V390" class="vida"/>
+<rect x="320" y="14" width="160" height="40" rx="8" class="c-tra"/>
+<text x="400.0" y="39" class="t t-s t-b k-tra" text-anchor="middle">cliente + sesión</text>
+<path d="M400.0 54V390" class="vida"/>
+<rect x="520" y="14" width="160" height="40" rx="8" class="caja"/>
+<text x="600.0" y="39" class="t t-s t-b" text-anchor="middle">proveedor (IdP)</text>
+<path d="M600.0 54V390" class="vida"/>
+<rect x="710" y="14" width="160" height="40" rx="8" class="d-sis"/>
+<text x="790.0" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M790.0 54V390" class="vida"/>
+<path d="M75 76L396 76" class="ln" marker-end="url(#f05d5-a)"/>
+<path d="M225 92L396 92" class="ln" marker-end="url(#f05d5-a)"/>
+<text x="85" y="70" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">①</tspan> GET …/pedidos</text>
+<text x="235" y="108" class="t t-xs t-mono">GET …/59521</text>
+<path d="M404 120L786 120" class="ln" marker-end="url(#f05d5-a)"/>
+<path d="M404 134L786 134" class="ln" marker-end="url(#f05d5-a)"/>
+<text x="420" y="114" class="t t-xs t-mono">Bearer tok-viejo (×2)</text>
+<path d="M786 162L404 162" class="ln" style="stroke:var(--warm)" marker-end="url(#f05d5-w)"/>
+<text x="560" y="156" class="t t-xs t-mono" style="fill:var(--warm)"><tspan style="font-family:var(--f-display)">②</tspan> 401 token-vencido (×2)</text>
+<rect x="392" y="176" width="16" height="90" rx="3" class="c-tra"/>
+<path d="M408 196L596 196" class="ln" marker-end="url(#f05d5-a)"/>
+<text x="418" y="190" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">③</tspan> una renovación: refresh_token</text>
+<text x="418" y="216" class="t t-xs t-m">la 2.ª petición espera la misma promesa</text>
+<path d="M596 246L412 246" class="ln" style="stroke:var(--good)" marker-end="url(#f05d5-g)"/>
+<text x="418" y="240" class="t t-xs t-mono" style="fill:var(--good)"><tspan style="font-family:var(--f-display)">④</tspan> token nuevo + refresco nuevo</text>
+<text x="612" y="268" class="t t-xs t-m">el refresco viejo queda anulado</text>
+<path d="M404 296L786 296" class="ln" marker-end="url(#f05d5-a)"/>
+<path d="M404 310L786 310" class="ln" marker-end="url(#f05d5-a)"/>
+<text x="420" y="290" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">⑤</tspan> Bearer tok-nuevo (×2)</text>
+<path d="M786 336L404 336" class="ln" style="stroke:var(--good)" marker-end="url(#f05d5-g)"/>
+<text x="560" y="330" class="t t-xs t-mono" style="fill:var(--good)">200 · 200</text>
+<path d="M396 356L79 356" class="ln" style="stroke:var(--good)" marker-end="url(#f05d5-g)"/>
+<path d="M396 370L229 370" class="ln" style="stroke:var(--good)" marker-end="url(#f05d5-g)"/>
+<text x="90" y="350" class="t t-xs t-m">datos</text>
+<rect x="15" y="400" width="870" height="64" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="30" y="424" class="t t-s" style="fill:var(--warm)">Sin renovación única: la lista y el detalle renuevan cada uno con el mismo refresco.</text>
+<text x="30" y="446" class="t t-s" style="fill:var(--warm)">La segunda llega con un refresco ya rotado, parece un robo, y el proveedor anula toda la sesión.</text>
+</svg></div><figcaption><b>El token vence a la mitad: dos peticiones, una sola renovación.</b> Cinco participantes: la lista, el detalle, el cliente único con su sesión, el proveedor de identidad y la API. ① La lista y el detalle piden datos casi al mismo tiempo con el token viejo. ② La API responde a las dos <code>401 token-vencido</code>. ③ El cliente pide <b>una</b> renovación (<code>grant_type=refresh_token</code>); la segunda petición vencida espera esa misma promesa en lugar de pedir otra (franja «una renovación en curso»). ④ El proveedor responde con un token de acceso y un refresco nuevos; el refresco viejo queda anulado. ⑤ El cliente repite las dos peticiones con el token nuevo y las dos reciben <code>200</code>. Abajo, en naranja, lo que pasa sin la renovación única: dos renovaciones con el mismo refresco, la segunda parece un robo y el proveedor anula la sesión.</figcaption></figure><div class="prose"><p>El detalle de la figura es el que más se olvida. Si al volver del almuerzo el token de Olga venció, la lista, el contador y el detalle fallan a la vez. Si cada uno renueva por su cuenta, el segundo usa un refresco que el primero ya rotó, y el proveedor, con razón, anula la sesión. La solución es una <b>renovación única</b> (<i>single-flight refresh</i>): la primera petición vencida inicia la renovación y guarda su promesa; las demás esperan esa misma promesa. En <code>sesion.js</code> son tres líneas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">renovar() {</span>
+<span class="ln">  if (!renovando) {</span>
+<span class="ln">    renovando = pedirToken({</span>
+<span class="ln">      grant_type: "refresh_token", refresh_token: refresco,</span>
+<span class="ln">    }).finally(() =&gt; { renovando = null; });</span>
+<span class="ln">  }</span>
+<span class="ln">  return renovando;   // todas las peticiones vencidas esperan la misma</span>
+<span class="ln">},</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>¿Dónde guarda el panel los tokens? En memoria, en una variable del módulo. No en <code>localStorage</code>, que cualquier script de la página puede leer: un solo paquete de npm comprometido o una inyección de código (XSS) se lleva el token. Guardarlo en memoria tiene un costo, que al recargar la página hay que iniciar sesión de nuevo, y por eso en producción se prefiere que los tokens ni siquiera lleguen al navegador. El borrador de la IETF <i>OAuth 2.0 for Browser-Based Applications</i> recomienda un <b>backend para el frontend</b> (<i>Backend for Frontend</i>, BFF): un servidor pequeño del mismo dominio guarda los tokens y el navegador solo tiene una cookie <code>HttpOnly</code> que ningún script puede leer. Con un BFF, el cliente del panel no maneja tokens: maneja el <code>401</code> y ofrece volver a entrar.</p></div></section>
+<section><h2>Estados de carga, vacío y error</h2><div class="prose"><p>Toda petición pasa por estados, y cada uno se tiene que ver. La lista del panel no tiene dos (cargando y listo) sino cuatro, y quien solo dibuja el caso feliz entrega una pantalla en blanco el día que la API tarda, una tabla con solo los encabezados el día que no hay pedidos y un spinner eterno el día que la red se cae.</p></div><figure class="fig fig-esquema" id="05-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Los estados de una petición. Cuatro cajas. A la izquierda, cargando, con barras de esqueleto. De ella salen tres flechas: llegó data con elementos, a éxito, la tabla; llegó data vacía, a vacío, con dos variantes: todavía no hay pedidos, y ningún pedido coincide con los filtros con un botón para quitarlos; falló después de los reintentos, a error, con el mensaje, el traceId y Reintentar. De error, Reintentar vuelve a cargando. De éxito, cambian los filtros vuelve a cargando, y revalidar deja la tabla visible con un indicador pequeño. Abajo, el rol de accesibilidad: status en cargando y vacío, alert en error.">
+<defs>
+<marker id="f05d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f05d6-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f05d6-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f05d6-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f05d6-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="20" y="150" width="190" height="120" rx="8" class="caja"/>
+<text x="115" y="176" class="t t-s t-b" text-anchor="middle">cargando</text>
+<rect x="40" y="192" width="150" height="10" rx="4" class="caja" style="fill:var(--line);stroke:none"/>
+<rect x="40" y="210" width="120" height="10" rx="4" class="caja" style="fill:var(--line);stroke:none"/>
+<rect x="40" y="228" width="140" height="10" rx="4" class="caja" style="fill:var(--line);stroke:none"/>
+<text x="115" y="262" class="t t-xs t-mono t-m" text-anchor="middle">role="status"</text>
+<rect x="330" y="20" width="250" height="110" rx="8" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="455" y="46" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">éxito</text>
+<text x="346" y="72" class="t t-xs t-mono">59530 · pagado · 48,90</text>
+<text x="346" y="90" class="t t-xs t-mono">59521 · entregado · 173,70</text>
+<text x="346" y="112" class="t t-xs t-mono">10 de 40 · [Cargar más]</text>
+<rect x="330" y="160" width="250" height="100" rx="8" class="c-tra"/>
+<text x="455" y="184" class="t t-s t-b k-tra" text-anchor="middle">vacío</text>
+<text x="346" y="210" class="t t-xs k-tra">«Todavía no hay pedidos.»</text>
+<text x="346" y="232" class="t t-xs k-tra">«Ningún pedido coincide…»</text>
+<text x="346" y="250" class="t t-xs t-mono k-tra">[Quitar los filtros]</text>
+<text x="455" y="280" class="t t-xs t-mono t-m" text-anchor="middle">role="status"</text>
+<rect x="330" y="296" width="250" height="100" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="455" y="320" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">error</text>
+<text x="346" y="344" class="t t-xs" style="fill:var(--warm)">«Algo falló de nuestro lado.»</text>
+<text x="346" y="362" class="t t-xs t-mono" style="fill:var(--warm)">traceId 9daa37e51b591d75</text>
+<text x="346" y="382" class="t t-xs t-mono" style="fill:var(--warm)">[Reintentar]</text>
+<text x="600" y="380" class="t t-xs t-mono t-m">role="alert"</text>
+<path d="M210 180L326 80" class="ln" style="stroke:var(--good)" marker-end="url(#f05d6-g)"/>
+<text x="288" y="104" class="t t-xs" text-anchor="end" style="fill:var(--good)">data con elementos</text>
+<path d="M210 210L326 210" class="ln" marker-end="url(#f05d6-a)"/>
+<text x="232" y="202" class="t t-xs t-mono">data: []</text>
+<path d="M210 240L326 340" class="ln" style="stroke:var(--warm)" marker-end="url(#f05d6-w)"/>
+<text x="272" y="268" class="t t-xs" style="fill:var(--warm)">falló tras los reintentos</text>
+<path d="M330 386C240 400 150 360 120 274" class="ln ln-d" style="fill:none" marker-end="url(#f05d6-a)"/>
+<text x="170" y="402" class="t t-xs t-mono">Reintentar</text>
+<path d="M580 60C680 60 700 140 690 150" class="ln" style="fill:none"/>
+<rect x="620" y="140" width="266" height="120" rx="8" class="caja"/>
+<text x="634" y="164" class="t t-xs t-m">DESDE «ÉXITO»</text>
+<text x="634" y="190" class="t t-xs">cambian los filtros → cargando</text>
+<text x="634" y="210" class="t t-xs t-m">(otra clave de caché)</text>
+<text x="634" y="234" class="t t-xs">revalidar → la tabla se queda</text>
+<text x="634" y="252" class="t t-xs t-m">visible: isFetching, no isPending</text>
+</svg></div><figcaption><b>Los estados de una petición.</b> Una máquina de estados con cuatro cajas. A la izquierda, «cargando» (gris, con barras de esqueleto). De ella salen tres flechas: «llegó <code>data</code> con elementos» a «éxito» (verde, la tabla); «llegó <code>data: []</code>» a «vacío» (morado, con dos variantes: «todavía no hay pedidos» y «ningún pedido coincide con los filtros» con un botón para quitarlos); «falló después de los reintentos» a «error» (naranja, con el mensaje, el <code>traceId</code> y «Reintentar»). De «error», «Reintentar» vuelve a «cargando». De «éxito», «cambian los filtros» vuelve a «cargando», y «revalidar» deja la tabla visible con un indicador pequeño (la caché muestra lo viejo mientras trae lo nuevo). Abajo, para cada estado, el rol de accesibilidad: <code>status</code> en cargando y vacío, <code>alert</code> en error.</figcaption></figure><div class="prose"><p><b>Cargando.</b> Un <b>esqueleto</b> (<i>skeleton</i>), unas barras grises con la forma de lo que viene, se siente más rápido que un spinner y evita que la página salte cuando llegan los datos. Con <code>role="status"</code>, el lector de pantalla anuncia «Cargando pedidos…» sin interrumpir. TanStack Query distingue dos cargas: <code>isPending</code> (no hay nada que mostrar todavía) e <code>isFetching</code> (hay datos viejos y se están revalidando). En la segunda no se borra la tabla: se mantiene y, si acaso, se muestra un indicador pequeño.</p><p><b>Vacío.</b> No es lo mismo «Todavía no hay pedidos» que «Ningún pedido coincide con estos filtros». El primero es el estado de una tienda nueva; el segundo es una búsqueda sin suerte, y merece un botón «Quitar los filtros». El componente <code>Vacio</code> recibe <code>hayFiltros</code> y elige.</p><p><b>Error.</b> El mensaje dice qué pasó en palabras de la persona, el <code>traceId</code> va cuando el problema es del servidor y el botón ofrece lo que tiene sentido según el código: «Reintentar» después de un <code>503</code>, «Iniciar sesión» después de un <code>401</code>, nada después de un <code>403</code>. Con <code>role="alert"</code>, el lector de pantalla lo anuncia en cuanto aparece; cómo se escriben esos avisos sin abrumar es del <a href="09-accesibilidad.html">capítulo 9</a>. Y un error al pedir la página siguiente no borra las veinte filas que ya se ven: se avisa debajo, junto al botón.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">{consulta.isPending ? (</span>
+<span class="ln">  &lt;Cargando /&gt;</span>
+<span class="ln">) : consulta.isError ? (</span>
+<span class="ln">  &lt;PanelError error={consulta.error} alReintentar={() =&gt; consulta.refetch()} /&gt;</span>
+<span class="ln">) : pedidos.length === 0 ? (</span>
+<span class="ln">  &lt;Vacio hayFiltros={hayFiltros} alQuitarFiltros={quitarFiltros} /&gt;</span>
+<span class="ln">) : (</span>
+<span class="ln">  &lt;TablaDePedidos pedidos={pedidos} /&gt;</span>
+<span class="ln">)}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las pruebas de <code>ListaPedidos.test.jsx</code> recorren los cuatro estados con una API falsa: el esqueleto antes de los datos, «Cargar más» con el cursor <code>Mg</code>, las dos clases de vacío y un <code>503</code> con su <code>traceId</code> que se resuelve con «Reintentar». Cómo se escriben esas pruebas, y cómo se simula la red con MSW, es del <a href="11-pruebas.html">capítulo 11</a>.</p></div><div class="ml"><b>En la práctica</b><p>Los clientes que se usan en producción hacen lo mismo que el del proyecto, con otros nombres. Los SDK oficiales de las pasarelas de pagos generan una clave de idempotencia por operación, la reutilizan en sus reintentos automáticos y esperan con <i>backoff</i>; la documentación de Stripe, por ejemplo, lo describe para sus bibliotecas oficiales. TanStack Query trae reintentos (tres por omisión, con espera exponencial), cancelación con <code>AbortSignal</code> y la distinción entre <code>isPending</code> e <code>isFetching</code>, y por eso muchos equipos solo agregan encima el sobre y la traducción de errores. axios lleva años resolviendo la renovación del token con interceptores, y la receta de la renovación única aparece en casi todas sus guías. Lo que ninguna biblioteca decide por el equipo es la tabla de «qué ve la persona» de la sección de los códigos: eso es diseño, y conviene escribirlo una vez, junto al cliente, antes de que cada pantalla invente el suyo.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Un solo cliente de API que traduce el contrato del servidor a estados que la interfaz entiende.</b> Los componentes no llaman a <code>fetch</code>: llaman a funciones del negocio que usan un único cliente. Ese cliente arma la URL sin los filtros vacíos, pone el token y la clave de idempotencia, abre el sobre <code>data</code> y convierte cada error en un <code>ErrorApi</code> con su <code>codigo</code> para el programa, su <code>mensaje</code> para la persona, sus <code>detalles</code> para el formulario y su <code>traceId</code> para soporte. Cada código de estado tiene su respuesta en la interfaz: reintentar con espera exponencial lo que puede cambiar, renovar el token una sola vez ante <code>token-vencido</code>, pedir que se corrija un <code>422</code> y repetir el mensaje del servidor en un <code>409</code>. La lista pagina con el cursor y «Cargar más», con los filtros en la clave de la caché. Un <code>POST</code> se reintenta solo con una clave por intención. Un trabajo largo responde <code>202</code> y se sigue con SSE, que retoma con <code>Last-Event-ID</code>. Y toda petición muestra sus cuatro estados: cargando, éxito, vacío y error. El capítulo siguiente usa este cliente para mandar el formulario de pedido nuevo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué conviene que ningún componente llame a <code>fetch</code> directamente?</summary><p>Porque cada uno resolvería a su manera el sobre, los errores, el token y los reintentos. Con un cliente único, esas decisiones se toman una vez, y un cambio en la API se arregla en un solo lugar.</p></details><details><summary>¿Por qué la interfaz decide con <code>error.codigo</code> y no con <code>error.mensaje</code>?</summary><p>El código es estable y está hecho para programas; el mensaje es para personas y puede cambiar de redacción o de idioma sin aviso.</p></details><details><summary>El cliente recibe <code>503</code> con <code>Retry-After: 2</code> en un <code>GET</code>, y su espera exponencial calculó 250 ms. ¿Cuánto espera?</summary><p>2 segundos: se espera el máximo entre la espera calculada y lo que pide el servidor.</p></details><details><summary>¿Por qué un <code>POST</code> sin <code>Idempotency-Key</code> que se queda sin respuesta no se reintenta?</summary><p>Porque el cliente no sabe si el servidor creó el pedido. Repetirlo podría crear dos. Con la clave, el servidor reconoce la repetición y devuelve la respuesta guardada.</p></details><details><summary>¿Qué problema evita la renovación única del token?</summary><p>Que varias peticiones vencidas a la vez renueven cada una por su cuenta: la segunda usaría un refresco ya rotado y el proveedor anularía la sesión como si fuera un robo.</p></details><details><summary>¿Qué diferencia hay entre «Todavía no hay pedidos» y «Ningún pedido coincide con estos filtros»?</summary><p>El primero es una lista realmente vacía; el segundo, una búsqueda sin resultados, que merece ofrecer quitar los filtros.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una <b>petición de verificación previa</b> (<i>preflight</i>) de CORS y por qué agregar <code>Authorization</code> o <code>Idempotency-Key</code> la provoca?<small>Pista: busca «CORS preflight request simple request headers».</small></li><li>¿Qué hace <code>AbortSignal.timeout()</code> y cómo se combina con otra señal mediante <code>AbortSignal.any()</code>?<small>Pista: busca «AbortSignal.any MDN».</small></li><li>¿Cómo se comparte la renovación del token entre varias pestañas abiertas del mismo panel?<small>Pista: busca «BroadcastChannel» y «Web Locks API».</small></li><li>¿Qué significa la directiva <code>stale-while-revalidate</code> de <code>Cache-Control</code> y qué tiene que ver con el nombre de la biblioteca SWR?<small>Pista: busca «<a href="https://www.rfc-editor.org/rfc/rfc5861" target="_blank" rel="noopener">RFC 5861</a>».</small></li><li>¿Cómo se lee un flujo <code>text/event-stream</code> con <code>fetch</code> y un <code>ReadableStream</code>, y qué gana eso frente a <code>EventSource</code>?<small>Pista: busca «fetch event source ReadableStream TextDecoderStream».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch" target="_blank" rel="noopener">Using the Fetch API <small>la guía de MDN de <code>fetch</code>, con las cabeceras, el cuerpo y la cancelación, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events" target="_blank" rel="noopener">Using server-sent events <small><code>EventSource</code>, el formato <code>text/event-stream</code> y la reconexión, en inglés</small></a><a class="vid" href="https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries" target="_blank" rel="noopener">Infinite Queries <small><code>useInfiniteQuery</code> y <code>getNextPageParam</code> en la documentación de TanStack Query, en inglés</small></a><a class="vid" href="https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/" target="_blank" rel="noopener">OAuth 2.0 for Browser-Based Applications <small>el borrador de la IETF con los riesgos de guardar tokens en el navegador y el patrón BFF, en inglés</small></a><a class="vid" href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/" target="_blank" rel="noopener">The Idempotency-Key HTTP Header Field <small>el borrador del grupo HTTPAPI de la IETF, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const TRAZA='9daa37e51b591d75';
+  // [clave, rótulo, estado, código de error, retry-after, cuerpo de ejemplo]
+  const RESP=[
+    ['200','200 con datos',200],['200v','200 lista vacía',200],['201','201 creado',201],
+    ['400','400',400,'parametro-invalido'],['401','401 token-vencido',401,'token-vencido'],['401x','401 sin refresco',401,'token-vencido'],
+    ['403','403',403,'sin-permiso'],['404','404',404,'pedido-no-encontrado'],['409','409',409,'pedido-no-cancelable'],
+    ['422','422 con detalles',422,'pedido-invalido'],['429','429 Retry-After: 3',429,'demasiadas-peticiones',3],
+    ['500','500',500,'error-interno'],['503','503 Retry-After: 2',503,'servicio-no-disponible',2],
+    ['red','sin respuesta (red caída)',0,'sin-conexion'],['perdida','respuesta perdida',0,'sin-conexion']
+  ];
+  let elegida='503';
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  $('#c5a-resp').innerHTML=RESP.map(r=>'<button type="button" data-k="'+r[0]+'" aria-pressed="false">'+r[1]+'</button>').join('');
+
+  function exito(op){
+    if(op==='get')return {estado:200,texto:'200 OK · {"data": [10 pedidos], "meta": {"siguienteCursor": "MTA"}}'};
+    return {estado:201,texto:'201 Created · Location: /api/v1/pedidos/60234'};
+  }
+  function reintentable(est,cod){return [0,408,429,502,503,504].includes(est)||cod==='peticion-en-curso';}
+
+  function simular(){
+    const op=$('#c5a-op').value, recupera=$('#c5a-recupera').checked;
+    const r=RESP.find(x=>x[0]===elegida);
+    const metodo=op==='get'?'GET':'POST', ruta=op==='get'?'/api/v1/pedidos?limite=10':'/api/v1/pedidos';
+    const seguro=op!=='post';
+    let k=r[0];
+    if(op==='get'&&k==='201')k='200';
+    if(op!=='get'&&(k==='200'||k==='200v'))k='201';
+    const intentos=[];let vista,explica,creados=0,renovo=false,token='viejo',reintentos=0;
+    // qué responde el servidor en cada petición: la elegida la primera vez; después, según «se recupera»
+    function respuesta(paso){
+      if(paso===0||(!recupera&&k!=='401'))return k;
+      if(k==='perdida'&&op==='post-clave')return 'replay';
+      return op==='get'?'200':'201';
+    }
+    for(let paso=0;paso<12;paso++){
+      const cab=[metodo+' '+ruta,'Authorization: Bearer tok-'+token];
+      if(op==='post-clave')cab.push('Idempotency-Key: olga-60234-1');
+      const fila={cab:cab}, actual=respuesta(paso);
+      let est,cod=null,ra=null,cuerpo;
+      if(actual==='200'){est=200;cuerpo='200 OK · {"data": [10 pedidos], "meta": {"siguienteCursor": "MTA"}}';}
+      else if(actual==='201'){est=201;cuerpo='201 Created · Location: /api/v1/pedidos/'+(60234+creados);creados++;}
+      else if(actual==='replay'){est=201;cuerpo='201 Created · Location: /api/v1/pedidos/60234 · Idempotent-Replayed: true';}
+      else if(actual==='200v'){est=200;cuerpo='200 OK · {"data": [], "meta": {"siguienteCursor": null}}';}
+      else{
+        const rr=RESP.find(x=>x[0]===actual);est=rr[2];cod=rr[3];ra=rr[4]||null;
+        if(actual==='red')cuerpo='sin respuesta: la petición no llegó';
+        else if(actual==='perdida'){
+          if(op==='get')cuerpo='sin respuesta: la respuesta se perdió';
+          else if(op==='post-clave'&&creados>0)cuerpo='sin respuesta: la repetición también se perdió (el servidor reconoció la clave y no creó otro)';
+          else{cuerpo='sin respuesta: el servidor CREÓ el pedido '+(60234+creados)+' y la respuesta se perdió';creados++;}
+        }
+        else cuerpo=est+' · {"error": {"codigo": "'+cod+'", …}, "traceId": "'+TRAZA+'"}'+(ra?' · Retry-After: '+ra:'');
+      }
+      fila.recibe=cuerpo;fila.ok=est>=200&&est<300;
+      intentos.push(fila);
+      if(fila.ok){
+        if(actual==='200v'){vista={c:'',h:'<p>Todavía no hay pedidos.</p>'};explica='Un 200 con data vacía no es un error: es el estado «vacío». El panel lo dice con palabras y no dibuja una tabla con solo los encabezados.';}
+        else if(op==='get'){vista={c:'exito',h:'<table class="c5a-tabla"><tr><td>59530</td><td>pagado</td><td>48,90 USD</td></tr><tr><td>59521</td><td>entregado</td><td>173,70 USD</td></tr><tr><td colspan="3">… 10 de 40 pedidos · <span class="c5a-boton">Cargar más</span></td></tr></table>'};}
+        else{vista={c:'exito',h:'<p>Pedido 60234 creado (201'+(actual==='replay'?', respuesta repetida por la clave de idempotencia':'')+').</p>'};}
+        break;
+      }
+      if(cod==='token-vencido'&&!renovo){
+        renovo=true;
+        if(actual==='401x'){fila.decide='pide un token nuevo con el refresco → 400 invalid_grant: se rinde';vista={c:'error',h:'<p><b>Tu sesión terminó.</b> Vuelve a iniciar sesión para seguir.</p><span class="c5a-boton">Iniciar sesión</span>'};explica='El refresco tampoco sirvió (venció o lo anularon). El cliente entrega el 401 y el panel ofrece iniciar sesión, sin mostrar un error técnico.';break;}
+        fila.decide='renueva el token una vez (POST /api/auth/token con el refresco) y repite; no cuenta como reintento';token='nuevo';continue;
+      }
+      if(!reintentable(est,cod)){fila.decide='no reintenta: va a dar lo mismo';vista=vistaError(est,cod,op);explica=explicaError(est,cod,op);break;}
+      if(!seguro){
+        fila.decide='no reintenta: un POST sin clave podría crear dos pedidos';
+        vista={c:'error',h:'<p><b>No pudimos confirmar el pedido.</b> Revisa la lista antes de volver a crearlo.</p><p class="c5a-traza">'+(est?'traceId '+TRAZA:'sin traceId: no hubo respuesta')+'</p>'};
+        explica=k==='perdida'?'El servidor sí creó el pedido 60234, pero el cliente no lo sabe. Sin clave no puede repetir sin riesgo: si lo hiciera, crearía el 60235. Cambia a «con Idempotency-Key» para ver la diferencia.':'Un POST sin clave que falla no se repite solo: el cliente no sabe si el servidor alcanzó a crear el pedido.';
+        break;
+      }
+      reintentos++;
+      if(reintentos>=4){fila.decide='cuarto intento: se rinde';vista=vistaError(est,cod,op);explica='Después de cuatro intentos, el cliente deja de insistir y dice la verdad.'+(op==='post-clave'&&k==='perdida'?' El pedido 60234 quedó creado: al reintentar más tarde con la misma clave, el servidor devolverá la respuesta guardada.':'');break;}
+      const max=Math.min(8000,500*2**(reintentos-1)), espera=Math.max(0.5*max,(ra||0)*1000);
+      fila.decide='reintenta';fila.espera='espera '+espera+' ms'+(ra?' (Retry-After: '+ra+' manda sobre los '+(0.5*max)+' ms calculados)':' (la mitad de '+max+' ms: exponencial con azar)');
+    }
+    // explicación del éxito tras reintentos
+    if(!explica){
+      if(intentos.length===1)explica='Salió bien a la primera: el cliente abre el sobre y devuelve data (y meta en una lista).';
+      else if(renovo)explica='El token venció, el cliente lo renovó con el refresco y repitió la petición. La persona no vio nada.';
+      else if(k==='perdida'&&op==='post-clave')explica='La primera vez el servidor creó el 60234 y la respuesta se perdió. El reintento llevó la MISMA clave, y el servidor devolvió el 201 guardado con Idempotent-Replayed: true. Un solo pedido.';
+      else explica='El reintento funcionó: la persona solo vio la carga un poco más larga. Las esperas usan el azar fijo de las pruebas (la mitad del máximo) y respetan Retry-After.';
+    }
+    pintar(intentos,vista,explica,creados,op);
+  }
+  function vistaError(est,cod,op){
+    const t='<p class="c5a-traza">Si llamas a soporte, dicta este código: '+TRAZA+'</p>';
+    switch(est){
+      case 0:return {c:'error',h:'<p><b>Sin conexión.</b> No pudimos hablar con el servidor. Revisa tu red.</p><span class="c5a-boton">Reintentar</span>'};
+      case 400:return {c:'error',h:'<p><b>No pudimos hacer esa búsqueda.</b> Es un error del panel, no tuyo.</p>'+t};
+      case 403:return {c:'error',h:'<p><b>Sin permiso.</b> Tu usuario no puede hacer esto.</p>'};
+      case 404:return {c:'error',h:'<p><b>No lo encontramos.</b> No existe el pedido 60235.</p>'};
+      case 409:return {c:'error',h:'<p><b>Ya cambió.</b> El pedido 59521 está entregado y ya no se puede cancelar. Recarga para ver cómo está ahora.</p><span class="c5a-boton">Recargar</span>'};
+      case 422:return {c:'error',h:'<p><b>Revisa los datos.</b></p><p>Cantidad de la línea 1: <b>La cantidad va de 1 a 20.</b></p>'};
+      case 429:return {c:'error',h:'<p><b>Demasiadas peticiones.</b> Espera 3 s y vuelve a intentar.</p>'};
+      default:return {c:'error',h:'<p><b>Algo falló de nuestro lado.</b> No es tu culpa.</p>'+t+'<span class="c5a-boton">Reintentar</span>'};
+    }
+  }
+  function explicaError(est,cod,op){
+    return ({400:'Un 400 es un error del panel (un parámetro mal armado). Repetirlo da lo mismo; se muestra el traceId para que soporte lo encuentre.',
+      403:'Se sabe quién es y no tiene permiso: no hay botón que lo arregle.',
+      404:'No existe: el mensaje del servidor basta, sin traceId.',
+      409:'Un 409 no es culpa de nadie: el pedido cambió desde que se cargó la pantalla. Se repite el mensaje del servidor y se ofrece recargar.',
+      422:'Un 422 trae detalles por campo: el formulario marca cada uno (capítulo 6). Repetirlo daría lo mismo.',
+      500:'Un 500 no se reintenta solo: algo se rompió adentro y rara vez se arregla en un segundo. El traceId lleva a Diego a la línea del registro.'})[est]||'';
+  }
+  function pintar(intentos,vista,explica,creados,op){
+    $('#c5a-log').innerHTML=intentos.map((f,i)=>'<div class="c5a-int '+(f.ok?'ok':'mal')+'"><b>Intento '+(i+1)+'</b><br>'+f.cab.map(esc).join('<br>')+'<br>→ '+esc(f.recibe)+(f.decide?'<br><b>Decide:</b> '+esc(f.decide):'')+'</div>'+(f.espera?'<div class="c5a-espera">'+esc(f.espera)+'</div>':'')).join('');
+    const p=$('#c5a-panel');p.className='c5a-panel '+vista.c;p.innerHTML=vista.h;
+    $('#c5a-out').innerHTML='<b>Peticiones:</b> '+intentos.length+(op!=='get'?' · <b>Pedidos creados en el servidor:</b> '+creados:'')+'. '+esc(explica);
+  }
+  $('#c5a-resp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;elegida=b.dataset.k;marcar();simular();});
+  function marcar(){raiz.querySelectorAll('#c5a-resp button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===elegida)));}
+  $('#c5a-op').addEventListener('change',simular);
+  $('#c5a-recupera').addEventListener('change',simular);
+  marcar();simular();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const NS='http://www.w3.org/2000/svg';
+  const PASOS=['validar el pedido','pedir el cobro a la Pasarela Ejemplo','esperar la confirmación de la pasarela','registrar el pago','avisar a inventario y envíos'];
+  // Eventos del servidor: avance k a los k segundos (PASO_MS=1000) y «terminada» a los 6 s.
+  const EVENTOS=[1,2,3,4,5,6].map(t=>({id:t,t:t,avance:Math.min(100,t*20),tipo:t<6?'avance':'terminada'}));
+  const X0=40,X1=620,TMAX=12;
+  const x=t=>X0+(X1-X0)*t/TMAX;
+  let modo='sse',reloj=null;
+  const fmt=n=>String(Math.round(n*10)/10).replace('.',',');
+
+  function avanceEn(t){let a=0;for(const e of EVENTOS)if(e.t<=t)a=e.avance;return a;}
+  // Devuelve la historia completa del cliente para el modo elegido.
+  function historia(){
+    const h={peticiones:[{t:0,tipo:'post',txt:'POST → 202'}],recibidos:[],fin:null,inutiles:0,conexiones:[]};
+    if(modo.startsWith('p')){
+      const p=Number(modo.slice(1));let previo=0;
+      for(let t=p;t<=TMAX+1e-9;t+=p){
+        const a=avanceEn(t), termino=t>=6;
+        const util=termino||a!==previo;
+        h.peticiones.push({t:t,tipo:'get',util:util,txt:termino?'terminada':a+' %'});
+        if(!util)h.inutiles++;
+        if(util)h.recibidos.push({t:t,avance:termino?100:a,fin:termino});
+        previo=a;
+        if(termino){h.fin=t;break;}
+      }
+    }else{
+      const corte=$('#c5b-corte').checked;
+      h.peticiones.push({t:0,tipo:'sse',txt:'GET …/eventos'});
+      if(!corte){h.conexiones.push([0,6]);EVENTOS.forEach(e=>h.recibidos.push({t:e.t,avance:e.avance,fin:e.tipo==='terminada',id:e.id}));}
+      else{
+        h.conexiones.push([0,2.5]);
+        const re=4.5; h.conexiones.push([re,6]);
+        h.peticiones.push({t:re,tipo:'sse',txt:'Last-Event-ID: 2'});
+        EVENTOS.forEach(e=>{
+          if(e.t<=2.5)h.recibidos.push({t:e.t,avance:e.avance,fin:false,id:e.id});
+          else if(e.t<re)h.recibidos.push({t:re,avance:e.avance,fin:false,id:e.id,retomado:true});
+          else h.recibidos.push({t:e.t,avance:e.avance,fin:e.tipo==='terminada',id:e.id});
+        });
+        h.corte=2.5;h.retoma=re;
+      }
+      h.fin=6;
+    }
+    return h;
+  }
+  function el(tag,attrs,txt){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!==undefined)e.textContent=txt;return e;}
+  function dibujar(){
+    const t=Number($('#c5b-t').value), h=historia(), svg=$('#c5b-svg');
+    $('#c5b-tv').textContent=fmt(t)+' s';
+    svg.innerHTML='';
+    // carriles
+    svg.appendChild(el('text',{x:4,y:44},'panel'));
+    svg.appendChild(el('text',{x:4,y:124},'API'));
+    svg.appendChild(el('line',{x1:X0,y1:40,x2:X1,y2:40,style:'stroke:var(--line);stroke-width:1.5'}));
+    svg.appendChild(el('line',{x1:X0,y1:120,x2:X1,y2:120,style:'stroke:var(--line);stroke-width:1.5'}));
+    for(let s=0;s<=TMAX;s+=2){svg.appendChild(el('text',{x:x(s),y:160,'text-anchor':'middle',class:'m'},s+' s'));}
+    // trabajo en el servidor
+    svg.appendChild(el('rect',{x:x(0),y:126,width:x(6)-x(0),height:8,rx:3,style:'fill:var(--accent-soft);stroke:var(--accent)'}));
+    EVENTOS.forEach(e=>{svg.appendChild(el('circle',{cx:x(e.t),cy:120,r:4,style:'fill:'+(e.tipo==='terminada'?'var(--good)':'var(--accent)')}));});
+    // conexiones SSE abiertas
+    h.conexiones.forEach(([a,b])=>{svg.appendChild(el('rect',{x:x(a),y:74,width:Math.max(2,x(Math.min(b,t))-x(a)),height:10,rx:4,style:'fill:var(--good-soft);stroke:var(--good);opacity:'+(a<=t?1:0.25)}));});
+    if(h.corte!==undefined&&t>=h.corte){svg.appendChild(el('text',{x:x(h.corte),y:70,'text-anchor':'middle',style:'fill:var(--warm);font-weight:700'},'✕ corte'));}
+    // peticiones del cliente
+    h.peticiones.forEach(p=>{
+      if(p.t>t)return;
+      const color=p.tipo==='post'?'var(--ink)':p.tipo==='sse'?'var(--good)':(p.util?'var(--accent)':'var(--warm)');
+      svg.appendChild(el('line',{x1:x(p.t),y1:42,x2:x(p.t),y2:116,style:'stroke:'+color+';stroke-width:1.6'+(p.tipo==='get'&&!p.util?';stroke-dasharray:3 3':'')}));
+    });
+    // eventos recibidos por SSE
+    if(modo==='sse')h.recibidos.forEach(r=>{if(r.t<=t)svg.appendChild(el('circle',{cx:x(r.t)+(r.retomado?(r.id-3)*7:0),cy:40,r:4,style:'fill:'+(r.fin?'var(--good)':'var(--accent)')}));});
+    // cursor del tiempo
+    svg.appendChild(el('line',{x1:x(t),y1:16,x2:x(t),y2:146,style:'stroke:var(--ink);stroke-width:1;opacity:.6'}));
+    svg.appendChild(el('text',{x:Math.min(x(t)+4,X1-40),y:14},fmt(t)+' s'));
+    // lo que sabe el panel en t
+    let visto=0,fin=false;h.recibidos.forEach(r=>{if(r.t<=t){visto=r.avance;if(r.fin)fin=true;}});
+    const lleno=$('#c5b-lleno');lleno.style.width=visto+'%';lleno.classList.toggle('fin',fin);
+    $('#c5b-pct').textContent=fin?'aprobado':visto+' %';
+    const hechas=h.peticiones.filter(p=>p.t<=t);
+    $('#c5b-n').textContent=hechas.length;
+    $('#c5b-inu').textContent=modo==='sse'?'0':hechas.filter(p=>p.tipo==='get'&&!p.util).length;
+    $('#c5b-fin').textContent=(h.fin!==null&&t>=h.fin)?fmt(h.fin)+' s'+(h.fin>6?' (+'+fmt(h.fin-6)+')':''):'—';
+    // explicación
+    const real=avanceEn(t), paso=real>0?PASOS[real/20-1]:'';
+    let txt='<b>En el servidor:</b> '+(t>=6?'el pago terminó a los 6 s: aprobado, cobro PE-7F3A21.':(real?real+' % · '+paso+'.':'el pago se aceptó con 202 y empieza en 1 s.'))+' <b>El panel</b> '+(fin?'ya sabe que terminó.':'muestra '+visto+' %.')+' ';
+    if(modo==='sse'){
+      if(h.corte!==undefined)txt+='La conexión se cortó a los 2,5 s; el navegador esperó retry: 2000 y se reconectó a los 4,5 s con Last-Event-ID: 2, y el servidor le mandó juntos los eventos 3 y 4 que se había perdido. Dos peticiones, nada perdido.';
+      else txt+='SSE: una sola petición; cada evento llega en cuanto ocurre y el final se conoce sin atraso.';
+    }else{
+      const p=Number(modo.slice(1));
+      if(p===0.5)txt+='Preguntar cada 0,5 s ve cada paso, pero la mitad de las respuestas no traen nada nuevo: 12 consultas para 6 noticias.';
+      else if(p===2)txt+='Cada 2 s: pocas peticiones y el final a tiempo, porque el 6 es múltiplo de 2, pero la barra salta de 0 a 40 y a 80: la persona no ve todos los pasos.';
+      else txt+='Cada 5 s: solo 2 consultas, pero el panel se entera del final a los 10 s, 4 s después de que terminó. Pocas peticiones cuestan atraso.';
+    }
+    $('#c5b-out').innerHTML=txt;
+  }
+  $('#c5b-modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.m;raiz.querySelectorAll('#c5b-modo button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#c5b-corte').disabled=modo!=='sse';dibujar();});
+  $('#c5b-corte').addEventListener('change',dibujar);
+  $('#c5b-t').addEventListener('input',()=>{parar();dibujar();});
+  function parar(){if(reloj){clearInterval(reloj);reloj=null;$('#c5b-play').textContent='Reproducir';}}
+  $('#c5b-play').addEventListener('click',()=>{
+    if(reloj){parar();return;}
+    const r=$('#c5b-t');if(Number(r.value)>=TMAX)r.value=0;
+    $('#c5b-play').textContent='Pausa';
+    reloj=setInterval(()=>{const v=Math.min(TMAX,Number(r.value)+0.5);r.value=v;dibujar();if(v>=TMAX)parar();},300);
+  });
+  dibujar();
+})();
+</script>
+</body>
+</html>

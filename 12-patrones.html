@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patrones del frontend · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="patrones">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 12 DE 13</span><h1>Patrones y arquitectura del frontend</h1><p class="lede">El panel de pedidos empezó con cinco archivos y hoy tiene decenas: listas, filtros, formularios, el flujo de pago y sus pruebas. Cada cambio toca cuatro carpetas y nadie se anima a borrar nada. Este capítulo reúne los patrones que ordenan una aplicación de frontend cuando crece: separar la lógica de la presentación, componer en lugar de heredar, compartir lógica con hooks propios, el flujo unidireccional de Flux y Redux, una máquina de estados para el pago del pedido 60234 que no permite combinaciones imposibles, carpetas por funcionalidad con fronteras que se comprueban solas, cuándo valen la pena los micro frontends y una forma recomendada de armar todo con piezas públicas.</p></header>
+<section><h2>Componentes contenedores y de presentación</h2><div class="prose"><p>El panel de pedidos de Olga Montoya funciona y está probado (el <a href="11-pruebas.html">capítulo 11</a> lo dejó con pruebas en cada nivel). Pero creció como crecen todas las aplicaciones: un componente más por cada pedido nuevo del equipo de atención, un archivo de utilidades que ya hace de todo, un estado global que nadie sabe quién cambia. Este capítulo trata de cómo se ordena ese crecimiento. De dónde viene cada patrón (el MVC del cliente, el flujo unidireccional, los componentes) está contado en <a href="https://aaramirez.github.io/aplicaciones-web/15-arbol-de-patrones.html" target="_blank" rel="noopener">Aplicaciones web, cap. 15 «El árbol de patrones»</a>; aquí se usan en el panel, con su código.</p></div><div class="analogia"><b>Imagínalo así</b><p>En la cocina de un restaurante, el cocinero no sale a tomar pedidos ni el mozo cocina. El mozo sabe qué quiere la mesa y lo lleva a la cocina; el cocinero recibe una comanda y devuelve un plato. El cocinero puede cocinar el mismo plato para cualquier mesa, y el mozo puede atender aunque cambie el cocinero. Cada uno es fácil de reemplazar porque sabe solo lo suyo.</p></div><div class="prose"><p>El primer patrón separa dos trabajos que un componente suele mezclar: <b>conseguir los datos</b> y <b>dibujarlos</b>. Un <b>componente contenedor</b> (<i>container component</i>) sabe de dónde salen las cosas: llama a la API, lee la tienda de estado, decide qué hacer cuando la persona cambia un filtro. Un <b>componente de presentación</b> (<i>presentational component</i>) recibe todo por props, dibuja y avisa hacia arriba con eventos, como en la regla del <a href="02-componentes.html">capítulo 2</a>: datos hacia abajo, eventos hacia arriba. No sabe que existe una API.</p><p>En <code>cap12_patrones</code>, la lista de pedidos está partida así. El contenedor:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function ListaPedidos() {</span>
+<span class="ln">  const estado = useFiltros((s) =&gt; s.estado);              // estado de la interfaz (Zustand)</span>
+<span class="ln">  const elegirEstado = useFiltros((s) =&gt; s.elegirEstado);</span>
+<span class="ln">  const { pedidos, total, cargando, error } = usePedidos({ estado });   // estado del servidor</span>
+<span class="ln">  return &lt;TablaPedidos pedidos={pedidos} total={total} cargando={cargando} error={error}</span>
+<span class="ln">                       estado={estado} alCambiarEstado={elegirEstado} /&gt;;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y la presentación, <code>TablaPedidos</code>, recibe esas seis props y dibuja el desplegable, los estados de carga, error y vacío, y la tabla. Se prueba con props inventadas, sin red y sin tiendas, y la misma tabla sirve para otra pantalla que consiga los pedidos de otra forma.</p></div><figure class="fig fig-esquema" id="12-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="Contenedor y presentación. Arriba, el contenedor ListaPedidos, conectado a la izquierda con la tienda useFiltros de Zustand, estado de la interfaz, estado igual a pagado, y a la derecha con el hook usePedidos de TanStack Query, estado del servidor, que habla con GET /api/v1/pedidos?estado=pagado. Abajo, la presentación TablaPedidos. Hacia abajo bajan seis props: pedidos, total, cargando, error, estado y alCambiarEstado. Hacia arriba sube el evento alCambiarEstado pagado. Notas: la presentación se prueba sin red, solo props; el contenedor no dibuja nada propio.">
+<defs>
+<marker id="f12d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f12d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="20" y="40" width="210" height="88" rx="8" class="caja"/>
+<text x="125" y="64" class="t t-b t-mono" text-anchor="middle">useFiltros</text>
+<text x="125" y="84" class="t t-s" text-anchor="middle">Zustand · estado de la interfaz</text>
+<text x="125" y="108" class="t t-s t-mono" text-anchor="middle">estado = "pagado"</text>
+<rect x="320" y="40" width="260" height="88" rx="8" class="d-sis"/>
+<text x="450" y="66" class="t t-b t-mono k-sis" text-anchor="middle">ListaPedidos</text>
+<text x="450" y="88" class="t t-s" text-anchor="middle">contenedor: sabe de dónde salen los datos</text>
+<text x="450" y="110" class="t t-s t-m" text-anchor="middle">no dibuja nada propio</text>
+<rect x="670" y="40" width="210" height="88" rx="8" class="caja"/>
+<text x="775" y="64" class="t t-b t-mono" text-anchor="middle">usePedidos</text>
+<text x="775" y="84" class="t t-s" text-anchor="middle">TanStack Query · del servidor</text>
+<text x="775" y="108" class="t t-s t-mono" text-anchor="middle">GET …/pedidos?estado=pagado</text>
+<path d="M230 84H316" class="ln" marker-end="url(#f12d1-a)" marker-start="url(#f12d1-a)"/>
+<path d="M670 84H584" class="ln" marker-end="url(#f12d1-a)" marker-start="url(#f12d1-a)"/>
+<path d="M410 128V266" class="ln" marker-end="url(#f12d1-a)"/>
+<g class="t t-s t-mono">
+<text x="400" y="156" text-anchor="end">pedidos</text>
+<text x="400" y="174" text-anchor="end">total</text>
+<text x="400" y="192" text-anchor="end">cargando</text>
+<text x="400" y="210" text-anchor="end">error</text>
+<text x="400" y="228" text-anchor="end">estado</text>
+<text x="400" y="246" text-anchor="end">alCambiarEstado</text>
+</g>
+<text x="300" y="140" class="t t-xs t-m" text-anchor="end">PROPS QUE BAJAN</text>
+<path d="M490 266V132" class="ln" style="stroke:var(--warm)" marker-end="url(#f12d1-w)"/>
+<text x="502" y="196" class="t t-s t-mono" style="fill:var(--warm)">alCambiarEstado("pagado")</text>
+<text x="502" y="214" class="t t-xs t-m">EVENTO QUE SUBE</text>
+<rect x="320" y="270" width="260" height="88" rx="8" class="caja"/>
+<text x="450" y="296" class="t t-b t-mono" text-anchor="middle">TablaPedidos</text>
+<text x="450" y="318" class="t t-s" text-anchor="middle">presentación: filtro, estados y tabla</text>
+<text x="450" y="340" class="t t-s t-m" text-anchor="middle">no sabe que existe una API</text>
+<rect x="620" y="282" width="260" height="64" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="750" y="308" class="t t-s t-b" text-anchor="middle">se prueba sin red: solo props</text>
+<text x="750" y="328" class="t t-s" text-anchor="middle">TablaPedidos.test.jsx</text>
+<text x="450" y="400" class="t t-s t-m" text-anchor="middle">La lógica de datos y la presentación cambian por razones distintas: no conviene que estén enredadas.</text>
+</svg></div><figcaption><b>Contenedor y presentación.</b> Arriba, el contenedor <code>ListaPedidos</code> en una caja del color de los sistemas, con dos conexiones hacia afuera: a la izquierda, la tienda <code>useFiltros</code> (Zustand, estado de la interfaz: «estado = pagado»); a la derecha, el hook <code>usePedidos</code> (TanStack Query, estado del servidor), que habla con <code>GET /api/v1/pedidos?estado=pagado</code>. Abajo, la presentación <code>TablaPedidos</code> en una caja neutra. Entre las dos, flechas hacia abajo con las seis props (<code>pedidos</code>, <code>total</code>, <code>cargando</code>, <code>error</code>, <code>estado</code>, <code>alCambiarEstado</code>) y una flecha hacia arriba con el evento <code>alCambiarEstado("pagado")</code>. A la derecha de la presentación, una nota: «se prueba sin red: solo props». A la derecha del contenedor: «no dibuja nada propio».</figcaption></figure><div class="prose"><p>El patrón lo popularizó Dan Abramov en un artículo de 2015, cuando la lógica de un componente de React vivía en clases y separarla en otro componente era la forma más limpia de reutilizarla. En 2019, después de la llegada de los hooks, él mismo agregó una nota al artículo: ya no recomendaba partir así por regla, porque un hook propio separa la lógica sin crear un componente extra. La idea de fondo sigue intacta y es la que conviene llevarse: <b>la lógica de datos y la presentación cambian por razones distintas</b>, y conviene que no estén enredadas. Hoy la separación se hace a veces con dos componentes, como en el panel, y a veces con un hook propio y un componente, como en la sección siguiente.</p></div></section>
+<section><h2>Composición frente a herencia</h2><div class="prose"><p>En la programación orientada a objetos clásica, una pieza que se parece a otra hereda de ella: <code>TarjetaDePedido extends Tarjeta</code>. Los patrones de diseño de 1994 ya aconsejaban preferir la composición de objetos a la herencia de clases (está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/05-patrones-gof.html" target="_blank" rel="noopener">Ingeniería de software, cap. 5</a>), y React lo lleva al extremo. Su documentación lo decía sin rodeos: en miles de componentes, en Facebook no habían encontrado ningún caso en que recomendaran jerarquías de herencia de componentes.</p><p>La <b>composición</b> (<i>composition</i>) arma una pieza con otras, pasándolas como props. La forma más común es <code>children</code>, el contenido que va entre las etiquetas de apertura y cierre, que se vio en el capítulo 2. La <code>Tarjeta</code> del panel no sabe qué lleva adentro:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function Tarjeta({ titulo, acciones, children }) {</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;section className="tarjeta" aria-labelledby={id}&gt;</span>
+<span class="ln">      &lt;header&gt;</span>
+<span class="ln">        &lt;h2 id={id}&gt;{titulo}&lt;/h2&gt;</span>
+<span class="ln">        {acciones &amp;&amp; &lt;div className="acciones"&gt;{acciones}&lt;/div&gt;}</span>
+<span class="ln">      &lt;/header&gt;</span>
+<span class="ln">      {children}</span>
+<span class="ln">    &lt;/section&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La capa de la aplicación la usa dos veces, con contenidos que no tienen nada que ver:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;Tarjeta titulo="Pagar el pedido 60234"&gt;</span>
+<span class="ln">  &lt;FlujoPago pedido={pedido60234} /&gt;</span>
+<span class="ln">&lt;/Tarjeta&gt;</span>
+<span class="ln">&lt;Tarjeta titulo="Pedidos"&gt;</span>
+<span class="ln">  &lt;ListaPedidos /&gt;</span>
+<span class="ln">&lt;/Tarjeta&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La prop <code>acciones</code> es un segundo espacio con nombre, lo que Vue y los Web Components llaman <b>slot</b> (ranura): la tarjeta decide dónde va, quien la usa decide qué va. Con herencia, una «tarjeta de pedidos» y una «tarjeta de pago» serían subclases que sobrescriben métodos de una clase base, y cualquier cambio en la base se propagaría a todas. Con composición, la tarjeta no conoce a sus contenidos ni sus contenidos a la tarjeta: se combinan en el lugar donde se usan.</p><p>La <b>especialización</b> también se hace componiendo: un <code>TarjetaDeAviso</code> es una función que devuelve <code>&lt;Tarjeta titulo="Aviso"&gt;</code> con algo adentro, no una clase hija. Y cuando hace falta compartir comportamiento, no apariencia, aparece la siguiente familia de patrones.</p></div></section>
+<section><h2>Hooks propios, <i>render props</i> y componentes de orden superior</h2><div class="prose"><p>Tres componentes del panel necesitan lo mismo: «dame los pedidos de este estado, con su estado de carga». A lo largo de la historia de React hubo tres respuestas a cómo compartir esa lógica, y las tres siguen apareciendo en código y bibliotecas. El archivo <code>cap12_patrones/src/patrones/compartir-logica.jsx</code> escribe la misma pieza de las tres formas.</p><p>Un <b>componente de orden superior</b> (<i>higher-order component</i>, HOC) es una función que recibe un componente y devuelve otro, envuelto, con props de más. El nombre viene de las funciones de orden superior de la programación funcional. Fue la forma estándar hasta 2018: <code>connect</code> de React Redux y <code>withRouter</code> de React Router eran HOC.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function conPedidos(Componente) {</span>
+<span class="ln">  function ConPedidosInyectados(props) {</span>
+<span class="ln">    const datos = usePedidos({ estado: props.estado });</span>
+<span class="ln">    return &lt;Componente {...props} pedidosInfo={datos} /&gt;;</span>
+<span class="ln">  }</span>
+<span class="ln">  ConPedidosInyectados.displayName = `conPedidos(${Componente.displayName ?? Componente.name})`;</span>
+<span class="ln">  return ConPedidosInyectados;</span>
+<span class="ln">}</span>
+<span class="ln">export const ResumenConHOC = conPedidos(Resumen);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Una <b><i>render prop</b></i> es una prop que es una función, y que el componente llama para saber qué dibujar. El componente hace el trabajo; quien lo usa decide la apariencia. Bibliotecas de formularios y de listas desplegables la usaron mucho desde 2017.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;ConPedidos estado="pagado"&gt;</span>
+<span class="ln">  {({ total, cargando }) =&gt; &lt;p&gt;{cargando ? "Cargando…" : `${total} pedidos`}&lt;/p&gt;}</span>
+<span class="ln">&lt;/ConPedidos&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un <b>hook propio</b> (<i>custom hook</i>) es una función que empieza con <code>use</code> y llama a otros hooks. Llegaron con React 16.8, en febrero de 2019, y son la forma recomendada hoy, porque no agregan ningún componente al árbol: la lógica se comparte como se comparte cualquier función.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function usePedidos({ estado = "" } = {}) {</span>
+<span class="ln">  const consulta = useQuery({ queryKey: ["pedidos", { estado }], queryFn: () =&gt; listarPedidos({ estado }) });</span>
+<span class="ln">  return { pedidos: consulta.data?.data ?? [], total: consulta.data?.meta.total ?? 0,</span>
+<span class="ln">           cargando: consulta.isPending, error: consulta.error };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-comparacion" id="12-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:740px" role="img" aria-label="La misma lógica, tres formas, tres árboles de componentes para el mismo resumen 1 pedidos. Hook propio: un solo nodo, ResumenConHook, con usePedidos al costado. Render prop: ResumenConRenderProp, ConPedidos, la función anónima y el párrafo. HOC: conPedidos(Resumen), Resumen y el párrafo. Costos: el hook, ninguno; la render prop, anidamiento cuando se combinan varias, el infierno de los envoltorios; el HOC, props que aparecen sin que se vea de dónde vienen y choques de nombres.">
+<text x="150" y="30" class="t t-b" text-anchor="middle">Hook propio</text>
+<text x="450" y="30" class="t t-b" text-anchor="middle">Render prop</text>
+<text x="750" y="30" class="t t-b" text-anchor="middle">HOC</text>
+<path d="M300 44V330M600 44V330" class="ln ln-d"/>
+
+<rect x="60" y="60" width="180" height="36" rx="6" class="c-apl"/>
+<text x="150" y="83" class="t t-s t-mono k-apl" text-anchor="middle">ResumenConHook</text>
+<text x="150" y="116" class="t t-s t-mono t-m" text-anchor="middle">usa usePedidos()</text>
+<rect x="90" y="140" width="120" height="30" rx="6" class="caja"/>
+<text x="150" y="160" class="t t-s t-mono" text-anchor="middle">&lt;p&gt;1 pedidos</text>
+<path d="M150 96V102M150 122V136" class="ln"/>
+
+<rect x="350" y="60" width="200" height="34" rx="6" class="caja"/>
+<text x="450" y="82" class="t t-s t-mono" text-anchor="middle">ResumenConRenderProp</text>
+<rect x="370" y="112" width="160" height="34" rx="6" class="c-apl"/>
+<text x="450" y="134" class="t t-s t-mono k-apl" text-anchor="middle">ConPedidos</text>
+<rect x="380" y="164" width="140" height="34" rx="6" class="caja" style="stroke-dasharray:4 4"/>
+<text x="450" y="186" class="t t-s t-mono" text-anchor="middle">({total}) =&gt; …</text>
+<rect x="390" y="216" width="120" height="30" rx="6" class="caja"/>
+<text x="450" y="236" class="t t-s t-mono" text-anchor="middle">&lt;p&gt;1 pedidos</text>
+<path d="M450 94V112M450 146V164M450 198V216" class="ln"/>
+
+<rect x="650" y="60" width="200" height="34" rx="6" class="c-apl"/>
+<text x="750" y="82" class="t t-s t-mono k-apl" text-anchor="middle">conPedidos(Resumen)</text>
+<rect x="680" y="112" width="140" height="34" rx="6" class="caja"/>
+<text x="750" y="134" class="t t-s t-mono" text-anchor="middle">Resumen</text>
+<text x="830" y="166" class="t t-s t-mono t-m" text-anchor="end">+ pedidosInfo</text>
+<rect x="690" y="176" width="120" height="30" rx="6" class="caja"/>
+<text x="750" y="196" class="t t-s t-mono" text-anchor="middle">&lt;p&gt;1 pedidos</text>
+<path d="M750 94V112M750 146V176" class="ln"/>
+
+<rect x="30" y="270" width="240" height="60" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="150" y="296" class="t t-s t-b" text-anchor="middle">sin componentes de más</text>
+<text x="150" y="316" class="t t-s" text-anchor="middle">cada fuente es una línea</text>
+<rect x="330" y="270" width="240" height="60" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="450" y="296" class="t t-s t-b" text-anchor="middle">varias anidadas: escalera</text>
+<text x="450" y="316" class="t t-s" text-anchor="middle">«el infierno de los envoltorios»</text>
+<rect x="630" y="270" width="240" height="60" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="750" y="296" class="t t-s t-b" text-anchor="middle">props de origen invisible</text>
+<text x="750" y="316" class="t t-s" text-anchor="middle">y choques de nombres</text>
+
+<text x="30" y="366" class="t t-xs t-m">TRES RENDER PROPS JUNTAS</text>
+<text x="30" y="388" class="t t-s t-mono">&lt;ConPedidos&gt;{p =&gt;</text>
+<text x="60" y="404" class="t t-s t-mono">&lt;ConUsuario&gt;{u =&gt;</text>
+<text x="90" y="420" class="t t-s t-mono">&lt;ConTema&gt;{t =&gt; &lt;Resumen …/&gt;}&lt;/ConTema&gt;</text>
+<text x="480" y="366" class="t t-xs t-m">LO MISMO CON HOOKS</text>
+<text x="480" y="388" class="t t-s t-mono">const p = usePedidos();</text>
+<text x="480" y="404" class="t t-s t-mono">const u = useUsuario();</text>
+<text x="480" y="420" class="t t-s t-mono">const t = useTema();</text>
+</svg></div><figcaption><b>La misma lógica, tres formas, tres árboles.</b> Tres columnas con el árbol de componentes que se ve en las herramientas de React para el mismo resumen «1 pedidos». Hook propio: un solo nodo, <code>ResumenConHook</code>, con <code>usePedidos</code> como etiqueta lateral. <i>Render prop</i>: <code>ResumenConRenderProp</code> → <code>ConPedidos</code> → la función anónima → <code>&lt;p&gt;</code>. HOC: <code>conPedidos(Resumen)</code> → <code>Resumen</code> → <code>&lt;p&gt;</code>. Debajo de cada columna, su costo: el hook, ninguno; la <i>render prop</i>, anidamiento cuando se combinan varias (dibujado como una escalera de cuatro niveles, «el infierno de los envoltorios»); el HOC, props que aparecen sin que se vea de dónde vienen y choques de nombres si dos HOC inyectan la misma prop.</figcaption></figure><div class="prose"><p>La prueba <code>patrones.test.jsx</code> monta las tres versiones contra la API simulada con MSW del capítulo 11 y verifica que las tres muestran «1 pedidos» para el estado <code>pagado</code>. El resultado en pantalla es el mismo; cambia lo que paga el código. Con varios HOC encadenados (<code>conPedidos(conUsuario(conTema(Resumen)))</code>), las props llegan de lugares invisibles y dos HOC pueden pisarse una prop con el mismo nombre. Con varias <i>render props</i> anidadas, el JSX se convierte en una escalera. Con hooks, cada fuente de datos es una línea: <code>const pedidos = usePedidos(...)</code>, <code>const usuario = useUsuario()</code>.</p><p>¿Quedaron obsoletos los otros dos? No del todo. Una <i>render prop</i> sigue siendo la forma natural cuando un componente necesita que quien lo usa decida qué dibujar en un lugar preciso, como las filas de una lista virtualizada del <a href="10-rendimiento.html">capítulo 10</a>. Y un HOC sigue sirviendo para envolver componentes que no controlas, por ejemplo para medir sus renders o protegerlos con un límite de errores. Para compartir lógica entre tus propios componentes, la respuesta por defecto es un hook propio.</p></div></section>
+<section><h2>Flux y Redux como patrón</h2><div class="prose"><p>El <a href="04-estado.html">capítulo 4</a> mostró Redux Toolkit y Zustand como herramientas para el estado global de la interfaz. Aquí interesa el patrón que hay debajo, porque reaparece en lugares que no se llaman Redux: el <code>useReducer</code> de React, las tiendas de Pinia en Vue, los servicios con señales de Angular.</p><p>En 2014, Facebook presentó <b>Flux</b> para un problema concreto: el contador de mensajes sin leer de su sitio volvía a aparecer después de leerlos, porque varios modelos se actualizaban entre sí en cadena y nadie podía seguir quién cambió qué. La respuesta fue un <b>flujo unidireccional</b> (<i>unidirectional data flow</i>): los datos van siempre en la misma dirección, en un ciclo. En 2015, Dan Abramov y Andrew Clark publicaron <b>Redux</b>, que simplificó Flux a tres principios: una sola fuente de verdad (una tienda), un estado que solo se lee (para cambiarlo se describe lo que pasó con una acción) y cambios hechos por funciones puras (los reductores). El origen del patrón, en el linaje de la interfaz como función del estado, está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12</a>.</p></div><figure class="fig fig-flujo" id="12-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="El ciclo del flujo unidireccional. Cuatro estaciones en círculo, en el sentido de las agujas del reloj. 1 La vista: la persona elige pagado en el filtro. 2 La acción: un objeto que describe lo que pasó, type filtros/estadoElegido, payload pagado, enviado con dispatch. 3 El reductor: una función pura de estado y acción a estado nuevo, que devuelve estado pagado, texto vacío, sin tocar el anterior. 4 La tienda guarda el estado nuevo y avisa a sus suscriptores, y la vista se vuelve a dibujar. En el centro: el estado solo cambia en un lugar, y siempre por una acción. Al costado, tachada, una flecha de la vista directo al estado: lo que el ciclo evita.">
+<defs>
+<marker id="f12d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+<marker id="f12d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+
+<rect x="330" y="20" width="240" height="84" rx="10" class="caja"/>
+<text x="450" y="46" class="t t-b" text-anchor="middle">① Vista</text>
+<text x="450" y="68" class="t t-s" text-anchor="middle">la persona elige «pagado»</text>
+<text x="450" y="88" class="t t-s t-mono" text-anchor="middle">&lt;select&gt; Estado</text>
+<rect x="620" y="170" width="260" height="96" rx="10" class="c-tra"/>
+<text x="750" y="196" class="t t-b k-tra" text-anchor="middle">② Acción + dispatch</text>
+<text x="750" y="218" class="t t-s t-mono" text-anchor="middle">{type: "filtros/estadoElegido",</text>
+<text x="750" y="236" class="t t-s t-mono" text-anchor="middle"> payload: "pagado"}</text>
+<text x="750" y="256" class="t t-s t-m" text-anchor="middle">describe lo que pasó</text>
+<rect x="330" y="340" width="240" height="96" rx="10" class="c-tra"/>
+<text x="450" y="366" class="t t-b k-tra" text-anchor="middle">③ Reductor puro</text>
+<text x="450" y="388" class="t t-s t-mono" text-anchor="middle">(estado, acción) → nuevo</text>
+<text x="450" y="408" class="t t-s t-mono" text-anchor="middle">{estado: "pagado", texto: ""}</text>
+<text x="450" y="426" class="t t-s t-m" text-anchor="middle">no muta el anterior</text>
+<rect x="20" y="170" width="260" height="96" rx="10" class="d-sis"/>
+<text x="150" y="196" class="t t-b k-sis" text-anchor="middle">④ Tienda</text>
+<text x="150" y="218" class="t t-s" text-anchor="middle">guarda el estado nuevo</text>
+<text x="150" y="238" class="t t-s" text-anchor="middle">y avisa a sus suscriptores</text>
+<text x="150" y="256" class="t t-s t-m" text-anchor="middle">→ la vista se vuelve a dibujar</text>
+
+<path d="M570 62C680 62 750 100 750 166" class="ln s-tra" style="stroke-width:2" marker-end="url(#f12d3-a)"/>
+<path d="M750 266C750 340 670 388 574 388" class="ln s-tra" style="stroke-width:2" marker-end="url(#f12d3-a)"/>
+<path d="M330 388C220 388 150 340 150 270" class="ln s-tra" style="stroke-width:2" marker-end="url(#f12d3-a)"/>
+<path d="M150 170C150 100 220 62 326 62" class="ln s-tra" style="stroke-width:2" marker-end="url(#f12d3-a)"/>
+
+<text x="440" y="200" class="t t-b" text-anchor="middle">El estado solo cambia</text>
+<text x="440" y="220" class="t t-b" text-anchor="middle">en un lugar, y siempre</text>
+<text x="440" y="240" class="t t-b" text-anchor="middle">por una acción.</text>
+
+<path d="M545 104C592 180 592 262 545 336" class="ln ln-d" marker-end="url(#f12d3-m)"/>
+<path d="M572 206L600 234M600 206L572 234" class="ln" style="stroke:var(--warm);stroke-width:2.5"/>
+<text x="596" y="300" class="t t-s" style="fill:var(--warm)">atajo prohibido</text>
+</svg></div><figcaption><b>El ciclo del flujo unidireccional.</b> Cuatro estaciones en un círculo que se recorre en el sentido de las agujas del reloj. ① La vista: la persona elige «pagado» en el filtro. ② La acción: un objeto que describe lo que pasó, <code>{type: "filtros/estadoElegido", payload: "pagado"}</code>, enviado con <code>dispatch</code>. ③ El reductor: una función pura <code>(estado, acción) → estado nuevo</code> que devuelve <code>{estado: "pagado", texto: ""}</code> sin tocar el anterior. ④ La tienda guarda el estado nuevo y avisa a sus suscriptores, y la vista se vuelve a dibujar. En el centro, la regla en una frase: «el estado solo cambia en un lugar, y siempre por una acción». A un costado, en gris, lo que el ciclo evita: una flecha de la vista directo al estado, tachada.</figcaption></figure><div class="prose"><p>El patrón cabe en veinte líneas. <code>cap12_patrones/src/patrones/fluxMinimo.js</code> lo escribe a mano, para leer:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function crearTienda(reductor, estadoInicial) {</span>
+<span class="ln">  let estado = estadoInicial;</span>
+<span class="ln">  const oyentes = new Set();</span>
+<span class="ln">  return {</span>
+<span class="ln">    getState: () =&gt; estado,</span>
+<span class="ln">    dispatch(accion) {</span>
+<span class="ln">      estado = reductor(estado, accion); // el único lugar donde cambia el estado</span>
+<span class="ln">      oyentes.forEach((oyente) =&gt; oyente());</span>
+<span class="ln">      return accion;</span>
+<span class="ln">    },</span>
+<span class="ln">    subscribe(oyente) { oyentes.add(oyente); return () =&gt; oyentes.delete(oyente); },</span>
+<span class="ln">  };</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>filtrosSlice.js</code> escribe el mismo reductor con Redux Toolkit (<code>createSlice</code>), y la prueba <code>flux.test.js</code> les manda las mismas cuatro acciones a las dos tiendas y comprueba que llegan al mismo estado. Lo que Redux Toolkit agrega no es otro patrón, sino comodidad: genera las acciones, deja escribir «mutaciones» que la biblioteca Immer convierte en copias, y trae las herramientas de depuración que muestran cada acción con el estado antes y después.</p><p>El valor del patrón es la <b>trazabilidad</b>: como todo cambio pasa por una acción, se puede registrar cada una, reproducir una sesión entera o volver atrás. Su costo es la ceremonia: tres piezas (acción, reductor, suscripción) para cambiar un filtro. Por eso hoy se reserva para el estado global de la interfaz que muchos componentes leen y cambian. El estado del servidor ya no va en una tienda de Redux, sino en una caché como la de TanStack Query, y el estado local de un componente se queda en su <code>useState</code>.</p></div></section>
+<section><h2>Máquinas de estado para flujos complejos</h2><div class="prose"><p>El flujo de pago del pedido 60234 de Renata Ortiz (90,80 USD, contra la Pasarela Ejemplo, la pasarela ficticia de los cursos) tiene más casos de los que parece: la persona revisa y paga; la pasarela aprueba, rechaza o no responde; si no responde, se puede reintentar, pero con la <b>misma</b> clave de idempotencia, como enseña <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">Backend y APIs, cap. 16</a>; si rechaza, se puede elegir otro método, que es otra intención y lleva otra clave; y nunca se debe poder pagar dos veces un pago aprobado.</p><p>La primera versión que todos escriben usa banderas: <code>cobrando</code>, <code>error</code>, <code>aprobado</code>. Está en <code>pagoConBanderas.js</code>, con dos errores típicos a propósito. Tres booleanos dan ocho combinaciones, y solo cuatro tienen sentido; las otras («cobrando y rechazado», «aprobado y rechazado») aparecen cuando una función olvida apagar una bandera. Es el problema de los <b>estados imposibles</b> (<i>impossible states</i>).</p></div><div class="analogia"><b>Imagínalo así</b><p>Un semáforo no tiene tres interruptores independientes para el rojo, el amarillo y el verde. Si los tuviera, alguna vez se prenderían el rojo y el verde a la vez. Tiene un solo selector que está en una posición, y cada posición sabe a cuál puede pasar: del verde al amarillo, del amarillo al rojo. Una máquina de estados es ese selector.</p></div><div class="prose"><p>Una <b>máquina de estados finitos</b> (<i>finite state machine</i>) describe un proceso con un conjunto de <b>estados</b>, uno solo activo a la vez, y <b>transiciones</b> que dicen a qué estado se pasa con cada <b>evento</b>. Lo que no está escrito no puede pasar: un evento que el estado actual no acepta se ignora. En 1987, David Harel publicó los <b>diagramas de estados</b> (<i>statecharts</i>), que extienden las máquinas con estados anidados, paralelos y acciones, y que hoy implementa <b>XState</b>, la biblioteca de David Khourshid que usa el proyecto en su versión 5.</p></div><figure class="fig fig-esquema" id="12-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="El flujo de pago como máquina de estados. Revisando es el inicial. Con PAGAR pasa a cobrando, donde se invoca a la Pasarela Ejemplo. De cobrando salen tres flechas: aprueba lleva a aprobado, final, con el cobro PE-7F3A21; rechaza lleva a rechazado; no responde lleva a sin respuesta. De sin respuesta, REINTENTAR vuelve a cobrando con la misma clave si quedan intentos, o va a por confirmar, final, después del tercero. De rechazado, CAMBIAR_METODO vuelve a revisando con clave nueva; CANCELAR va a cancelado, final, igual que desde revisando. No hay flecha PAGAR desde aprobado ni CANCELAR desde cobrando.">
+<defs>
+<marker id="f12d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f12d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="f12d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<circle cx="30" cy="190" r="7" style="fill:var(--ink)"/>
+<path d="M37 190H62" class="ln" marker-end="url(#f12d4-a)"/>
+<rect x="66" y="166" width="140" height="48" rx="24" class="caja"/>
+<text x="136" y="195" class="t t-b" text-anchor="middle">revisando</text>
+<rect x="320" y="166" width="150" height="48" rx="24" class="c-apl"/>
+<text x="395" y="188" class="t t-b k-apl" text-anchor="middle">cobrando</text>
+<text x="395" y="204" class="t t-xs" text-anchor="middle">invoca la pasarela</text>
+<path d="M206 190H316" class="ln" marker-end="url(#f12d4-a)"/>
+<text x="261" y="182" class="t t-s t-b t-mono" text-anchor="middle">PAGAR</text>
+
+<rect x="640" y="60" width="200" height="56" rx="28" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2.5"/>
+<text x="740" y="84" class="t t-b" text-anchor="middle" style="fill:var(--good)">aprobado</text>
+<text x="740" y="102" class="t t-s t-mono" text-anchor="middle">cobro PE-7F3A21 · final</text>
+<path d="M470 178C540 150 580 100 636 92" class="ln" style="stroke:var(--good)" marker-end="url(#f12d4-g)"/>
+<text x="560" y="118" class="t t-s" style="fill:var(--good)" text-anchor="middle">aprueba</text>
+
+<rect x="640" y="166" width="200" height="48" rx="24" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="740" y="195" class="t t-b" text-anchor="middle" style="fill:var(--warm)">sinRespuesta</text>
+<path d="M470 184H636" class="ln" style="stroke:var(--warm)" marker-end="url(#f12d4-w)"/>
+<text x="555" y="176" class="t t-s" style="fill:var(--warm)" text-anchor="middle">no responde</text>
+<path d="M660 214C620 250 520 250 470 210" class="ln" marker-end="url(#f12d4-a)"/>
+<text x="565" y="262" class="t t-s t-b t-mono" text-anchor="middle">REINTENTAR</text>
+<text x="565" y="278" class="t t-s" text-anchor="middle">si intentos &lt; 3 · misma clave</text>
+
+<rect x="660" y="300" width="180" height="48" rx="24" class="caja" style="stroke-width:2.5"/>
+<text x="750" y="322" class="t t-b" text-anchor="middle">porConfirmar</text>
+<text x="750" y="338" class="t t-xs t-m" text-anchor="middle">final · «te avisaremos»</text>
+<path d="M790 214V296" class="ln" marker-end="url(#f12d4-a)"/>
+<text x="800" y="252" class="t t-s t-mono">REINTENTAR</text>
+<text x="800" y="268" class="t t-s">3.º intento</text>
+
+<rect x="320" y="330" width="150" height="48" rx="24" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="395" y="359" class="t t-b" text-anchor="middle" style="fill:var(--warm)">rechazado</text>
+<path d="M395 214V326" class="ln" style="stroke:var(--warm)" marker-end="url(#f12d4-w)"/>
+<text x="404" y="300" class="t t-s" style="fill:var(--warm)">rechaza</text>
+<path d="M320 354C240 354 150 300 136 218" class="ln" marker-end="url(#f12d4-a)"/>
+<text x="190" y="338" class="t t-s t-b t-mono" text-anchor="middle">CAMBIAR_METODO</text>
+<text x="190" y="354" class="t t-s" text-anchor="middle">clave nueva</text>
+
+<rect x="56" y="400" width="160" height="48" rx="24" class="caja" style="stroke-width:2.5"/>
+<text x="136" y="422" class="t t-b" text-anchor="middle">cancelado</text>
+<text x="136" y="438" class="t t-xs t-m" text-anchor="middle">final</text>
+<path d="M100 214C80 280 80 340 100 396" class="ln" marker-end="url(#f12d4-a)"/>
+<text x="74" y="300" class="t t-s t-mono" text-anchor="end">CANCELAR</text>
+<path d="M340 378C300 420 260 424 220 424" class="ln" marker-end="url(#f12d4-a)"/>
+<text x="300" y="440" class="t t-s t-mono">CANCELAR</text>
+
+<rect x="500" y="380" width="380" height="72" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+<text x="514" y="402" class="t t-xs t-m">LO QUE NO EXISTE (Y POR ESO NO PUEDE PASAR)</text>
+<text x="514" y="422" class="t t-s">PAGAR desde «aprobado»: no hay doble cobro</text>
+<text x="514" y="440" class="t t-s">CANCELAR desde «cobrando»: no se abandona a mitad</text>
+<text x="66" y="40" class="t t-b">Pago del pedido 60234 · 90,80 USD · Pasarela Ejemplo</text>
+</svg></div><figcaption><b>El flujo de pago como máquina de estados.</b> Siete estados como cápsulas. A la izquierda, «revisando» (el inicial, con un punto negro que entra). Con <code>PAGAR</code> pasa a «cobrando», en el color de la aplicación, donde se invoca a la Pasarela Ejemplo. De «cobrando» salen tres flechas, una por respuesta: «aprueba» a «aprobado» (verde, final, con el cobro <code>PE-7F3A21</code>); «rechaza» a «rechazado» (naranja); «no responde» a «sin respuesta» (naranja). De «sin respuesta», <code>REINTENTAR</code> vuelve a «cobrando» con la etiqueta «misma clave» si quedan intentos, o va a «por confirmar» (final) después del tercero. De «rechazado», <code>CAMBIAR_METODO</code> vuelve a «revisando» con la etiqueta «clave nueva»; <code>CANCELAR</code> va a «cancelado» (final), igual que desde «revisando». Al pie, lo que la máquina impide: no hay flecha <code>PAGAR</code> desde «aprobado» ni <code>CANCELAR</code> desde «cobrando».</figcaption></figure><div class="prose"><p>La máquina del proyecto está en <code>cap12_patrones/src/features/pago/model/maquinaPago.js</code>. Cada estado lista los eventos que acepta:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">states: {</span>
+<span class="ln">  revisando: { on: { PAGAR: "cobrando", CANCELAR: "cancelado" } },</span>
+<span class="ln">  cobrando: {</span>
+<span class="ln">    entry: assign({ intentos: ({ context }) =&gt; context.intentos + 1, error: null }),</span>
+<span class="ln">    invoke: {</span>
+<span class="ln">      src: "cobrar",</span>
+<span class="ln">      input: ({ context }) =&gt; ({ pedidoId: context.pedidoId, total: context.total, clave: context.clave }),</span>
+<span class="ln">      onDone: { target: "aprobado", actions: assign({ cobro: ({ event }) =&gt; event.output }) },</span>
+<span class="ln">      onError: [</span>
+<span class="ln">        { guard: "fueRechazo", target: "rechazado", actions: assign({ error: ({ event }) =&gt; event.error }) },</span>
+<span class="ln">        { target: "sinRespuesta", actions: assign({ error: ({ event }) =&gt; event.error }) },</span>
+<span class="ln">      ],</span>
+<span class="ln">    },</span>
+<span class="ln">  },</span>
+<span class="ln">  sinRespuesta: {</span>
+<span class="ln">    on: { REINTENTAR: [{ guard: "quedanIntentos", target: "cobrando" }, { target: "porConfirmar" }] },</span>
+<span class="ln">  },</span>
+<span class="ln">  rechazado: { on: { CAMBIAR_METODO: { target: "revisando", actions: assign({ clave: ({ context }) =&gt; context.nuevaClave() }) } } },</span>
+<span class="ln">  aprobado: { type: "final" },</span>
+<span class="ln">  // porConfirmar y cancelado, también finales</span>
+<span class="ln">}</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 21 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cuatro piezas de XState aparecen en ese fragmento. El <b>contexto</b> (<i>context</i>) guarda los datos que acompañan al estado: el pedido, la clave, los intentos, el cobro. Una <b>guarda</b> (<i>guard</i>) es una condición que decide entre dos transiciones: <code>quedanIntentos</code> permite reintentar hasta tres veces. <b><code>invoke</code></b> arranca un proceso al entrar en un estado (el cobro) y define a dónde ir cuando termina bien o mal. Y el <b>actor</b> <code>cobrar</code> es la pasarela: la máquina no sabe si es la simulada del navegador o una función falsa de una prueba, porque se la entregan desde afuera con <code>maquinaPago.provide(...)</code>.</p><p>El componente <code>FlujoPago</code> queda muy simple: dibuja un mensaje según el estado y muestra solo los botones que ese estado permite, preguntándole a la máquina con <code>estado.can(evento)</code>. No decide ninguna transición. Si la persona hace doble clic en «Pagar», el segundo <code>PAGAR</code> llega cuando la máquina ya está en «cobrando», que no lo acepta, y se ignora. El doble cobro no se evita con una bandera más, sino porque no hay una flecha por donde pasar.</p><p>La máquina se prueba sin React y sin red: <code>maquinaPago.test.js</code> crea un actor con una pasarela simulada que sigue un guion (<code>["no-responde", "aprueba"]</code>) y verifica, entre otras cosas, que los dos intentos usaron la misma clave y que la pasarela tiene un solo cobro. Las cinco pruebas tardan entre 3 y 16 ms cada una.</p></div><div class="lab" id="12-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un flujo de pago modelado como máquina de estados: dispara eventos y mira las transiciones</h3></div><p class="hint">Dispara eventos con los botones: pagar, las tres respuestas de la Pasarela Ejemplo, reintentar, cambiar de método y cancelar. El diagrama enciende el estado actual y la transición que se tomó; el registro anota cada evento, también los que el estado ignora. A la derecha, la misma secuencia aplicada a la versión con banderas sueltas: mira cuándo aparecen dos banderas encendidas a la vez y cuántos cobros hace cada versión. Simulado, sin red.</p><style>
+[id="12-lab-2"] .c12l2-cols>div{min-width:0}
+[id="12-lab-2"] .c12l2-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="12-lab-2"] .c12l2-lienzo{overflow-x:auto;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);margin-top:8px}
+[id="12-lab-2"] .c12l2-lienzo svg{display:block;width:100%;min-width:640px;height:auto;font-family:var(--f-display)}
+[id="12-lab-2"] .c12l2-nodo rect{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+[id="12-lab-2"] .c12l2-nodo text{fill:var(--ink);font-size:13px;font-weight:700}
+[id="12-lab-2"] .c12l2-nodo.final rect{stroke-width:3}
+[id="12-lab-2"] .c12l2-nodo.activo rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:3}
+[id="12-lab-2"] .c12l2-arista{stroke:var(--muted);stroke-width:1.4;fill:none}
+[id="12-lab-2"] .c12l2-arista.tomada{stroke:var(--accent);stroke-width:3}
+[id="12-lab-2"] .c12l2-et{fill:var(--muted);font-size:11px;font-family:var(--f-mono)}
+[id="12-lab-2"] .c12l2-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:10px}
+[id="12-lab-2"] .c12l2-caja{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="12-lab-2"] .c12l2-caja h4{margin:0 0 6px;font:700 .9rem var(--f-body)}
+[id="12-lab-2"] .c12l2-ban{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+[id="12-lab-2"] .c12l2-ban span{font:600 .76rem var(--f-mono);border:1.5px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
+[id="12-lab-2"] .c12l2-ban span.on{border-color:var(--accent);color:var(--ink);background:var(--accent-soft)}
+[id="12-lab-2"] .c12l2-ban.choque span.on{border-color:var(--warm);background:var(--warm-soft)}
+[id="12-lab-2"] pre.c12l2-log{margin:6px 0 0;background:var(--paper);border-radius:6px;padding:6px 8px;font:500 .74rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:13em;overflow-y:auto}
+[id="12-lab-2"] .c12l2-dato{font:500 .8rem var(--f-mono);margin:2px 0}
+[id="12-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">El pago del pedido 60234 (90,80 USD) con la Pasarela Ejemplo simulada. Los botones de la pasarela representan su respuesta mientras se cobra. Todos los botones están siempre activos: así ves qué hace cada versión con un evento que no corresponde.</p>
+<span class="c12l2-rot">Persona</span>
+<div class="btns" id="c12l2-persona" role="group" aria-label="Eventos de la persona">
+  <button type="button" data-e="PAGAR">Pagar</button>
+  <button type="button" data-e="REINTENTAR">Reintentar</button>
+  <button type="button" data-e="CAMBIAR_METODO">Pagar con billetera</button>
+  <button type="button" data-e="CANCELAR">Cancelar</button>
+</div>
+<span class="c12l2-rot">Pasarela Ejemplo</span>
+<div class="btns" id="c12l2-pasarela" role="group" aria-label="Respuestas de la pasarela">
+  <button type="button" data-e="APRUEBA">aprueba</button>
+  <button type="button" data-e="RECHAZA">rechaza</button>
+  <button type="button" data-e="NO_RESPONDE">no responde</button>
+  <button type="button" data-e="REINICIAR" style="margin-left:auto">Reiniciar</button>
+</div>
+<div class="c12l2-lienzo">
+<svg viewBox="0 0 720 300" role="img" aria-label="Diagrama de la máquina de pago: revisando, cobrando, aprobado, sin respuesta, por confirmar, rechazado y cancelado, con el estado actual resaltado." id="c12l2-svg">
+<defs><marker id="c12l2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<path class="c12l2-arista" data-a="revisando-cobrando" d="M150 130H246" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="198" y="122" text-anchor="middle">PAGAR</text>
+<path class="c12l2-arista" data-a="cobrando-aprobado" d="M370 116C420 70 460 50 506 50" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="430" y="62" text-anchor="middle">aprueba</text>
+<path class="c12l2-arista" data-a="cobrando-sinRespuesta" d="M370 130H506" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="440" y="122" text-anchor="middle">no responde</text>
+<path class="c12l2-arista" data-a="sinRespuesta-cobrando" d="M520 150C480 190 400 190 360 152" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="440" y="196" text-anchor="middle">REINTENTAR (&lt;3)</text>
+<path class="c12l2-arista" data-a="sinRespuesta-porConfirmar" d="M600 150V226" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="608" y="194">3.º</text>
+<path class="c12l2-arista" data-a="cobrando-rechazado" d="M300 150V226" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="308" y="194">rechaza</text>
+<path class="c12l2-arista" data-a="rechazado-revisando" d="M246 250C160 250 100 200 90 152" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="196" y="214" text-anchor="middle">CAMBIAR_METODO</text>
+<path class="c12l2-arista" data-a="revisando-cancelado" d="M40 152V226" marker-end="url(#c12l2-m)"/><text class="c12l2-et" x="46" y="194">CANCELAR</text>
+<path class="c12l2-arista" data-a="rechazado-cancelado" d="M246 236C200 230 150 236 118 244" marker-end="url(#c12l2-m)"/>
+<g class="c12l2-nodo" data-n="revisando"><rect x="20" y="110" width="130" height="40" rx="20"/><text x="85" y="135" text-anchor="middle">revisando</text></g>
+<g class="c12l2-nodo" data-n="cobrando"><rect x="250" y="110" width="120" height="40" rx="20"/><text x="310" y="135" text-anchor="middle">cobrando</text></g>
+<g class="c12l2-nodo final" data-n="aprobado"><rect x="510" y="30" width="180" height="40" rx="20"/><text x="600" y="55" text-anchor="middle">aprobado</text></g>
+<g class="c12l2-nodo" data-n="sinRespuesta"><rect x="510" y="110" width="180" height="40" rx="20"/><text x="600" y="135" text-anchor="middle">sinRespuesta</text></g>
+<g class="c12l2-nodo final" data-n="porConfirmar"><rect x="510" y="230" width="180" height="40" rx="20"/><text x="600" y="255" text-anchor="middle">porConfirmar</text></g>
+<g class="c12l2-nodo" data-n="rechazado"><rect x="250" y="230" width="120" height="40" rx="20"/><text x="310" y="255" text-anchor="middle">rechazado</text></g>
+<g class="c12l2-nodo final" data-n="cancelado"><rect x="10" y="230" width="110" height="40" rx="20"/><text x="65" y="255" text-anchor="middle">cancelado</text></g>
+</svg>
+</div>
+<div class="c12l2-cols">
+  <div class="c12l2-caja">
+    <h4>Máquina de estados</h4>
+    <div class="c12l2-dato" id="c12l2-m-dato"></div>
+    <pre class="c12l2-log" id="c12l2-m-log" aria-label="Registro de la máquina"></pre>
+  </div>
+  <div class="c12l2-caja">
+    <h4>Versión con banderas</h4>
+    <div class="c12l2-ban" id="c12l2-ban"></div>
+    <div class="c12l2-dato" id="c12l2-b-dato"></div>
+    <pre class="c12l2-log" id="c12l2-b-log" aria-label="Registro de la versión con banderas"></pre>
+  </div>
+</div>
+<div class="readout texto" id="c12l2-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>La máquina de pago, sus pruebas y la versión con banderas que falla</h3></div><p>Vas a correr las 21 pruebas del capítulo y después la prueba roja, que le pide a la versión con banderas lo mismo que cumple la máquina. Necesitas <code>panel-ejemplo</code> instalado (la práctica del capítulo 11 explica cómo descargarlo y hacer <code>npm install</code>). Desde su carpeta:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run cap12_patrones --reporter=verbose</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap12_patrones/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera corrida, busca las cinco pruebas de <code>maquinaPago.test.js</code> y sus tiempos.</span></li><li><span>En la segunda, lee los dos mensajes de error y compáralos con las pruebas de la máquina que verifican lo mismo.</span></li></ol><p><b>Qué observar:</b> la primera termina con <code>Tests  21 passed (21)</code>; las pruebas de la máquina tardan milisegundos porque no dibujan nada ni esperan a la red. La segunda termina con <code>Tests  2 failed (2)</code>: <code>expected [ 'cobrando', 'rechazado' ] to deeply equal [ 'cobrando' ]</code> (después de un rechazo y un nuevo intento, la pantalla diría «cobrando» y «rechazado» a la vez) y <code>expected 2 to be 1</code> (un segundo clic en «Pagar» cobró otra vez). La máquina pasa las mismas comprobaciones porque esas combinaciones no son estados que existan.</p></div><div class="prose"><p>No todo merece una máquina. Un desplegable que se abre y se cierra está bien con un booleano. La señal para usarla es la del pago: varios pasos, respuestas asíncronas que pueden llegar en cualquier orden, reglas sobre qué se puede hacer en cada momento y errores caros si se rompen. Los asistentes de varios pasos, la carga de archivos con reintentos y las llamadas en vivo son candidatos típicos.</p></div></section>
+<section><h2>Arquitectura por funcionalidades (<i>feature-sliced</i>) y la estructura de carpetas</h2><div class="prose"><p>La forma más común de empezar un proyecto de React es por <b>tipo</b> de archivo: una carpeta <code>components/</code>, otra <code>hooks/</code>, otra <code>services/</code>, otra <code>utils/</code>. Funciona con diez archivos. Con cien, pedir «agrega el filtro por canal a la lista de pedidos» obliga a abrir cuatro carpetas, y borrar la funcionalidad de pago es una búsqueda del tesoro por todo el proyecto.</p><p>La alternativa es organizar por <b>funcionalidad</b> (<i>feature</i>): todo lo de los pedidos en una carpeta, todo lo del pago en otra, cada una con su interfaz, su lógica y su acceso a la API. La metodología pública más detallada de esta idea es <b>Feature-Sliced Design</b> (FSD), que ordena el código en capas (de arriba hacia abajo: <code>app</code>, <code>pages</code>, <code>widgets</code>, <code>features</code>, <code>entities</code> y <code>shared</code>), parte cada capa en rebanadas por tema de negocio y fija una regla de dependencias: un módulo solo importa de capas que están debajo, y dos rebanadas de la misma capa no se importan entre sí. El panel usa una versión reducida de tres capas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap12_patrones/src/</span>
+<span class="ln">  app/                 une las funcionalidades: App.jsx, proveedores, estilos</span>
+<span class="ln">  features/</span>
+<span class="ln">    pedidos/</span>
+<span class="ln">      index.js         la API pública: ListaPedidos, TablaPedidos, usePedidos</span>
+<span class="ln">      api/             pedidosApi.js</span>
+<span class="ln">      model/           usePedidos.js, filtrosStore.js</span>
+<span class="ln">      ui/              ListaPedidos.jsx, TablaPedidos.jsx y sus pruebas</span>
+<span class="ln">    pago/</span>
+<span class="ln">      index.js         FlujoPago, maquinaPago</span>
+<span class="ln">      model/           maquinaPago.js, pasarelaSimulada.js</span>
+<span class="ln">      ui/              FlujoPago.jsx</span>
+<span class="ln">  shared/</span>
+<span class="ln">    lib/dinero.js      no conoce ninguna funcionalidad</span>
+<span class="ln">    ui/Tarjeta.jsx</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-comparacion" id="12-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:740px" role="img" aria-label="Las mismas doce piezas, por tipo y por funcionalidad. A la izquierda, por tipo: components con seis archivos mezclados, ListaPedidos, TablaPedidos, FilaPedido, FlujoPago, Tarjeta y App; hooks con usePedidos; stores con filtrosStore; services con pedidosApi y pasarelaSimulada; machines con maquinaPago; utils con dinero. A la derecha, por funcionalidad: app con App; features/pedidos con ui, model, api e index.js; features/pago con ui, model e index.js; shared con dinero y Tarjeta. El cambio filtrar también por canal está pintado en naranja: por tipo toca cuatro carpetas; por funcionalidad, una sola. Dependencias permitidas a la derecha: app hacia features hacia shared, nunca al revés, y ninguna flecha entre pedidos y pago.">
+<defs>
+<marker id="f12d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="215" y="28" class="t t-b" text-anchor="middle">Por tipo</text>
+<text x="660" y="28" class="t t-b" text-anchor="middle">Por funcionalidad</text>
+<path d="M440 40V470" class="ln ln-d"/>
+
+<g class="t t-s t-mono">
+<rect x="20" y="44" width="390" height="104" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="32" y="64" class="t-b">components/</text>
+<text x="44" y="84" style="fill:var(--warm)">ListaPedidos.jsx  TablaPedidos.jsx</text>
+<text x="44" y="102">FilaPedido.jsx  FlujoPago.jsx</text>
+<text x="44" y="120">Tarjeta.jsx  App.jsx</text>
+<rect x="20" y="156" width="190" height="50" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="32" y="176" class="t-b">hooks/</text>
+<text x="44" y="196" style="fill:var(--warm)">usePedidos.js</text>
+<rect x="220" y="156" width="190" height="50" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="232" y="176" class="t-b">stores/</text>
+<text x="244" y="196" style="fill:var(--warm)">filtrosStore.js</text>
+<rect x="20" y="214" width="390" height="50" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="32" y="234" class="t-b">services/</text>
+<text x="44" y="254"><tspan style="fill:var(--warm)">pedidosApi.js</tspan>  pasarelaSimulada.js</text>
+<rect x="20" y="272" width="190" height="50" rx="6" class="caja"/>
+<text x="32" y="292" class="t-b">machines/</text>
+<text x="44" y="312">maquinaPago.js</text>
+<rect x="220" y="272" width="190" height="50" rx="6" class="caja"/>
+<text x="232" y="292" class="t-b">utils/</text>
+<text x="244" y="312">dinero.js</text>
+</g>
+<rect x="20" y="340" width="390" height="56" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="215" y="364" class="t t-b" text-anchor="middle" style="fill:var(--warm)">«Filtrar también por canal»</text>
+<text x="215" y="384" class="t t-s" text-anchor="middle">toca 5 archivos en 4 carpetas</text>
+
+<g class="t t-s t-mono">
+<rect x="470" y="44" width="410" height="40" rx="6" class="d-sis"/>
+<text x="482" y="69"><tspan class="t-b">app/</tspan>  App.jsx  ·  une las funcionalidades</text>
+<rect x="470" y="96" width="200" height="166" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="482" y="116" class="t-b">features/pedidos/</text>
+<text x="494" y="136" style="fill:var(--warm)">index.js</text>
+<text x="494" y="154" style="fill:var(--warm)">ui/ ListaPedidos</text>
+<text x="494" y="170" style="fill:var(--warm)">    TablaPedidos</text>
+<text x="494" y="186">    FilaPedido</text>
+<text x="494" y="204" style="fill:var(--warm)">model/ usePedidos</text>
+<text x="494" y="220" style="fill:var(--warm)">       filtrosStore</text>
+<text x="494" y="238" style="fill:var(--warm)">api/ pedidosApi</text>
+<rect x="680" y="96" width="200" height="166" rx="6" class="caja"/>
+<text x="692" y="116" class="t-b">features/pago/</text>
+<text x="704" y="136">index.js</text>
+<text x="704" y="154">ui/ FlujoPago</text>
+<text x="704" y="172">model/ maquinaPago</text>
+<text x="704" y="188">       pasarelaSimulada</text>
+<rect x="470" y="276" width="410" height="40" rx="6" class="caja"/>
+<text x="482" y="301"><tspan class="t-b">shared/</tspan>  lib/dinero.js  ui/Tarjeta.jsx</text>
+</g>
+<rect x="470" y="340" width="410" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="675" y="364" class="t t-b" text-anchor="middle" style="fill:var(--good)">«Filtrar también por canal»</text>
+<text x="675" y="384" class="t t-s" text-anchor="middle">toca 5 archivos en 1 carpeta</text>
+
+<text x="470" y="426" class="t t-xs t-m">DEPENDENCIAS PERMITIDAS</text>
+<text x="470" y="448" class="t t-s t-mono">app → features → shared</text>
+<text x="470" y="468" class="t t-s">nunca al revés · pedidos ✗ pago (ni por index.js)</text>
+<text x="20" y="426" class="t t-xs t-m">POR TIPO</text>
+<text x="20" y="448" class="t t-s">cualquier archivo importa de cualquier carpeta;</text>
+<text x="20" y="468" class="t t-s">borrar el pago es buscar en cuatro lugares</text>
+<text x="450" y="506" class="t t-s t-m" text-anchor="middle">Naranja: lo que toca el cambio. Las reglas de la derecha las comprueba fronteras.mjs en npm test.</text>
+</svg></div><figcaption><b>Las mismas doce piezas, por tipo y por funcionalidad.</b> Dos columnas. A la izquierda, por tipo: <code>components/</code> con seis archivos mezclados (lista, tabla, fila, flujo de pago, tarjeta y la aplicación), <code>hooks/</code>, <code>stores/</code>, <code>services/</code> (la API de pedidos junto a la pasarela simulada), <code>machines/</code> y <code>utils/</code>. A la derecha, por funcionalidad: <code>app/</code>, <code>features/pedidos/</code> (con <code>ui</code>, <code>model</code>, <code>api</code> e <code>index.js</code>), <code>features/pago/</code> (<code>ui</code>, <code>model</code>, <code>index.js</code>) y <code>shared/</code>. Un mismo cambio, «filtrar también por canal», se pinta en naranja en las dos: a la izquierda toca cuatro carpetas; a la derecha, una sola. Debajo, las flechas de dependencia permitidas a la derecha: <code>app</code> → <code>features</code> → <code>shared</code>, nunca al revés, y ninguna flecha entre <code>pedidos</code> y <code>pago</code>.</figcaption></figure><div class="prose"><p>Tres reglas sostienen la estructura, y el proyecto las comprueba solo:</p><ol class="steps"><li><span><b><code>shared/</code> no conoce a nadie.</b> El formato de dinero y la tarjeta no importan de ninguna funcionalidad. Si lo hicieran, dejarían de ser compartibles.</span></li><li><span><b>Las funcionalidades no se importan entre sí.</b> El pago no sabe que existen los pedidos. Cuando una pantalla necesita las dos, las une la capa <code>app</code>, que en el panel le pasa a <code>FlujoPago</code> el pedido 60234 como prop.</span></li><li><span><b>Se entra a una funcionalidad por su <code>index.js</code>.</b> Ese archivo es su <b>API pública</b>: lo que exporta se puede usar desde afuera; lo demás es interno y se puede cambiar sin avisar.</span></li></ol><p>Una regla que nadie revisa se rompe en la tercera semana. Por eso <code>cap12_patrones/fronteras.mjs</code> es un revisor de unas cincuenta líneas, sin dependencias, que lee los <code>import</code> de cada archivo y aplica las tres reglas; la prueba <code>arquitectura.test.js</code> lo corre dentro de <code>npm test</code>, así que una importación prohibida detiene el cambio en la integración continua como cualquier prueba roja. En proyectos grandes, lo mismo se hace con reglas del <i>linter</i> (por ejemplo <code>eslint-plugin-boundaries</code> o la regla <code>no-restricted-imports</code> de ESLint) o con herramientas como dependency-cruiser.</p></div><div class="lab" id="12-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Reorganiza el panel de carpetas por tipo a carpetas por funcionalidad, y mira las dependencias entre módulos</h3></div><p class="hint">Cambia la organización del panel entre «por tipo», «por funcionalidad» y «por funcionalidad con fronteras». La matriz muestra cuántas importaciones van de cada carpeta a cada otra. Después elige un cambio que pide el equipo de atención (filtrar por canal, cambiar la pasarela, otro formato de dinero o quitar el pago) y mira qué archivos y cuántas carpetas toca en cada organización. Por último, agrega una importación prohibida y mira quién la detecta.</p><style>
+[id="12-lab-1"] .c12l1-cols>div{min-width:0}
+[id="12-lab-1"] .c12l1-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="12-lab-1"] .c12l1-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:8px}
+[id="12-lab-1"] .c12l1-arbol{display:grid;gap:6px}
+[id="12-lab-1"] .c12l1-carpeta{border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:6px 8px}
+[id="12-lab-1"] .c12l1-carpeta.tocada{border-color:var(--warm);background:var(--warm-soft)}
+[id="12-lab-1"] .c12l1-carpeta b{font:700 .8rem var(--f-mono);display:block;margin-bottom:3px}
+[id="12-lab-1"] .c12l1-arch{display:inline-block;font:500 .74rem var(--f-mono);border:1px solid var(--line);border-radius:4px;padding:1px 5px;margin:2px 3px 2px 0;background:var(--paper)}
+[id="12-lab-1"] .c12l1-arch.tocado{border-color:var(--warm);color:var(--warm);font-weight:700}
+[id="12-lab-1"] .c12l1-arch.publico{border-style:dashed}
+[id="12-lab-1"] .c12l1-mat{overflow-x:auto}
+[id="12-lab-1"] .c12l1-mat table{border-collapse:collapse;font:500 .72rem var(--f-mono)}
+[id="12-lab-1"] .c12l1-mat th,[id="12-lab-1"] .c12l1-mat td{border:1px solid var(--line);padding:3px 5px;text-align:center;min-width:2.2em}
+[id="12-lab-1"] .c12l1-mat th{color:var(--muted);font-weight:600}
+[id="12-lab-1"] .c12l1-mat th.fila{text-align:right}
+[id="12-lab-1"] .c12l1-mat td.n1{background:var(--accent-soft)}
+[id="12-lab-1"] .c12l1-mat td.n2{background:var(--accent-soft);font-weight:700}
+[id="12-lab-1"] .c12l1-mat td.mal{background:var(--warm-soft);color:var(--warm);font-weight:700}
+[id="12-lab-1"] .c12l1-mat td.diag{background:var(--paper);color:var(--muted)}
+[id="12-lab-1"] .c12l1-chk{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;overflow-wrap:anywhere;font:500 .86rem var(--f-body);margin-top:8px}
+[id="12-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">Las doce piezas del panel y sus importaciones reales (quién importa a quién en <code>cap12_patrones</code>, más la fila de pedido del capítulo 11). Cambia la organización y el cambio pedido; la matriz cuenta cuántas importaciones van de cada carpeta (fila) a cada otra (columna).</p>
+<span class="c12l1-rot">Organización</span>
+<div class="btns" id="c12l1-org" role="group" aria-label="Organización de carpetas">
+  <button type="button" data-v="tipo" aria-pressed="true">por tipo</button>
+  <button type="button" data-v="func" aria-pressed="false">por funcionalidad</button>
+  <button type="button" data-v="front" aria-pressed="false">por funcionalidad con fronteras</button>
+</div>
+<span class="c12l1-rot">Cambio que pide el equipo de atención</span>
+<div class="btns" id="c12l1-cambio" role="group" aria-label="Cambio pedido">
+  <button type="button" data-v="canal" aria-pressed="true">filtrar también por canal</button>
+  <button type="button" data-v="pasarela" aria-pressed="false">cambiar la pasarela</button>
+  <button type="button" data-v="dinero" aria-pressed="false">otro formato de dinero</button>
+  <button type="button" data-v="quitar" aria-pressed="false">quitar el pago</button>
+</div>
+<label class="c12l1-chk"><input type="checkbox" id="c12l1-prohibida"><span style="min-width:0;flex:1">Agregar una importación prohibida: <code>FlujoPago</code> importa <code>filtrosStore</code> de los pedidos</span></label>
+<div class="c12l1-cols">
+  <div>
+    <span class="c12l1-rot">Carpetas</span>
+    <div class="c12l1-arbol" id="c12l1-arbol"></div>
+  </div>
+  <div>
+    <span class="c12l1-rot">Importaciones entre carpetas</span>
+    <div class="c12l1-mat" id="c12l1-mat"></div>
+  </div>
+</div>
+<div class="readout texto" id="c12l1-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Una importación prohibida, detectada antes de entrar</h3></div><p>Vas a correr el revisor de fronteras, a romper una regla a propósito y a ver cómo lo detectan el revisor y <code>npm test</code>. Necesitas <code>panel-ejemplo</code> instalado. Desde su carpeta:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap12_patrones/fronteras.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Después abre <code>cap12_patrones/src/features/pago/ui/FlujoPago.jsx</code> y agrega como primera línea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { usePedidos } from "../../pedidos/index.js";</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y vuelve a correr el revisor y las pruebas de arquitectura:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>node cap12_patrones/fronteras.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap12_patrones/src/arquitectura.test.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara la salida del revisor antes y después del cambio.</span></li><li><span>Lee el mensaje de la prueba que falla.</span></li><li><span>Borra la línea que agregaste y corre el revisor otra vez.</span></li></ol><p><b>Qué observar:</b> antes del cambio, el revisor imprime <code>Fronteras: 18 archivos revisados, 0 violaciones.</code> Después, sale con código 1 y dice <code>features/pago/ui/FlujoPago.jsx → features/pedidos/index.js: la funcionalidad «pago» no puede importar de «pedidos»</code>, y la prueba de arquitectura falla con el mismo texto. La importación pasa por el <code>index.js</code> de los pedidos, así que la regla 3 se cumple, pero rompe la regla 2: el pago dejaría de poder moverse, probarse o borrarse sin los pedidos. Si la necesidad fuera real, la salida correcta es que la capa <code>app</code> le pase al pago lo que necesita.</p></div></section>
+<section><h2>Micro frontends: cuándo valen la pena</h2><div class="prose"><p>Las carpetas por funcionalidad separan el código de un solo proyecto. Los <b>micro frontends</b> (<i>micro frontends</i>) llevan la separación más lejos: cada funcionalidad es una aplicación aparte, con su repositorio, su equipo, sus versiones y su despliegue, y una aplicación <b>contenedora</b> (<i>shell</i> o <i>host</i>) las junta en una sola página. El término apareció en el Technology Radar de ThoughtWorks en noviembre de 2016, como la versión del frontend de los microservicios, y en 2019 Cam Jackson le dedicó un artículo extenso en el sitio de Martin Fowler.</p></div><figure class="fig fig-arquitectura" id="12-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="Un panel hecho de micro frontends. Arriba, el navegador con una sola página. Debajo, la aplicación contenedora con el menú, la sesión y el enrutado, que carga tres aplicaciones de tres equipos, cada una con su repositorio y su despliegue: pedidos, el equipo de Olga; pagos; y catálogo. Cada una se publica en su propio servidor de archivos estáticos y la contenedora la carga en el momento con Module Federation, Web Components o un iframe. Abajo, lo que se comparte con cuidado: React en una sola versión, el sistema de diseño y el contrato de eventos. A la derecha, la balanza: autonomía de los equipos y despliegues independientes contra más peso, más piezas que operar y una experiencia que se puede fragmentar.">
+<defs>
+<marker id="f12d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="20" width="600" height="56" rx="8" class="d-casa"/>
+<text x="320" y="44" class="t t-b k-casa" text-anchor="middle">Navegador: una sola página</text>
+<text x="320" y="64" class="t t-s t-mono" text-anchor="middle">tienda.ejemplo.com/panel</text>
+<rect x="20" y="96" width="600" height="60" rx="8" class="d-sis"/>
+<text x="320" y="120" class="t t-b k-sis" text-anchor="middle">Aplicación contenedora (shell)</text>
+<text x="320" y="140" class="t t-s" text-anchor="middle">menú · sesión · enrutado · carga las demás en el momento</text>
+<path d="M320 76V92" class="ln" marker-end="url(#f12d6-a)"/>
+<g>
+<rect x="20" y="186" width="185" height="120" rx="8" class="c-apl"/>
+<text x="112" y="210" class="t t-b k-apl" text-anchor="middle">pedidos</text>
+<text x="112" y="230" class="t t-s" text-anchor="middle">equipo de Olga</text>
+<text x="112" y="252" class="t t-s" text-anchor="middle">su repositorio</text>
+<text x="112" y="270" class="t t-s" text-anchor="middle">su despliegue</text>
+<text x="112" y="292" class="t t-s t-mono" text-anchor="middle">pedidos.js v12</text>
+</g>
+<g>
+<rect x="227" y="186" width="185" height="120" rx="8" class="c-tra"/>
+<text x="319" y="210" class="t t-b k-tra" text-anchor="middle">pagos</text>
+<text x="319" y="230" class="t t-s" text-anchor="middle">otro equipo</text>
+<text x="319" y="252" class="t t-s" text-anchor="middle">su repositorio</text>
+<text x="319" y="270" class="t t-s" text-anchor="middle">su despliegue</text>
+<text x="319" y="292" class="t t-s t-mono" text-anchor="middle">pagos.js v4</text>
+</g>
+<g>
+<rect x="434" y="186" width="186" height="120" rx="8" class="c-red"/>
+<text x="527" y="210" class="t t-b k-red" text-anchor="middle">catálogo</text>
+<text x="527" y="230" class="t t-s" text-anchor="middle">otro equipo</text>
+<text x="527" y="252" class="t t-s" text-anchor="middle">su repositorio</text>
+<text x="527" y="270" class="t t-s" text-anchor="middle">su despliegue</text>
+<text x="527" y="292" class="t t-s t-mono" text-anchor="middle">catalogo.js v31</text>
+</g>
+<path d="M112 156V182M319 156V182M527 156V182" class="ln" marker-end="url(#f12d6-a)"/>
+<text x="320" y="174" class="t t-xs t-m" text-anchor="middle">MODULE FEDERATION · WEB COMPONENTS · IFRAME</text>
+<rect x="20" y="326" width="600" height="56" rx="8" class="caja" style="stroke-dasharray:4 4"/>
+<text x="36" y="350" class="t t-s t-b">Se comparte con cuidado</text>
+<text x="36" y="370" class="t t-s">React en una sola versión · el sistema de diseño · el contrato de eventos</text>
+
+<path d="M760 130V330" class="ln" style="stroke-width:2"/>
+<path d="M670 160H850" class="ln" style="stroke-width:2"/>
+<path d="M730 330H790" class="ln" style="stroke-width:3"/>
+<rect x="650" y="176" width="110" height="96" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="705" y="198" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">A favor</text>
+<text x="705" y="218" class="t t-s" text-anchor="middle">equipos</text>
+<text x="705" y="234" class="t t-s" text-anchor="middle">autónomos</text>
+<text x="705" y="254" class="t t-s" text-anchor="middle">despliegues</text>
+<text x="705" y="268" class="t t-s" text-anchor="middle">independientes</text>
+<rect x="770" y="176" width="114" height="112" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="827" y="198" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">En contra</text>
+<text x="827" y="218" class="t t-s" text-anchor="middle">más peso</text>
+<text x="827" y="236" class="t t-s" text-anchor="middle">más piezas</text>
+<text x="827" y="252" class="t t-s" text-anchor="middle">que operar</text>
+<text x="827" y="270" class="t t-s" text-anchor="middle">experiencia</text>
+<text x="827" y="284" class="t t-s" text-anchor="middle">fragmentada</text>
+<text x="20" y="420" class="t t-s">Valen la pena cuando el problema es de organización: varios equipos que despliegan sin coordinarse,</text>
+<text x="20" y="440" class="t t-s">o una migración pieza por pieza. Para un equipo, alcanzan las carpetas por funcionalidad.</text>
+</svg></div><figcaption><b>Un panel hecho de micro frontends.</b> Arriba, el navegador con una sola página. Debajo, la aplicación contenedora, que trae el menú, la sesión y el enrutado, y carga tres aplicaciones de tres equipos, cada una en su franja con su repositorio y su despliegue: «pedidos» (el equipo de Olga), «pagos» y «catálogo». Cada una se publica en su propio servidor de archivos estáticos y la contenedora la carga en el momento: con Module Federation, con Web Components o con un <code>iframe</code>. Abajo, en una banda gris, lo que se comparte con cuidado: React en una sola versión, el sistema de diseño y el contrato de eventos entre aplicaciones. A la derecha, una balanza: «autonomía de los equipos y despliegues independientes» contra «más peso, más piezas que operar y una experiencia que se puede fragmentar».</figcaption></figure><div class="prose"><p>Hay varias formas de integrarlos. En <b>tiempo de compilación</b>, cada micro frontend se publica como un paquete de npm y la contenedora los instala; es la más simple, pero cualquier cambio obliga a volver a desplegar la contenedora, lo que anula buena parte de la gracia. En <b>tiempo de ejecución</b>, la contenedora los carga desde sus servidores al abrir la página: con <b>Module Federation</b>, que llegó con Webpack 5 en 2020 y hoy existe también para otros empaquetadores; con <b>Web Components</b>, donde cada aplicación se publica como un elemento propio (<code>&lt;tienda-pagos&gt;</code>); con bibliotecas orquestadoras como single-spa; o con el viejo <code>iframe</code>, que aísla todo y por eso mismo complica el diseño, la navegación y la accesibilidad.</p><p>Valen la pena cuando el problema es de <b>organización</b>, no de código: varios equipos que necesitan desplegar sin coordinarse, una aplicación vieja que se migra pieza por pieza a otro framework, o partes con ciclos de vida muy distintos. Su costo es real: cada aplicación puede traer su propia copia de React o de las bibliotecas comunes (más peso, contra todo lo del capítulo 10), hay más piezas que versionar y monitorear, y mantener una experiencia coherente exige un sistema de diseño compartido como el del <a href="08-estilos.html">capítulo 8</a>. Para un panel con un equipo, como el de Olga, la respuesta es no: las carpetas por funcionalidad con fronteras comprobadas dan casi toda la independencia del código sin ninguno de esos costos. Si mañana la tienda tuviera cinco equipos tocando el mismo panel, la estructura por funcionalidades sería, además, el mejor punto de partida para separarlo.</p></div></section>
+<section><h2>Una forma recomendada según algunos lineamientos de referencia: estado, formularios, pruebas y <i>quality gates</i></h2><div class="prose"><p>Con tantas opciones (Redux o Zustand, HOC o hooks, carpetas por tipo o por funcionalidad), un equipo pierde mucho tiempo decidiendo lo mismo en cada proyecto. Por eso conviene fijar una forma por defecto, que se cambia cuando hay una razón y no por gusto. Estos lineamientos de referencia continúan los de la API (el sobre <code>data</code>, los errores con <code>codigo</code> y <code>traceId</code> de <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">Backend y APIs, cap. 14</a>) y se arman con buenas prácticas públicas y bibliotecas abiertas:</p><div class="tbl"><table><thead><tr><th>Tema</th><th>Por defecto</th><th>Por qué</th><th>Dónde se vio</th></tr></thead><tbody><tr><td>Estado del servidor</td><td>TanStack Query</td><td>caché, revalidación, reintentos y estados de carga sin escribirlos</td><td><a href="04-estado.html">cap. 4</a></td></tr><tr><td>Estado de la interfaz</td><td><code>useState</code> local; si se comparte, contexto o una tienda pequeña de Zustand</td><td>lo mínimo que alcanza; Redux Toolkit si hay mucho estado global y se quiere su trazabilidad</td><td>cap. 4 y este</td></tr><tr><td>Flujos con pasos y reglas</td><td>una máquina de estados (XState)</td><td>sin estados imposibles, probada sin interfaz</td><td>este capítulo</td></tr><tr><td>Formularios</td><td>React Hook Form con un esquema de Zod</td><td>un esquema como fuente única, en el cliente y en el servidor</td><td><a href="06-formularios.html">cap. 6</a></td></tr><tr><td>Cliente de la API</td><td>uno solo, que traduce el sobre y los errores a estados de la interfaz</td><td>el contrato del servidor en un lugar</td><td><a href="05-consumir-apis.html">cap. 5</a></td></tr><tr><td>Lógica compartida</td><td>hooks propios</td><td>sin envoltorios en el árbol</td><td>este capítulo</td></tr><tr><td>Estructura</td><td>carpetas por funcionalidad con API pública y fronteras comprobadas</td><td>cada cambio toca una carpeta</td><td>este capítulo</td></tr><tr><td>Pruebas</td><td>Vitest y Testing Library por comportamiento, MSW para la red, Playwright para los caminos principales</td><td>confianza sin atarse a la implementación</td><td><a href="11-pruebas.html">cap. 11</a></td></tr></tbody></table></div><p>La última pieza son los <b>quality gates</b> (compuertas de calidad): comprobaciones automáticas que un cambio tiene que pasar en la integración continua antes de entrar. La palabra importante es <i>automáticas</i>: lo que depende de que alguien se acuerde, se olvida. Los lineamientos fijan cuatro:</p><ol class="steps"><li><span><b>Lint y tipos.</b> ESLint con las reglas de React y de los hooks, y las fronteras entre carpetas; los tipos de <a href="https://aaramirez.github.io/typescript/temario.html" target="_blank" rel="noopener">TypeScript</a> si el proyecto los usa.</span></li><li><span><b>Pruebas.</b> <code>npm test</code> completo, con las de arquitectura incluidas, y Playwright en los caminos principales.</span></li><li><span><b>Presupuesto de peso.</b> El paquete que baja el navegador no pasa de un límite acordado, medido con compresión. Es la versión automática de los presupuestos del <a href="10-rendimiento.html">capítulo 10</a>.</span></li><li><span><b>Auditoría de accesibilidad.</b> axe-core sobre las páginas principales, sin violaciones nuevas, como la prueba <code>accesibilidad.spec.js</code> del capítulo 11; lo que una herramienta automática no ve se revisa con el teclado y un lector de pantalla, como enseña el <a href="09-accesibilidad.html">capítulo 9</a>.</span></li></ol><p>El proyecto trae los dos que no existían en los capítulos anteriores. Las fronteras ya se vieron. El presupuesto de peso es <code>cap12_patrones/presupuesto.mjs</code>: lee los archivos que dejó <code>vite build</code>, los comprime con gzip como lo haría un servidor y falla si el JavaScript pasa de 110 kB o el CSS de 5 kB. El límite no sale de ninguna norma: cada equipo fija el suyo a partir de lo que mide hoy, con margen, y lo baja cuando puede.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El presupuesto de peso del panel</h3></div><p>Vas a armar el paquete de producción del capítulo y a pasarlo por el presupuesto de peso, como lo haría la integración continua. Necesitas <code>panel-ejemplo</code> instalado. Desde su carpeta:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite build cap12_patrones --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap12_patrones/presupuesto.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee lo que informa Vite al terminar el paquete: el tamaño del JavaScript sin comprimir y con gzip.</span></li><li><span>Lee la salida del presupuesto y su veredicto.</span></li><li><span>Abre <code>presupuesto.mjs</code>, baja el límite de <code>js</code> a <code>80</code> y vuelve a correr la segunda línea. Después déjalo en <code>110</code> y borra la carpeta <code>cap12_patrones/dist</code>.</span></li></ol><p><b>Qué observar:</b> en la máquina donde se escribió el curso, Vite informó <code>301.24 kB │ gzip: 93.80 kB</code> para el JavaScript, y el presupuesto, <code>ok    js: 92.8 kB gzip de 110 kB permitidos</code>. La diferencia entre las dos cifras de gzip es el nivel de compresión de cada herramienta. Con el límite en 80, el presupuesto imprime <code>FALLA</code> y sale con código 1, que es lo que detiene el cambio en la integración continua. Casi todo ese peso es React, TanStack Query, Zustand y XState, no el código del panel: el presupuesto es también una forma de preguntarse, antes de agregar una biblioteca, cuánto cuesta.</p></div><div class="ml"><b>En la práctica</b><p><b>Lo que fija un equipo y lo que deja abierto.</b> Los lineamientos de un equipo de frontend no dicen cómo escribir cada componente; dicen qué se decide una sola vez. En el caso de Olga, eso es una página: las bibliotecas por defecto de la tabla, la estructura de carpetas con sus tres reglas, las cuatro compuertas de la integración continua y cómo pedir una excepción (por ejemplo, usar Redux Toolkit en una funcionalidad con mucho estado compartido). Lo demás queda a criterio de quien escribe, porque ya está protegido por las pruebas y las compuertas. Una buena señal de que los lineamientos funcionan es que las revisiones de código dejan de discutir dónde va un archivo o qué biblioteca usar, y se concentran en si el cambio resuelve lo que el equipo de atención pidió.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Organizar por funcionalidad y separar la lógica de la presentación.</b> Un contenedor consigue los datos y una presentación los dibuja; hoy esa separación se hace muchas veces con un hook propio, que comparte lógica sin agregar componentes al árbol, mejor que las <i>render props</i> y los HOC que le precedieron. Las piezas se combinan por composición, con <code>children</code> y espacios con nombre, no por herencia. El flujo unidireccional de Flux y Redux hace que el estado cambie en un solo lugar, siempre por una acción, y se reserva para el estado global de la interfaz. Una máquina de estados convierte un flujo delicado como el pago en estados y transiciones, donde los estados imposibles y el doble cobro no existen. Las carpetas por funcionalidad, con su API pública y tres reglas de dependencia que se comprueban en <code>npm test</code>, hacen que cada cambio toque una carpeta. Los micro frontends resuelven un problema de equipos, no de código, y cobran caro. Y una forma recomendada, con estado del servidor en TanStack Query, formularios con React Hook Form y Zod, pruebas por comportamiento y cuatro compuertas automáticas, ahorra decidir lo mismo en cada proyecto. En el capítulo siguiente, todo esto se convierte en instrucciones para que un asistente de programación genere un frontend de producción y no una demo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia a un componente contenedor de uno de presentación?</summary><p>El contenedor sabe de dónde salen los datos (la API, la tienda de estado) y se los pasa a la presentación; la presentación recibe todo por props, dibuja y avisa con eventos, sin saber que existe una API. Por eso la presentación se prueba y se reutiliza sin red.</p></details><details><summary>¿Por qué un hook propio suele ser mejor que un HOC para compartir lógica?</summary><p>Porque no agrega componentes al árbol, se ve de dónde viene cada dato y no hay choques de nombres entre props inyectadas. Con varios HOC encadenados, las props llegan de lugares invisibles.</p></details><details><summary>¿Cuáles son los tres principios de Redux?</summary><p>Una sola fuente de verdad (una tienda), un estado que solo se lee y se cambia describiendo lo que pasó con una acción, y cambios hechos por funciones puras, los reductores.</p></details><details><summary>En la versión con banderas, ¿cómo aparece el estado «cobrando y rechazado»?</summary><p>Después de un rechazo, <code>pagar()</code> enciende <code>cobrando</code> pero no apaga <code>error</code>. Con la máquina de estados no puede pasar, porque hay un solo estado activo y «cobrando» limpia el error al entrar.</p></details><details><summary>¿Por qué el segundo clic en «Pagar» no cobra dos veces con la máquina?</summary><p>Porque cuando llega, la máquina ya está en «cobrando» o en «aprobado», y ninguno de esos estados acepta el evento <code>PAGAR</code>: se ignora. No hay una transición por donde pasar.</p></details><details><summary>¿Por qué la funcionalidad de pago no puede importar de la de pedidos, ni siquiera por su <code>index.js</code>?</summary><p>Porque las funcionalidades de una misma capa no se conocen entre sí: así se pueden mover, probar o borrar por separado. Cuando una pantalla necesita las dos, las une la capa <code>app</code>.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son los estados jerárquicos y paralelos de los <i>statecharts</i> de Harel, y qué problema de las máquinas planas resuelven?<small>Pista: busca «statecharts state explosion hierarchical parallel states».</small></li><li>¿Qué es el modelo de actores y por qué XState 5 describe sus máquinas como actores?<small>Pista: busca «actor model Carl Hewitt» y «XState actors».</small></li><li>¿Cómo comparte dependencias Module Federation entre aplicaciones que se despliegan por separado, y qué pasa si piden versiones distintas de React?<small>Pista: busca «Module Federation shared singleton requiredVersion».</small></li><li>¿Qué es la arquitectura de Elm y qué tomó Redux de ella?<small>Pista: busca «The Elm Architecture model update view».</small></li><li>¿Qué es la ley de Conway y qué dice sobre la relación entre los equipos y la forma de un sistema?<small>Pista: busca «Conway's law 1968».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://react.dev/learn/reusing-logic-with-custom-hooks" target="_blank" rel="noopener">Reusing Logic with Custom Hooks <small>la documentación de React sobre hooks propios, en inglés</small></a><a class="vid" href="https://redux.js.org/understanding/thinking-in-redux/three-principles" target="_blank" rel="noopener">Three Principles <small>los tres principios de Redux en su documentación oficial, en inglés</small></a><a class="vid" href="https://stately.ai/docs/xstate" target="_blank" rel="noopener">XState <small>la documentación de XState 5: máquinas, actores, guardas e <code>invoke</code>, en inglés</small></a><a class="vid" href="https://feature-sliced.design/" target="_blank" rel="noopener">Feature-Sliced Design <small>la metodología de capas, rebanadas y API pública, en inglés</small></a><a class="vid" href="https://martinfowler.com/articles/micro-frontends.html" target="_blank" rel="noopener">Micro Frontends <small>el artículo de Cam Jackson de 2019 en el sitio de Martin Fowler, con sus técnicas y sus costos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-2"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const MAX=3;
+  const TRANS={
+    revisando:{PAGAR:'cobrando', CANCELAR:'cancelado'},
+    cobrando:{APRUEBA:'aprobado', RECHAZA:'rechazado', NO_RESPONDE:'sinRespuesta'},
+    sinRespuesta:{REINTENTAR:'*'},
+    rechazado:{CAMBIAR_METODO:'revisando', CANCELAR:'cancelado'},
+    aprobado:{}, porConfirmar:{}, cancelado:{}
+  };
+  let m, b, ultima;
+  function hex(n){ return 'PE-'+n.toString(16).toUpperCase(); }
+  function reiniciar(){
+    m={estado:'revisando', metodo:'tarjeta', clave:'clave-1', nClaves:1, intentos:0, log:[], cobrosPorClave:{}, sig:0x7f3a21};
+    b={cobrando:false, error:null, aprobado:false, cobros:0, log:[]};
+    ultima=null;
+  }
+  function cobroDe(clave){
+    if(!m.cobrosPorClave[clave]){ m.cobrosPorClave[clave]=hex(m.sig++); }
+    return m.cobrosPorClave[clave];
+  }
+  function maquina(e){
+    const de=m.estado, t=TRANS[de][e];
+    if(!t){ m.log.push(e+' en «'+de+'»: ignorado'); ultima=null; return; }
+    let a=t;
+    if(e==='REINTENTAR') a=(m.intentos<MAX)?'cobrando':'porConfirmar';
+    if(e==='CAMBIAR_METODO'){ m.metodo='billetera'; m.nClaves++; m.clave='clave-'+m.nClaves; m.intentos=0; }
+    if(a==='cobrando'){ m.intentos++; }
+    let extra='';
+    if(e==='APRUEBA'){ extra=' · cobro '+cobroDe(m.clave); }
+    if(e==='NO_RESPONDE'){ cobroDe(m.clave); extra=' · la pasarela cobró, pero la respuesta se perdió'; }
+    m.log.push(e+': '+de+' → '+a+(a==='cobrando'?' (intento '+m.intentos+', '+m.clave+')':'')+extra);
+    ultima=de+'-'+a; m.estado=a;
+  }
+  function banderas(e){
+    // la versión ingenua: cada botón cambia banderas sin mirar en qué situación está
+    if(e==='PAGAR' || e==='REINTENTAR'){ b.cobrando=true; b.cobros++; b.log.push(e+': cobrando = true · cobro n.º '+b.cobros+' (cada intento es un cobro nuevo)'); }
+    else if(e==='CAMBIAR_METODO'){ b.log.push('cambiar método: metodo = "billetera" (el error queda encendido)'); }
+    else if(e==='APRUEBA'){ b.cobrando=false; b.aprobado=true; b.log.push('aprueba: cobrando = false, aprobado = true'); }
+    else if(e==='RECHAZA'){ b.cobrando=false; b.error='fondos-insuficientes'; b.log.push('rechaza: cobrando = false, error = "fondos-insuficientes"'); }
+    else if(e==='NO_RESPONDE'){ b.cobrando=false; b.error='sin-respuesta'; b.log.push('no responde: cobrando = false, error = "sin-respuesta"'); }
+    else if(e==='CANCELAR'){ b.cobrando=false; b.log.push('cancelar: cobrando = false (y nada más)'); }
+  }
+  function pintar(){
+    raiz.querySelectorAll('.c12l2-nodo').forEach(g=>g.classList.toggle('activo',g.dataset.n===m.estado));
+    raiz.querySelectorAll('.c12l2-arista').forEach(p=>p.classList.toggle('tomada',p.dataset.a===ultima));
+    const cobrosM=Object.keys(m.cobrosPorClave).length;
+    $('#c12l2-m-dato').innerHTML='estado: <b>'+m.estado+'</b> · método: '+m.metodo+' · clave: '+m.clave+' · intentos: '+m.intentos+'<br>cobros en la pasarela: <b>'+cobrosM+'</b>'+(cobrosM?' ('+Object.values(m.cobrosPorClave).join(', ')+')':'');
+    $('#c12l2-m-log').textContent=m.log.length?m.log.join('\n'):'Sin eventos todavía.';
+    const on=[b.cobrando&&'cobrando', b.error&&('error: '+b.error), b.aprobado&&'aprobado'].filter(Boolean);
+    const ban=$('#c12l2-ban');
+    ban.className='c12l2-ban'+(on.length>1?' choque':'');
+    ban.innerHTML=['cobrando','error','aprobado'].map(k=>{
+      const v=k==='cobrando'?b.cobrando:(k==='error'?b.error:b.aprobado);
+      return '<span class="'+(v?'on':'')+'">'+k+(k==='error'&&v?': '+v:'')+'</span>';
+    }).join('');
+    $('#c12l2-b-dato').innerHTML='cobros pedidos a la pasarela: <b>'+b.cobros+'</b>';
+    $('#c12l2-b-log').textContent=b.log.length?b.log.join('\n'):'Sin eventos todavía.';
+    let t='';
+    if(!m.log.length) t='Empieza con «Pagar». Prueba dos secuencias: pagar, no responde, reintentar, aprueba; y pagar, aprueba, pagar otra vez.';
+    else {
+      const ult=m.log[m.log.length-1];
+      t='Máquina: '+ult+'. ';
+      if(on.length>1) t+='<b>Banderas en choque:</b> '+on.join(' y ')+' a la vez; la pantalla mostraría las dos cosas. ';
+      if(b.cobros>cobrosM) t+='<b>Cobros:</b> la versión con banderas pidió '+b.cobros+' y la máquina terminó con '+cobrosM+', porque reintenta con la misma clave e ignora los eventos que su estado no acepta.';
+      else t+='Cobros: máquina '+cobrosM+', banderas '+b.cobros+'.';
+    }
+    $('#c12l2-out').innerHTML=t;
+  }
+  raiz.querySelectorAll('#c12l2-persona button, #c12l2-pasarela button').forEach(btn=>btn.addEventListener('click',()=>{
+    const e=btn.dataset.e;
+    if(e==='REINICIAR'){ reiniciar(); pintar(); return; }
+    maquina(e); banderas(e); pintar();
+  }));
+  reiniciar(); pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-1"]');
+  if(!raiz) return;
+  const $=s=>raiz.querySelector(s);
+  const ARCH=['App','ListaPedidos','TablaPedidos','FilaPedido','usePedidos','filtrosStore','pedidosApi','FlujoPago','maquinaPago','pasarelaSimulada','dinero','Tarjeta'];
+  const DEPS=[['App','ListaPedidos'],['App','FlujoPago'],['App','Tarjeta'],['ListaPedidos','usePedidos'],['ListaPedidos','filtrosStore'],['ListaPedidos','TablaPedidos'],
+    ['TablaPedidos','FilaPedido'],['FilaPedido','dinero'],['usePedidos','pedidosApi'],['FlujoPago','maquinaPago'],['FlujoPago','pasarelaSimulada'],['FlujoPago','dinero']];
+  const ORG={
+    tipo:{carpetas:['raíz','components','hooks','stores','services','machines','utils'],
+      de:{App:'raíz',ListaPedidos:'components',TablaPedidos:'components',FilaPedido:'components',FlujoPago:'components',Tarjeta:'components',usePedidos:'hooks',filtrosStore:'stores',pedidosApi:'services',pasarelaSimulada:'services',maquinaPago:'machines',dinero:'utils'}},
+    func:{carpetas:['app','features/pedidos','features/pago','shared'],
+      de:{App:'app',ListaPedidos:'features/pedidos',TablaPedidos:'features/pedidos',FilaPedido:'features/pedidos',usePedidos:'features/pedidos',filtrosStore:'features/pedidos',pedidosApi:'features/pedidos',FlujoPago:'features/pago',maquinaPago:'features/pago',pasarelaSimulada:'features/pago',dinero:'shared',Tarjeta:'shared'}}
+  };
+  ORG.front=ORG.func;
+  const CAMBIOS={
+    canal:{arch:['filtrosStore','ListaPedidos','TablaPedidos','usePedidos','pedidosApi'], nom:'filtrar también por canal'},
+    pasarela:{arch:['pasarelaSimulada','maquinaPago','FlujoPago'], nom:'cambiar la pasarela'},
+    dinero:{arch:['dinero'], nom:'otro formato de dinero'},
+    quitar:{arch:['FlujoPago','maquinaPago','pasarelaSimulada','App'], nom:'quitar el pago'}
+  };
+  let org='tipo', cambio='canal';
+  function deps(){ const d=DEPS.slice(); if($('#c12l1-prohibida').checked) d.push(['FlujoPago','filtrosStore']); return d; }
+  function violacion(o,a,b){
+    // reglas de fronteras.mjs: solo aplican con fronteras
+    if(o!=='front') return false;
+    const ca=ORG.func.de[a], cb=ORG.func.de[b];
+    if(ca==='shared' && cb!=='shared') return true;
+    if(ca.startsWith('features/') && cb.startsWith('features/') && ca!==cb) return true;
+    return false;
+  }
+  function pintar(){
+    const o=ORG[org], c=CAMBIOS[cambio];
+    const tocadas=new Set(c.arch.map(a=>o.de[a]));
+    // árbol
+    const arbol=$('#c12l1-arbol'); arbol.innerHTML='';
+    o.carpetas.forEach(cp=>{
+      const div=document.createElement('div');
+      div.className='c12l1-carpeta'+(tocadas.has(cp)?' tocada':'');
+      const archs=ARCH.filter(a=>o.de[a]===cp);
+      let h='<b>'+cp+'/</b>';
+      if(org==='front' && cp.startsWith('features/')) h+='<span class="c12l1-arch publico">index.js</span>';
+      archs.forEach(a=>{ h+='<span class="c12l1-arch'+(c.arch.includes(a)?' tocado':'')+'">'+a+'</span>'; });
+      div.innerHTML=h; arbol.appendChild(div);
+    });
+    // matriz
+    const n={}; let entre=0; const viol=[];
+    deps().forEach(([a,b])=>{
+      const ca=o.de[a], cb=o.de[b]; const k=ca+'→'+cb;
+      n[k]=(n[k]||0)+1; if(ca!==cb) entre++;
+      if(violacion(org,a,b)) viol.push(a+' → '+b);
+    });
+    let t='<table><tr><th></th>'+o.carpetas.map(x=>'<th scope="col">'+x.replace('features/','f/')+'</th>').join('')+'</tr>';
+    o.carpetas.forEach(f=>{
+      t+='<tr><th scope="row" class="fila">'+f.replace('features/','f/')+'</th>';
+      o.carpetas.forEach(cc=>{
+        const v=n[f+'→'+cc]||0;
+        let cls=f===cc?'diag':(v>=2?'n2':(v===1?'n1':''));
+        if(org==='front' && f!==cc && v && f.startsWith('features/') && cc.startsWith('features/')) cls='mal';
+        t+='<td class="'+cls+'">'+(v||'')+'</td>';
+      });
+      t+='</tr>';
+    });
+    t+='</table>';
+    $('#c12l1-mat').innerHTML=t;
+    // lectura
+    let r='<b>«'+c.nom+'»:</b> '+c.arch.length+' archivo'+(c.arch.length>1?'s':'')+' en '+tocadas.size+' carpeta'+(tocadas.size>1?'s':'')+'. ';
+    r+='Importaciones que cruzan de una carpeta a otra: '+entre+' de '+deps().length+'. ';
+    if(cambio==='quitar') r+=(org==='tipo')?'Quitar el pago es buscar sus piezas en tres carpetas mezcladas con otras y revisar quién más las usa. ':'Quitar el pago es borrar una carpeta y una línea de app: nadie más la importa. ';
+    if(cambio==='dinero') r+='Lo compartido se toca en un solo lugar en las dos organizaciones; la diferencia es que en shared/ las reglas garantizan que no dependa de nadie. ';
+    if($('#c12l1-prohibida').checked){
+      if(org==='front') r+='<b>Violación detectada:</b> '+viol.join(', ')+': la funcionalidad «pago» no puede importar de «pedidos». fronteras.mjs y npm test fallan.';
+      else if(org==='func') r+='La importación prohibida está (la celda f/pago → f/pedidos), pero sin fronteras comprobadas nadie la ve: así se pierde la estructura.';
+      else r+='Por tipo, la importación prohibida es una más de components a stores: no hay regla que la distinga.';
+    }
+    $('#c12l1-out').innerHTML=r;
+  }
+  function grupo(sel,fn){ raiz.querySelectorAll(sel+' button').forEach(b=>b.addEventListener('click',()=>{
+    raiz.querySelectorAll(sel+' button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset.v); pintar(); })); }
+  grupo('#c12l1-org',v=>org=v);
+  grupo('#c12l1-cambio',v=>cambio=v);
+  $('#c12l1-prohibida').addEventListener('change',pintar);
+  pintar();
+})();
+</script>
+</body>
+</html>

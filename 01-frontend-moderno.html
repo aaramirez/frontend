@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El frontend moderno · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="frontend-moderno">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 13</span><h1>El frontend moderno y su cadena de herramientas</h1><p class="lede">El código que escribe una desarrolladora de frontend no es el que descarga el navegador. Entre los dos hay una cadena de herramientas que transpila, empaqueta, sacude, minifica y sirve. Este capítulo la recorre con el proyecto del curso: Olga Montoya arranca el panel de pedidos de Tienda Ejemplo, lo levanta con el servidor de desarrollo de Vite, cambia una línea y la ve aparecer sin perder lo que tenía en pantalla, y después arma el paquete de producción y lo mide, archivo por archivo.</p></header>
+<section><h2>Qué hace hoy un desarrollador de frontend</h2><div class="prose"><p>Tienda Ejemplo vende por su web y su app a diez ciudades de Latinoamérica. Cuando un cliente llama porque su pedido no llegó, alguien del equipo de atención tiene que encontrarlo, ver en qué estado está y, a veces, cancelarlo o crear uno nuevo. Hoy lo hacen pidiéndole consultas a sistemas, y tardan. Olga Montoya, desarrolladora de frontend, recibe el encargo de construirles un <b>panel de pedidos</b>: una aplicación web que lista, filtra, crea y sigue pedidos. Los datos ya existen: Diego Paz construyó la API de pedidos en el curso <a href="https://aaramirez.github.io/backend/01-que-hace-un-servidor.html" target="_blank" rel="noopener">Backend y APIs</a>, y Olga la va a consumir tal como está. El caso que se sigue en todo el curso es el pedido <b>59521</b> de Renata Ortiz, entregado en Quito, de 173,70 dólares.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una cocina de restaurante. El cliente ve un plato servido; no ve la despensa, las tablas de picar, el horno ni la lista de pedidos colgada sobre la mesada. El cocinero trabaja con ingredientes crudos y herramientas, y lo que sale por la ventanilla es otra cosa: cocido, porcionado, emplatado. En frontend pasa lo mismo. Olga escribe en un lenguaje cómodo para ella (componentes, JSX, módulos), y lo que sale hacia el navegador es otro código, preparado para viajar rápido y correr en cualquier pantalla. La cocina es la <b>cadena de herramientas</b>; la ventanilla, el servidor web.</p></div><div class="prose"><p>Un <b>desarrollador de frontend</b> (<i>frontend developer</i>) construye la parte de una aplicación que corre en el dispositivo de quien la usa: lo que se ve, lo que se toca y lo que responde. Hace diez años eso era, sobre todo, maquetar páginas y agregar algo de JavaScript. Hoy una aplicación como el panel es un programa completo que vive en el navegador, y quien la construye responde por muchas cosas a la vez:</p><ul><li><b>La interfaz como un árbol de componentes.</b> Piezas que reciben datos y se combinan; el capítulo 2 parte la pantalla del panel en ellas.</li><li><b>El estado.</b> Qué pedido está elegido, qué filtro está puesto, qué llegó del servidor y cuándo vence.</li><li><b>Los datos de la API.</b> Pedirlos, mostrar que están cargando, entender cada error y reintentar sin cobrar dos veces.</li><li><b>Los formularios.</b> El pedido nuevo, validado antes de mandarlo y otra vez en el servidor.</li><li><b>La accesibilidad.</b> Que el panel se use con teclado y con lector de pantalla, porque en el equipo de atención hay quien no usa el ratón.</li><li><b>El rendimiento.</b> Que la primera pantalla aparezca pronto y que cada clic responda sin demora.</li><li><b>Las pruebas.</b> Que un cambio de hoy no rompa lo que funcionaba ayer.</li></ul></div><figure class="fig fig-esquema" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:720px" role="img" aria-label="El trabajo de frontend alrededor del panel de pedidos. En el centro, el panel de pedidos de Tienda Ejemplo, que lista, filtra, crea y sigue pedidos. A la izquierda, quien lo usa: el equipo de atención de la tienda, con ratón, teclado o lector de pantalla. A la derecha, de donde vienen los datos: la API de pedidos que hizo Diego Paz en Backend y APIs. Arriba, cinco tareas de Olga Montoya con su capítulo: herramientas (1), componentes (2 y 3), estado (4), datos de la API (5) y formularios (6). Abajo, otras cinco: otros frameworks (7), estilos (8), accesibilidad (9), rendimiento (10) y pruebas, patrones y prompts (11 a 13).">
+<defs>
+<marker id="f01d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="450" y="18" class="t t-xs t-m" text-anchor="middle">LO QUE CONSTRUYE OLGA MONTOYA, CAPÍTULO POR CAPÍTULO</text>
+<g>
+<rect x="20" y="30" width="160" height="62" rx="8" class="caja"/>
+<text x="100" y="54" class="t t-s t-b" text-anchor="middle">Herramientas · 1</text>
+<text x="100" y="74" class="t t-s t-m" text-anchor="middle">del JSX a lo que baja</text>
+<rect x="195" y="30" width="160" height="62" rx="8" class="caja"/>
+<text x="275" y="54" class="t t-s t-b" text-anchor="middle">Componentes · 2 y 3</text>
+<text x="275" y="74" class="t t-s t-m" text-anchor="middle">piezas, props, hooks</text>
+<rect x="370" y="30" width="160" height="62" rx="8" class="caja"/>
+<text x="450" y="54" class="t t-s t-b" text-anchor="middle">Estado · 4</text>
+<text x="450" y="74" class="t t-s t-m" text-anchor="middle">local, global, servidor</text>
+<rect x="545" y="30" width="160" height="62" rx="8" class="caja"/>
+<text x="625" y="54" class="t t-s t-b" text-anchor="middle">Datos de la API · 5</text>
+<text x="625" y="74" class="t t-s t-m" text-anchor="middle">errores, páginas, SSE</text>
+<rect x="720" y="30" width="160" height="62" rx="8" class="caja"/>
+<text x="800" y="54" class="t t-s t-b" text-anchor="middle">Formularios · 6</text>
+<text x="800" y="74" class="t t-s t-m" text-anchor="middle">el pedido nuevo, validado</text>
+</g>
+<path d="M100 92L330 160" class="ln ln-d"/>
+<path d="M275 92L380 160" class="ln ln-d"/>
+<path d="M450 92V160" class="ln ln-d"/>
+<path d="M625 92L520 160" class="ln ln-d"/>
+<path d="M800 92L570 160" class="ln ln-d"/>
+<rect x="20" y="170" width="190" height="80" rx="8" class="caja"/>
+<text x="115" y="196" class="t t-s t-b" text-anchor="middle">equipo de atención</text>
+<text x="115" y="216" class="t t-s t-m" text-anchor="middle">ratón, teclado o</text>
+<text x="115" y="233" class="t t-s t-m" text-anchor="middle">lector de pantalla</text>
+<path d="M210 210H296" class="ln" marker-end="url(#f01d1-a)"/>
+<text x="253" y="202" class="t t-xs t-m" text-anchor="middle">USA</text>
+<rect x="300" y="160" width="300" height="100" rx="10" class="c-apl"/>
+<text x="450" y="190" class="t t-b k-apl" text-anchor="middle">panel de pedidos</text>
+<text x="450" y="212" class="t t-s" text-anchor="middle">de Tienda Ejemplo</text>
+<text x="450" y="232" class="t t-s t-m" text-anchor="middle">lista, filtra, crea y sigue pedidos</text>
+<path d="M600 210H686" class="ln" marker-end="url(#f01d1-a)"/>
+<text x="643" y="202" class="t t-xs t-m" text-anchor="middle">PIDE</text>
+<rect x="690" y="170" width="190" height="80" rx="8" class="d-sis"/>
+<text x="785" y="196" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<text x="785" y="216" class="t t-s t-mono" text-anchor="middle">/api/v1/pedidos</text>
+<text x="785" y="233" class="t t-s t-m" text-anchor="middle">la hizo Diego Paz</text>
+<path d="M100 330L330 260" class="ln ln-d"/>
+<path d="M275 330L380 260" class="ln ln-d"/>
+<path d="M450 330V260" class="ln ln-d"/>
+<path d="M625 330L520 260" class="ln ln-d"/>
+<path d="M800 330L570 260" class="ln ln-d"/>
+<g>
+<rect x="20" y="330" width="160" height="62" rx="8" class="caja"/>
+<text x="100" y="354" class="t t-s t-b" text-anchor="middle">Otros frameworks · 7</text>
+<text x="100" y="374" class="t t-s t-m" text-anchor="middle">Angular, Vue, Svelte</text>
+<rect x="195" y="330" width="160" height="62" rx="8" class="caja"/>
+<text x="275" y="354" class="t t-s t-b" text-anchor="middle">Estilos · 8</text>
+<text x="275" y="374" class="t t-s t-m" text-anchor="middle">tokens y temas</text>
+<rect x="370" y="330" width="160" height="62" rx="8" class="caja"/>
+<text x="450" y="354" class="t t-s t-b" text-anchor="middle">Accesibilidad · 9</text>
+<text x="450" y="374" class="t t-s t-m" text-anchor="middle">teclado y foco</text>
+<rect x="545" y="330" width="160" height="62" rx="8" class="caja"/>
+<text x="625" y="354" class="t t-s t-b" text-anchor="middle">Rendimiento · 10</text>
+<text x="625" y="374" class="t t-s t-m" text-anchor="middle">Core Web Vitals</text>
+<rect x="720" y="330" width="160" height="62" rx="8" class="caja"/>
+<text x="800" y="354" class="t t-s t-b" text-anchor="middle">Pruebas · 11 a 13</text>
+<text x="800" y="374" class="t t-s t-m" text-anchor="middle">patrones y prompts</text>
+</g>
+<text x="450" y="412" class="t t-s t-m" text-anchor="middle">Todo pasa por la cadena de herramientas de este capítulo antes de llegar al navegador.</text>
+</svg></div><figcaption><b>El trabajo de frontend alrededor del panel.</b> En el centro, el panel de pedidos de Tienda Ejemplo. A la izquierda, quien lo usa: el equipo de atención, con ratón, teclado o lector de pantalla. A la derecha, de dónde vienen los datos: la API de pedidos de Diego Paz. Arriba y abajo, las diez tareas de Olga con el capítulo del curso que las trata: herramientas, componentes, estado, datos de la API, formularios, otros frameworks, estilos, accesibilidad, rendimiento, y pruebas, patrones y prompts. La nota de abajo es el tema de este capítulo: todo pasa por la cadena de herramientas antes de llegar al navegador.</figcaption></figure><div class="prose"><p>Este curso parte de que ya escribes HTML, CSS y JavaScript. El marcado y la cascada están en <a href="https://aaramirez.github.io/paginas-web/temario.html" target="_blank" rel="noopener">Páginas web</a>, y el lenguaje (módulos, promesas, el <i>event loop</i>) en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>. Aquí se usan, no se explican. Tampoco se cuenta otra vez cómo se llegó a los frameworks de hoy: esa historia, de jQuery a React y las señales, está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web</a>. Lo que sí hace este curso es construir: un mismo proyecto que crece capítulo a capítulo, en React con JavaScript, con laboratorios donde ves cada render, cada petición y cada métrica.</p></div></section>
+<section><h2>La cadena: transpilar, empaquetar, minificar y generar mapas de código fuente</h2><div class="prose"><p>El navegador entiende HTML, CSS y JavaScript estándar. Olga escribe algo parecido, pero no igual. Su primer componente, <code>App.jsx</code>, tiene esta línea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;li key={p.pedidoId}&gt;&lt;b&gt;{p.pedidoId}&lt;/b&gt; · {p.estado} · {formatearDinero(p.total)}&lt;/li&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Eso es <b>JSX</b> (<i>JavaScript XML</i>), una sintaxis que mezcla etiquetas con JavaScript y que ningún navegador entiende. Antes de llegar a él, la línea se convierte en llamadas a funciones de JavaScript corriente, algo como <code>jsx("li", { children: [...] }, p.pedidoId)</code>. Ese paso es el primero de una cadena de cuatro, y cada uno tiene nombre propio.</p><p><b>Transpilar</b> (<i>transpile</i>) es traducir código de un lenguaje a otro del mismo nivel: de JSX a JavaScript, de TypeScript a JavaScript, o de JavaScript moderno a uno más viejo que entiendan navegadores antiguos. La palabra viene de <i>translate</i> y <i>compile</i>. Durante años lo hizo <b>Babel</b> (2014); hoy lo hacen herramientas escritas en lenguajes compilados, como SWC, esbuild y Oxc, mucho más rápidas. Cómo se transpila TypeScript en particular está en <a href="https://aaramirez.github.io/typescript/08-herramientas.html" target="_blank" rel="noopener">TypeScript, capítulo 8</a>.</p><p><b>Empaquetar</b> (<i>bundle</i>) es seguir cada <code>import</code> desde un punto de entrada, armar el <b>grafo de módulos</b> (<i>module graph</i>), es decir, quién importa a quién, y unir todo en uno o pocos archivos. El panel tiene cinco archivos propios, pero importa React, que a su vez trae <code>react-dom</code> y <code>scheduler</code>. Sin empaquetar, el navegador tendría que pedir cada archivo por separado y descubrir los siguientes recién al leer el anterior: una cascada de idas y vueltas.</p><p><b>Sacudir el árbol</b> (<i>tree shaking</i>) es descartar, durante el empaquetado, el código que nadie usa. Como los <code>import</code> y <code>export</code> de los módulos ES son estáticos, el empaquetador puede saber sin ejecutar nada qué funciones se importan de verdad. Más abajo, un laboratorio lo muestra en detalle.</p><p><b>Minificar</b> (<i>minify</i>) es reescribir el código para que ocupe menos sin cambiar lo que hace: quitar espacios y comentarios, acortar nombres de variables locales (<code>pedidos</code> pasa a ser <code>e</code>) y simplificar expresiones. El resultado es ilegible para una persona, pero idéntico para el motor de JavaScript.</p></div><figure class="fig fig-flujo" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:740px" role="img" aria-label="La cadena de herramientas de npx vite build, con las cifras medidas en el proyecto. A la izquierda, lo que escribe Olga en src: index.html, main.jsx, App.jsx, utilidades.js y estilos.css, más las bibliotecas de node_modules: react, react-dom y scheduler. En el centro, cuatro pasos en orden: transpilar el JSX a JavaScript (Oxc), resolver los import y empaquetar en un solo archivo (Rolldown), sacudir el árbol para quitar lo que nadie usa, y minificar (Oxc). A la derecha, la carpeta dist: index.html de 0,52 kB, assets/index-[hash].js de 220,8 kB, que viaja comprimido como 69,3 kB, assets/index-[hash].css de 0,38 kB y, si se pide, el mapa de código fuente de 1.049,8 kB, que solo descarga DevTools.">
+<defs>
+<marker id="f01d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="120" y="22" class="t t-xs t-m" text-anchor="middle">CÓDIGO FUENTE</text>
+<rect x="20" y="34" width="200" height="170" rx="8" class="c-apl"/>
+<text x="36" y="58" class="t t-s t-b k-apl">src/ (lo escribe Olga)</text>
+<text x="36" y="82" class="t t-s t-mono">index.html</text>
+<text x="36" y="102" class="t t-s t-mono">main.jsx</text>
+<text x="36" y="122" class="t t-s t-mono">App.jsx  ← JSX</text>
+<text x="36" y="142" class="t t-s t-mono">utilidades.js</text>
+<text x="36" y="162" class="t t-s t-mono">estilos.css</text>
+<text x="36" y="188" class="t t-s t-m">unos 5 kB en total</text>
+<rect x="20" y="220" width="200" height="130" rx="8" class="d-sis"/>
+<text x="36" y="244" class="t t-s t-b k-sis">node_modules/</text>
+<text x="36" y="268" class="t t-s t-mono">react</text>
+<text x="36" y="288" class="t t-s t-mono">react-dom</text>
+<text x="36" y="308" class="t t-s t-mono">scheduler</text>
+<text x="36" y="334" class="t t-s t-m">más de 600 kB de fuente</text>
+<path d="M220 190H262" class="ln" marker-end="url(#f01d2-a)"/>
+<text x="430" y="22" class="t t-xs t-m" text-anchor="middle">npx vite build</text>
+<rect x="266" y="34" width="330" height="70" rx="8" class="caja"/>
+<text x="282" y="58" class="t t-s t-b">① transpilar</text>
+<text x="282" y="78" class="t t-s">JSX → llamadas de JavaScript</text>
+<text x="282" y="95" class="t t-s t-m">lo hace Oxc, el compilador de Vite 8</text>
+<path d="M431 104V118" class="ln" marker-end="url(#f01d2-a)"/>
+<rect x="266" y="122" width="330" height="70" rx="8" class="caja"/>
+<text x="282" y="146" class="t t-s t-b">② resolver y empaquetar</text>
+<text x="282" y="166" class="t t-s">sigue cada import y arma el grafo</text>
+<text x="282" y="183" class="t t-s t-m">lo hace Rolldown, escrito en Rust</text>
+<path d="M431 192V206" class="ln" marker-end="url(#f01d2-a)"/>
+<rect x="266" y="210" width="330" height="70" rx="8" class="caja"/>
+<text x="282" y="234" class="t t-s t-b">③ sacudir el árbol (tree shaking)</text>
+<text x="282" y="254" class="t t-s">quita lo que nadie importa</text>
+<text x="282" y="271" class="t t-s t-m">y la rama de desarrollo de React</text>
+<path d="M431 280V294" class="ln" marker-end="url(#f01d2-a)"/>
+<rect x="266" y="298" width="330" height="70" rx="8" class="caja"/>
+<text x="282" y="322" class="t t-s t-b">④ minificar</text>
+<text x="282" y="342" class="t t-s">nombres cortos, sin espacios</text>
+<text x="282" y="359" class="t t-s t-m">de 568,6 kB a 220,8 kB</text>
+<path d="M596 333C630 333 630 190 650 190" class="ln" marker-end="url(#f01d2-a)"/>
+<text x="770" y="22" class="t t-xs t-m" text-anchor="middle">LO QUE SE ENTREGA</text>
+<rect x="654" y="34" width="226" height="316" rx="8" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="670" y="58" class="t t-s t-b" style="fill:var(--warm)">dist/</text>
+<text x="670" y="84" class="t t-s t-mono">index.html</text>
+<text x="864" y="84" class="t t-s t-mono" text-anchor="end">0,52 kB</text>
+<text x="670" y="112" class="t t-s t-mono">assets/index-[hash].js</text>
+<text x="864" y="132" class="t t-s t-b" text-anchor="end">220,8 kB</text>
+<text x="864" y="150" class="t t-s t-m" text-anchor="end">por la red, con gzip: 69,3 kB</text>
+<text x="670" y="180" class="t t-s t-mono">assets/index-[hash].css</text>
+<text x="864" y="200" class="t t-s t-mono" text-anchor="end">0,38 kB</text>
+<path d="M670 218H864" class="ln ln-d"/>
+<text x="670" y="242" class="t t-s t-mono t-m">index-[hash].js.map</text>
+<text x="864" y="262" class="t t-s t-mono t-m" text-anchor="end">1.049,8 kB</text>
+<text x="670" y="290" class="t t-s t-m">solo con --sourcemap;</text>
+<text x="670" y="308" class="t t-s t-m">lo baja DevTools, no</text>
+<text x="670" y="326" class="t t-s t-m">la persona que usa el panel</text>
+<rect x="20" y="380" width="860" height="32" rx="8" class="caja"/>
+<text x="450" y="401" class="t t-s t-m" text-anchor="middle">Medido en esta máquina con Vite 8.3.8 y React 19.3.1 sobre cap01_frontend_moderno. El [hash] cambia cuando cambia el contenido.</text>
+</svg></div><figcaption><b>La cadena de herramientas de <code>npx vite build</code>, con cifras medidas.</b> A la izquierda, lo que escribe Olga en <code>src/</code> (unos 5 kB) y las bibliotecas de <code>node_modules/</code>, con más de 600 kB de fuente. En el centro, los cuatro pasos en orden: transpilar el JSX (Oxc), resolver los <code>import</code> y empaquetar (Rolldown), sacudir el árbol y minificar. A la derecha, la carpeta <code>dist/</code>: un <code>index.html</code>, un JavaScript de 220,8 kB que viaja comprimido como 69,3 kB, un CSS de 0,38 kB y, si se pide, un mapa de código fuente de 1.049,8 kB que solo descarga DevTools. Las cifras son de esta máquina, con Vite 8.3.8 y React 19.3.1.</figcaption></figure><div class="prose"><p>Queda un problema. Si el código que corre en el navegador está minificado, ¿cómo se depura? Un error que dice «<code>e is not a function</code> en la línea 1, columna 48.213» no sirve de nada. La solución es un <b>mapa de código fuente</b> (<i>source map</i>): un archivo <code>.map</code>, en JSON, que dice para cada trozo del código generado de qué archivo, línea y columna del original vino. Las DevTools del navegador lo leen y te muestran <code>App.jsx</code> tal como lo escribiste, con sus nombres y sus comentarios, aunque lo que corre sea la versión minificada. El formato nació en 2009 en herramientas de Google, se difundió con su tercera versión, de 2011, y hoy es una norma de Ecma, la ECMA-426. El navegador solo pide el <code>.map</code> cuando abres DevTools: quien usa el panel no lo descarga nunca.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un empaquetador simulado: del árbol de módulos al paquete final, con el tamaño de cada parte</h3></div><p class="hint">Recorre los seis pasos del empaquetado del panel y mira cuánto pesa cada módulo en cada uno: el grafo que encuentra el empaquetador, el JSX transformado, lo que queda después de sacudir el árbol, el archivo unido, el minificado y el comprimido que viaja por la red. Activa el mapa de código fuente y compara su tamaño con el del paquete. Las cifras de casi todos los pasos son las medidas en el proyecto.</p><style>
+[id="01-lab-1"] .e1-filas{display:grid;gap:6px}
+[id="01-lab-1"] .e1-fila{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr) 5.6rem;gap:8px;align-items:center;font:500 .82rem var(--f-display)}
+[id="01-lab-1"] .e1-fila .e1-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-mono);font-size:.78rem}
+[id="01-lab-1"] .e1-fila .e1-nom small{display:block;color:var(--muted);font-family:var(--f-display);font-size:.7rem}
+[id="01-lab-1"] .e1-pista{height:16px;background:var(--paper);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+[id="01-lab-1"] .e1-pista i{display:block;height:100%;background:var(--accent);transition:width .35s}
+[id="01-lab-1"] .e1-fila.lib .e1-pista i{background:var(--c-tra-s,var(--accent));background:var(--muted)}
+[id="01-lab-1"] .e1-fila.fuera{opacity:.45}
+[id="01-lab-1"] .e1-fila.fuera .e1-nom{text-decoration:line-through}
+[id="01-lab-1"] .e1-fila.total{border-top:1px solid var(--line);padding-top:6px;font-weight:700}
+[id="01-lab-1"] .e1-fila.total .e1-pista i{background:var(--warm)}
+[id="01-lab-1"] .e1-fila output{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums;font-size:.8rem}
+[id="01-lab-1"] .e1-pasos button{min-width:2.4rem}
+[id="01-lab-1"] .e1-casilla{display:block;font:500 .86rem var(--f-display)}
+[id="01-lab-1"] .e1-sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (max-width:560px){[id="01-lab-1"] .e1-fila{grid-template-columns:minmax(0,8.5rem) minmax(0,1fr) 4.8rem}}
+[id="01-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="01-lab-1"] .e1-casilla input{margin:0 6px 0 0;vertical-align:-1px}
+</style>
+<div class="btns e1-pasos" role="group" aria-label="Paso del empaquetador">
+  <button type="button" data-paso="1" aria-pressed="true">1 · Grafo</button>
+  <button type="button" data-paso="2" aria-pressed="false">2 · Transformar</button>
+  <button type="button" data-paso="3" aria-pressed="false">3 · Sacudir el árbol</button>
+  <button type="button" data-paso="4" aria-pressed="false">4 · Unir</button>
+  <button type="button" data-paso="5" aria-pressed="false">5 · Minificar</button>
+  <button type="button" data-paso="6" aria-pressed="false">6 · Comprimir</button>
+  <button type="button" class="primary" id="e1-sig">Siguiente paso</button>
+</div>
+<label class="e1-casilla"><input type="checkbox" id="e1-mapa"> Generar el mapa de código fuente (<code>--sourcemap</code>)</label>
+<div class="legend"><span><i class="e1-sw" style="background:var(--accent)"></i>código del panel</span><span><i class="e1-sw" style="background:var(--muted)"></i>bibliotecas de node_modules</span><span><i class="e1-sw" style="background:var(--warm)"></i>lo que descarga el navegador</span></div>
+<div class="e1-filas" id="e1-filas"></div>
+<div class="readout texto" id="e1-out" aria-live="polite"></div></div><div class="prose"><p>El laboratorio enseña dos cosas que sorprenden la primera vez. La primera es que el código de Olga casi no pesa: menos de 1,5 kB de los 220,8 kB del paquete. Más del 93 % es <code>react-dom</code>, la parte de React que dibuja en el navegador. Eso es normal en una aplicación chica, y se mira con otros ojos en el capítulo 10, cuando el panel crezca. La segunda es que la versión de desarrollo de <code>react-dom</code>, que trae advertencias y nombres legibles y pesa 1,18 MB, nunca llega al paquete: el empaquetador reemplaza <code>process.env.NODE_ENV</code> por <code>"production"</code>, la rama que la carga queda muerta y la sacude junto con todo lo demás que nadie usa.</p></div></section>
+<section><h2>Empaquetadores: Webpack, esbuild, Rollup y Vite. Su historia está en Aplicaciones web</h2><div class="prose"><p>Hay muchos empaquetadores, y cada uno nació para resolver un dolor del anterior. Cómo se llegó de las etiquetas <code>&lt;script&gt;</code> sueltas a los módulos, y de ahí a Browserify y Webpack, se cuenta paso a paso en <a href="https://aaramirez.github.io/aplicaciones-web/09-modulos-y-carga-diferida.html" target="_blank" rel="noopener">Aplicaciones web, capítulo 9</a>. Aquí importa otra pregunta: qué hace bien cada uno hoy y cuál usa el panel.</p></div><figure class="fig fig-comparacion" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="Siete empaquetadores en orden: año, herramienta, en qué lenguaje está escrita y la idea que trajo. 2011, Browserify, JavaScript: el require de Node en el navegador. 2012, Webpack, JavaScript: todo archivo es un módulo, con cargadores y división de código. 2015, Rollup, JavaScript: módulos ES y tree shaking. 2017, Parcel: cero configuración. 2020, esbuild, Go: velocidad, compilado y en paralelo. 2020, Vite, JavaScript: no empaquetar en desarrollo y servir módulos ES nativos. 2026, Vite 8 con Rolldown, Rust: un solo empaquetador para desarrollo y producción; es el que usa el panel.">
+<rect x="20" y="20" width="860" height="34" rx="6" class="caja"/>
+<text x="40" y="42" class="t t-xs t-m">AÑO</text>
+<text x="110" y="42" class="t t-xs t-m">HERRAMIENTA</text>
+<text x="300" y="42" class="t t-xs t-m">ESCRITA EN</text>
+<text x="430" y="42" class="t t-xs t-m">LA IDEA QUE TRAJO</text>
+<text x="40" y="86" class="t t-s t-mono">2011</text><text x="110" y="86" class="t t-s t-b">Browserify</text><text x="300" y="86" class="t t-s">JavaScript</text><text x="430" y="86" class="t t-s">el require de Node, en el navegador</text>
+<path d="M20 100H880" class="ln"/>
+<text x="40" y="126" class="t t-s t-mono">2012</text><text x="110" y="126" class="t t-s t-b">Webpack</text><text x="300" y="126" class="t t-s">JavaScript</text><text x="430" y="126" class="t t-s">todo es un módulo (cargadores) y división de código</text>
+<path d="M20 140H880" class="ln"/>
+<text x="40" y="166" class="t t-s t-mono">2015</text><text x="110" y="166" class="t t-s t-b">Rollup</text><text x="300" y="166" class="t t-s">JavaScript</text><text x="430" y="166" class="t t-s">módulos ES y tree shaking</text>
+<path d="M20 180H880" class="ln"/>
+<text x="40" y="206" class="t t-s t-mono">2017</text><text x="110" y="206" class="t t-s t-b">Parcel</text><text x="300" y="206" class="t t-s">JavaScript</text><text x="430" y="206" class="t t-s">cero configuración: se apunta a un HTML y listo</text>
+<path d="M20 220H880" class="ln"/>
+<text x="40" y="246" class="t t-s t-mono">2020</text><text x="110" y="246" class="t t-s t-b">esbuild</text><text x="300" y="246" class="t t-s">Go</text><text x="430" y="246" class="t t-s">velocidad: código compilado que trabaja en paralelo</text>
+<path d="M20 260H880" class="ln"/>
+<text x="40" y="286" class="t t-s t-mono">2020</text><text x="110" y="286" class="t t-s t-b">Vite</text><text x="300" y="286" class="t t-s">JavaScript</text><text x="430" y="286" class="t t-s">en desarrollo no empaqueta: sirve módulos ES nativos</text>
+<rect x="20" y="304" width="860" height="44" rx="8" class="c-apl"/>
+<text x="40" y="331" class="t t-s t-mono k-apl">2026</text><text x="110" y="331" class="t t-s t-b k-apl">Vite 8 + Rolldown</text><text x="300" y="331" class="t t-s">Rust</text><text x="430" y="331" class="t t-s">un solo empaquetador para desarrollo y producción</text>
+<text x="450" y="378" class="t t-s t-m" text-anchor="middle">La fila resaltada es la del panel. La historia completa, con AMD y RequireJS, está en Aplicaciones web, capítulo 9.</text>
+</svg></div><figcaption><b>Siete empaquetadores y la idea que trajo cada uno.</b> Una tabla con el año, el nombre, el lenguaje en que está escrito y su aporte: Browserify (2011), el <code>require</code> de Node en el navegador; Webpack (2012), todo archivo es un módulo y la división de código; Rollup (2015), módulos ES y <i>tree shaking</i>; Parcel (2017), cero configuración; esbuild (2020, en Go), velocidad; Vite (2020), no empaquetar en desarrollo; y Vite 8 con Rolldown (2026, en Rust), un solo empaquetador para desarrollo y producción, que es el del panel.</figcaption></figure><div class="prose"><p><b>Webpack</b>, de Tobias Koppers, sigue en miles de proyectos grandes. Su fuerza es la configuración: con <b>cargadores</b> (<i>loaders</i>) convierte cualquier archivo en módulo (CSS, imágenes, fuentes) y con <i>plugins</i> cambia casi cualquier parte del proceso. Su costo es esa misma configuración y la velocidad: en un proyecto grande, arrancar el servidor de desarrollo puede tardar minutos. <b>Rollup</b>, de Rich Harris, nació para empaquetar bibliotecas y popularizó el <i>tree shaking</i>; su forma de escribir <i>plugins</i> se volvió un estándar que heredaron otros. <b>esbuild</b>, de Evan Wallace, escrito en Go, demostró que un empaquetador compilado y en paralelo podía ser decenas de veces más rápido que uno en JavaScript, y le cambió la expectativa a todo el ecosistema.</p><p><b>Vite</b> (en francés, «rápido»), que Evan You publicó en 2020, partió de una observación: mientras programas no hace falta empaquetar, porque los navegadores ya entienden <code>import</code>. Durante años usó dos herramientas: esbuild en desarrollo y Rollup en producción. Esa doble vía traía diferencias sutiles entre lo que veías al programar y lo que se publicaba. <b>Vite 8</b>, estable desde el 12 de marzo de 2026, las unificó en <b>Rolldown</b>, un empaquetador escrito en Rust y compatible con los <i>plugins</i> de Rollup, y en <b>Oxc</b>, un compilador de la misma familia que analiza, transforma y minifica. Es la versión que usa el panel (8.3.8).</p><p>Otras herramientas del mercado, como ejemplos públicos: <b>Rspack</b> y <b>Turbopack</b> siguen la línea de Webpack pero escritas en Rust; <b>Parcel</b> apuesta a no configurar nada. Y casi nadie elige el empaquetador a mano cuando usa un <i>metaframework</i> como Next.js, Remix o Astro: viene incluido. Para una aplicación de una sola página como el panel, la recomendación de la propia documentación de React desde febrero de 2025, cuando dejó de recomendar Create React App, es usar un framework o una herramienta de construcción como Vite.</p></div><div class="lab" id="01-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3><i>Tree shaking</i>: importa una función o la biblioteca entera y mira lo que queda en el paquete</h3></div><p class="hint">El panel usa una biblioteca de fechas inventada, «fechas-ejemplo», con siete funciones y tres piezas internas. Elige qué funciones usa el panel y cómo las importa (por nombre, con <code>import *</code>, como un objeto con todo o con <code>require()</code>), y mira qué piezas entran al paquete y cuánto pesan. Los pesos son simulados.</p><style>
+[id="01-lab-2"] .t2-cod{font:500 .8rem/1.5 var(--f-mono);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+[id="01-lab-2"] .t2-usa{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:6px 14px;font:500 .84rem var(--f-display)}
+[id="01-lab-2"] .t2-usa label{display:flex;gap:6px;align-items:center}
+[id="01-lab-2"] .t2-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+[id="01-lab-2"] .t2-mod{border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font:500 .78rem var(--f-display);background:var(--card);transition:opacity .3s,border-color .3s}
+[id="01-lab-2"] .t2-mod b{display:block;font-family:var(--f-mono);font-size:.78rem;overflow-wrap:anywhere}
+[id="01-lab-2"] .t2-mod span{color:var(--muted)}
+[id="01-lab-2"] .t2-mod.dentro{border-color:var(--accent);background:var(--accent-soft)}
+[id="01-lab-2"] .t2-mod.interno{border-style:dashed}
+[id="01-lab-2"] .t2-mod.fuera{opacity:.4}
+[id="01-lab-2"] .t2-mod.fuera b{text-decoration:line-through}
+[id="01-lab-2"] .t2-barra{height:18px;border:1px solid var(--line);border-radius:5px;background:var(--paper);overflow:hidden}
+[id="01-lab-2"] .t2-barra i{display:block;height:100%;background:var(--accent);transition:width .35s}
+[id="01-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<div class="opciones">
+  <label>Cómo importa el panel la biblioteca
+    <select id="t2-forma">
+      <option value="nombre">import { … } from (por nombre)</option>
+      <option value="espacio">import * as fechas from (espacio de nombres)</option>
+      <option value="objeto">import fechas from (un objeto con todo)</option>
+      <option value="cjs">require() de CommonJS</option>
+    </select>
+  </label>
+</div>
+<div class="t2-usa" role="group" aria-label="Funciones que usa el panel">
+  <label><input type="checkbox" value="formatearFecha" checked> formatearFecha</label>
+  <label><input type="checkbox" value="sumarDias"> sumarDias</label>
+  <label><input type="checkbox" value="diferenciaEnDias"> diferenciaEnDias</label>
+  <label><input type="checkbox" value="haceCuanto"> haceCuanto («hace 3 días»)</label>
+  <label><input type="checkbox" value="calendarioMensual"> calendarioMensual</label>
+  <label><input type="checkbox" value="convertirZona"> convertirZona</label>
+</div>
+<div class="t2-cod" id="t2-cod" aria-label="Código del panel"></div>
+<div class="t2-mods" id="t2-mods"></div>
+<div class="t2-barra" role="img" id="t2-barra" aria-label="Peso en el paquete"><i></i></div>
+<div class="readout texto" id="t2-out" aria-live="polite"></div></div><div class="prose"><p>La regla que deja el laboratorio vale para cualquier empaquetador: el <i>tree shaking</i> funciona cuando el análisis puede ser <b>estático</b>. Un <code>import { formatearFecha }</code> se puede seguir sin ejecutar nada; un <code>require()</code> de CommonJS, o una biblioteca que exporta un único objeto con todas sus funciones adentro, no. Por eso, al elegir una biblioteca para el frontend, conviene mirar si publica módulos ES con exportaciones por nombre.</p></div></section>
+<section><h2>El servidor de desarrollo y la recarga en caliente (HMR)</h2><div class="prose"><p>Empaquetar todo cada vez que Olga guarda un archivo sería lento. Por eso, mientras se programa, se usa otra herramienta: el <b>servidor de desarrollo</b> (<i>dev server</i>), un servidor web local que entrega el proyecto al navegador y lo vigila. El de Vite no empaqueta: cuando el navegador pide <code>/src/App.jsx</code>, lo transforma en ese momento (JSX a JavaScript) y lo devuelve como un módulo ES suelto. Lo que no cambia casi nunca, las dependencias de <code>node_modules</code>, se <b>preempaqueta</b> una sola vez y se guarda en una caché.</p><p>Lo mejor del servidor de desarrollo es la <b>recarga en caliente de módulos</b> (<i>hot module replacement</i>, HMR). Al abrir la página, el cliente de Vite abre un <b>WebSocket</b> (<i>WebSocket</i>, una conexión que queda abierta en los dos sentidos) con el servidor. Cuando Olga guarda un archivo, el vigilante del servidor lo detecta y avisa por esa conexión qué módulo cambió; el navegador pide solo ese módulo y lo reemplaza sin recargar la página. En React, la pieza que hace el reemplazo es <b>React Refresh</b> (<i>Fast Refresh</i>): cambia el componente y conserva su estado. Si Olga había hecho tres clics en un contador, el contador sigue en 3.</p></div><figure class="fig fig-flujo" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="El servidor de desarrollo y la recarga en caliente, como diagrama de secuencia con tres participantes: el editor de Olga, el servidor de Vite y el navegador. Uno: el navegador pide la página y recibe index.html con el cliente de Vite. Dos: pide main.jsx, App.jsx y cada módulo que importan; el servidor transforma cada archivo en el momento en que se pide; al cargar el panel fueron 15 peticiones. Tres: el cliente abre un WebSocket y escribe vite connected en la consola. Cuatro: Olga guarda App.jsx y el vigilante del servidor lo detecta. Cinco: el servidor avisa por el WebSocket que cambió /src/App.jsx. Seis: el navegador vuelve a pedir solo ese módulo. Siete: React Refresh reemplaza el componente sin recargar la página y el contador sigue en 3 clics. A la derecha, la comparación: en producción la página baja 3 archivos, un HTML, un JavaScript y un CSS.">
+<defs>
+<marker id="f01d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f01d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="20" y="20" width="150" height="46" rx="8" class="caja"/>
+<text x="95" y="40" class="t t-s t-b" text-anchor="middle">editor</text>
+<text x="95" y="57" class="t t-xs t-m" text-anchor="middle">src/App.jsx</text>
+<rect x="250" y="20" width="170" height="46" rx="8" class="c-apl"/>
+<text x="335" y="40" class="t t-s t-b k-apl" text-anchor="middle">servidor de Vite</text>
+<text x="335" y="57" class="t t-xs t-m" text-anchor="middle">localhost:5173</text>
+<rect x="500" y="20" width="150" height="46" rx="8" class="caja"/>
+<text x="575" y="40" class="t t-s t-b" text-anchor="middle">navegador</text>
+<text x="575" y="57" class="t t-xs t-m" text-anchor="middle">el panel abierto</text>
+<path d="M95 66V440" class="vida"/>
+<path d="M335 66V440" class="vida"/>
+<path d="M575 66V440" class="vida"/>
+<path d="M575 96H339" class="ln" marker-end="url(#f01d4-a)"/>
+<text x="455" y="90" class="t t-s" text-anchor="middle">① GET /</text>
+<path d="M335 116H571" class="ln ln-d" marker-end="url(#f01d4-a)"/>
+<text x="455" y="110" class="t t-s t-m" text-anchor="middle">index.html + /@vite/client</text>
+<path d="M575 150H339" class="ln" marker-end="url(#f01d4-a)"/>
+<text x="455" y="144" class="t t-s" text-anchor="middle">② GET /src/main.jsx, App.jsx…</text>
+<path d="M335 170H571" class="ln ln-d" marker-end="url(#f01d4-a)"/>
+<text x="455" y="164" class="t t-s t-m" text-anchor="middle">cada uno, transformado al pedirlo</text>
+<text x="455" y="188" class="t t-xs t-m" text-anchor="middle">15 PETICIONES AL CARGAR (MEDIDO)</text>
+<path d="M575 214H335" class="ln s-apl" style="stroke-width:3"/>
+<text x="455" y="208" class="t t-s" text-anchor="middle">③ WebSocket abierto</text>
+<text x="583" y="218" class="t t-s t-mono t-m">[vite] connected.</text>
+<rect x="30" y="246" width="130" height="34" rx="6" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="95" y="268" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">④ Olga guarda</text>
+<path d="M160 263H331" class="ln" style="stroke:var(--warm)" marker-end="url(#f01d4-w)"/>
+<text x="245" y="256" class="t t-xs" style="fill:var(--warm)" text-anchor="middle">EL VIGILANTE LO VE</text>
+<path d="M335 300H571" class="ln" style="stroke:var(--warm)" marker-end="url(#f01d4-w)"/>
+<text x="455" y="294" class="t t-s" text-anchor="middle">⑤ update /src/App.jsx</text>
+<path d="M575 336H339" class="ln" marker-end="url(#f01d4-a)"/>
+<text x="455" y="330" class="t t-s" text-anchor="middle">⑥ GET /src/App.jsx?t=…</text>
+<path d="M335 356H571" class="ln ln-d" marker-end="url(#f01d4-a)"/>
+<text x="455" y="350" class="t t-s t-m" text-anchor="middle">solo ese módulo</text>
+<rect x="470" y="372" width="210" height="58" rx="8" class="caja" style="stroke:var(--good);stroke-width:2"/>
+<text x="575" y="394" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">⑦ React Refresh</text>
+<text x="575" y="412" class="t t-s" text-anchor="middle">cambia App sin recargar:</text>
+<text x="575" y="426" class="t t-s t-m" text-anchor="middle">el contador sigue en 3 clics</text>
+<rect x="710" y="96" width="170" height="200" rx="8" class="d-sis"/>
+<text x="795" y="120" class="t t-xs k-sis" text-anchor="middle">EN PRODUCCIÓN</text>
+<text x="795" y="146" class="t t-s" text-anchor="middle">npx vite build:</text>
+<text x="795" y="166" class="t t-s t-b" text-anchor="middle">3 archivos</text>
+<text x="726" y="192" class="t t-s t-mono">index.html</text>
+<text x="726" y="210" class="t t-s t-mono">index-[hash].js</text>
+<text x="726" y="228" class="t t-s t-mono">index-[hash].css</text>
+<text x="795" y="256" class="t t-s t-m" text-anchor="middle">sin WebSocket</text>
+<text x="795" y="274" class="t t-s t-m" text-anchor="middle">ni vigilante</text>
+<text x="450" y="460" class="t t-s t-m" text-anchor="middle">En desarrollo se entregan los módulos sueltos; para producción, Vite empaqueta.</text>
+</svg></div><figcaption><b>El servidor de desarrollo y la recarga en caliente.</b> Tres participantes: el editor de Olga, el servidor de Vite y el navegador, con el tiempo hacia abajo. ① El navegador pide la página y recibe <code>index.html</code> con el cliente de Vite. ② Pide <code>main.jsx</code>, <code>App.jsx</code> y cada módulo que importan; el servidor transforma cada uno al pedirlo (al cargar el panel fueron 15 peticiones, medidas). ③ Se abre el WebSocket y la consola dice <code>[vite] connected.</code> ④ Olga guarda <code>App.jsx</code> y el vigilante lo ve. ⑤ El servidor avisa <code>update /src/App.jsx</code>. ⑥ El navegador pide solo ese módulo. ⑦ React Refresh cambia <code>App</code> sin recargar y el contador sigue en 3 clics. A la derecha, la comparación: en producción la página baja 3 archivos.</figcaption></figure><div class="prose"><p>Fíjate en la cifra de la figura. En desarrollo, el panel de este capítulo se carga con 15 peticiones: la página, el cliente de Vite, cada archivo de <code>src/</code> y los trozos preempaquetados de React. En producción, con 3 basta. Esa diferencia es la razón de ser de las dos herramientas: en desarrollo conviene tener muchos módulos sueltos, porque cambiar uno es barato; en producción conviene tener pocos archivos grandes, porque cada ida y vuelta por la red cuesta. Por eso nunca se mide el rendimiento de una aplicación en el servidor de desarrollo: se mide el paquete de producción, como hace el capítulo 10.</p><p>El servidor de desarrollo hace una cosa más que el panel necesita desde el primer día: actúa de <b>proxy</b> (<i>proxy</i>, un intermediario que reenvía peticiones). El navegador pide <code>/api/v1/pedidos</code> a <code>localhost:5173</code>, el mismo origen de la página, y el servidor de Vite reenvía la petición a la API simulada en <code>127.0.0.1:8000</code>. Así el navegador no ve dos orígenes distintos y no hace falta configurar <b>CORS</b> (<i>Cross-Origin Resource Sharing</i>, el permiso que da un servidor para que lo llamen páginas de otro origen) mientras se programa. La línea que lo hace está en el <code>vite.config.js</code> del proyecto: <code>server: { proxy: { "/api": "http://127.0.0.1:8000" } }</code>.</p></div></section>
+<section><h2>Gestores de paquetes y monorepos: npm, pnpm, Yarn y workspaces</h2><div class="prose"><p>El panel depende de React, Vite, Vitest y una docena de bibliotecas más, que a su vez dependen de otras. Quien las descarga, las pone en su lugar y recuerda qué versión exacta se usó es el <b>gestor de paquetes</b> (<i>package manager</i>). El primero y el que viene con Node es <b>npm</b>; qué es un paquete, cómo resuelve Node los <code>import</code> y cómo se publica en el registro están en <a href="https://aaramirez.github.io/javascript/temario.html" target="_blank" rel="noopener">JavaScript</a>. Aquí importa lo que cambia en un proyecto de frontend.</p><p>El archivo <code>package.json</code> del panel declara las dependencias con su versión. En este curso van fijas (<code>"react": "19.3.1"</code>), pero lo común es escribir un <b>rango</b>: <code>"^19.3.1"</code> acepta cualquier 19.x.y igual o mayor, porque según el versionado semántico un cambio en el primer número es el único que puede romper algo. El versionado semántico y cómo se publican versiones están en <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>. Como un rango deja margen, la versión exacta que se instaló queda anotada en otro archivo, el <b>archivo de bloqueo</b> (<i>lockfile</i>): <code>package-lock.json</code> en npm. Con el mismo archivo de bloqueo, la computadora de Olga, la de Diego y el servidor de integración continua instalan exactamente los mismos 165 paquetes. En la integración continua se usa <code>npm ci</code>, que instala solo lo que dice el archivo de bloqueo y falla si no coincide con <code>package.json</code>.</p><p>npm instala en <code>node_modules/</code> una copia de cada paquete por proyecto, en una estructura casi plana: todas las dependencias, también las indirectas, quedan al mismo nivel. Tiene dos costos. Ocupa disco (161 MB en el panel, en la máquina del autor) y permite un error silencioso, las <b>dependencias fantasma</b> (<i>phantom dependencies</i>): tu código puede importar un paquete que no declaraste, solo porque otro lo trajo, y el día que ese otro deja de traerlo, tu proyecto se rompe.</p><p><b>Yarn</b>, que Facebook publicó en 2016, cuando npm todavía no generaba un archivo de bloqueo por defecto, trajo instalaciones reproducibles y más rápidas, y npm adoptó después esas ideas. <b>pnpm</b> atacó los dos costos de la estructura plana: guarda cada archivo de cada versión <b>una sola vez</b> en un almacén global del disco, direccionado por contenido, y en cada proyecto lo enlaza con <b>enlaces duros</b> (<i>hard links</i>) en lugar de copiarlo. Además, cada paquete solo ve las dependencias que declaró, así que las dependencias fantasma fallan enseguida en lugar de esperar al peor momento.</p></div><figure class="fig fig-esquema" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="Tres formas de guardar las dependencias. Primera columna, npm: un node_modules plano en cada proyecto, con react, react-dom, scheduler, vite y las demás carpetas al mismo nivel, y un package-lock.json que fija cada versión; en el panel son 165 paquetes y unos 161 MB. Segunda columna, pnpm: un almacén único en el disco, direccionado por contenido, del que cada proyecto toma los archivos con enlaces duros dentro de node_modules/.pnpm; node_modules/react es un enlace a esa carpeta, y un paquete solo ve las dependencias que declaró. Tercera columna, un monorepo con workspaces: un package.json raíz que lista paquetes/*, tres paquetes, panel, componentes y cliente-api, un solo archivo de bloqueo y un solo node_modules, y el panel depende de componentes por un enlace, sin publicarlo.">
+<defs>
+<marker id="f01d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="155" y="22" class="t t-xs t-m" text-anchor="middle">NPM: UNA COPIA POR PROYECTO</text>
+<rect x="20" y="34" width="270" height="320" rx="8" class="caja"/>
+<text x="36" y="58" class="t t-s t-mono t-b">panel-ejemplo/</text>
+<text x="52" y="80" class="t t-s t-mono">package.json</text>
+<text x="52" y="100" class="t t-s t-mono">package-lock.json</text>
+<text x="52" y="124" class="t t-s t-mono t-b">node_modules/</text>
+<rect x="64" y="134" width="210" height="150" rx="6" class="d-sis"/>
+<text x="76" y="154" class="t t-s t-mono">react/</text>
+<text x="76" y="172" class="t t-s t-mono">react-dom/</text>
+<text x="76" y="190" class="t t-s t-mono">scheduler/</text>
+<text x="76" y="208" class="t t-s t-mono">vite/</text>
+<text x="76" y="226" class="t t-s t-mono">rolldown/</text>
+<text x="76" y="244" class="t t-s t-mono">…</text>
+<text x="76" y="270" class="t t-s t-m">todas al mismo nivel</text>
+<text x="36" y="310" class="t t-s">165 paquetes, unos 161 MB</text>
+<text x="36" y="330" class="t t-s t-m">medido en el panel, en esta máquina</text>
+<text x="450" y="22" class="t t-xs t-m" text-anchor="middle">PNPM: UN ALMACÉN Y ENLACES</text>
+<rect x="315" y="34" width="270" height="110" rx="8" class="c-apl"/>
+<text x="331" y="58" class="t t-s t-b k-apl">almacén único en el disco</text>
+<text x="331" y="80" class="t t-s">cada archivo, una sola vez,</text>
+<text x="331" y="98" class="t t-s">guardado por su contenido</text>
+<text x="331" y="124" class="t t-s t-m">lo comparten todos los proyectos</text>
+<path d="M450 144V180" class="ln ln-d" marker-end="url(#f01d5-a)"/>
+<text x="460" y="166" class="t t-xs t-m">ENLACES DUROS</text>
+<rect x="315" y="184" width="270" height="170" rx="8" class="caja"/>
+<text x="331" y="208" class="t t-s t-mono t-b">node_modules/</text>
+<text x="347" y="230" class="t t-s t-mono">.pnpm/react@19.3.1/…</text>
+<text x="347" y="250" class="t t-s t-mono">.pnpm/scheduler@…/…</text>
+<text x="347" y="276" class="t t-s t-mono">react → .pnpm/react…</text>
+<text x="331" y="304" class="t t-s t-m">cada paquete ve solo lo</text>
+<text x="331" y="322" class="t t-s t-m">que declaró en su package.json</text>
+<text x="745" y="22" class="t t-xs t-m" text-anchor="middle">MONOREPO CON WORKSPACES</text>
+<rect x="610" y="34" width="270" height="320" rx="8" class="caja"/>
+<text x="626" y="58" class="t t-s t-mono t-b">tienda-frontend/</text>
+<text x="642" y="80" class="t t-s t-mono">package.json</text>
+<text x="652" y="98" class="t t-s t-mono t-m">"workspaces": ["paquetes/*"]</text>
+<text x="642" y="120" class="t t-s t-mono">un solo archivo de bloqueo</text>
+<text x="642" y="140" class="t t-s t-mono">un solo node_modules/</text>
+<rect x="626" y="156" width="238" height="40" rx="6" class="c-apl"/>
+<text x="640" y="181" class="t t-s t-mono k-apl">paquetes/panel</text>
+<rect x="626" y="226" width="238" height="40" rx="6" class="caja"/>
+<text x="640" y="251" class="t t-s t-mono">paquetes/componentes</text>
+<rect x="626" y="296" width="238" height="40" rx="6" class="caja"/>
+<text x="640" y="321" class="t t-s t-mono">paquetes/cliente-api</text>
+<path d="M845 196V222" class="ln" marker-end="url(#f01d5-a)"/>
+<text x="838" y="214" class="t t-xs t-m" text-anchor="end">USA, POR ENLACE</text>
+<rect x="20" y="374" width="860" height="44" rx="8" class="caja"/>
+<text x="450" y="394" class="t t-s t-b" text-anchor="middle">El package.json dice qué rangos se aceptan; el archivo de bloqueo, qué versión exacta se instaló.</text>
+<text x="450" y="410" class="t t-s t-m" text-anchor="middle">Con el mismo archivo de bloqueo, dos máquinas instalan los mismos paquetes.</text>
+</svg></div><figcaption><b>Tres formas de guardar las dependencias.</b> Primera columna, npm: un <code>node_modules</code> plano en cada proyecto y un <code>package-lock.json</code> que fija cada versión; en el panel, 165 paquetes y unos 161 MB. Segunda, pnpm: un almacén único en el disco, del que cada proyecto toma los archivos con enlaces duros dentro de <code>node_modules/.pnpm</code>, y un paquete solo ve lo que declaró. Tercera, un monorepo con <i>workspaces</i>: un <code>package.json</code> raíz que lista <code>paquetes/*</code>, tres paquetes (panel, componentes y cliente de API), un solo archivo de bloqueo y un solo <code>node_modules</code>, y el panel usa los componentes por un enlace, sin publicarlos. Abajo, la regla: el <code>package.json</code> dice qué rangos se aceptan; el archivo de bloqueo, qué versión exacta se instaló.</figcaption></figure><div class="prose"><p>Cuando una empresa tiene varios frontends que comparten piezas (el panel de pedidos, la web de la tienda y un panel de inventario que usan los mismos botones y el mismo cliente de la API), aparece la tentación de publicar esas piezas como paquetes y versionarlos. Un <b>monorepo</b> (<i>monorepo</i>) es la alternativa: todos los proyectos viven en un mismo repositorio. Los tres gestores lo soportan con <b>workspaces</b> (<i>workspaces</i>): el <code>package.json</code> de la raíz declara <code>"workspaces": ["paquetes/*"]</code>, cada carpeta de <code>paquetes/</code> es un paquete con su propio <code>package.json</code>, y el gestor instala todo con un solo archivo de bloqueo y enlaza los paquetes locales entre sí. Si el panel declara que depende de <code>componentes</code>, recibe la carpeta local, y un cambio en un botón se ve en el panel al instante, sin publicar nada. Herramientas como Nx o Turborepo se agregan encima para correr solo las pruebas y construcciones de lo que cambió.</p><p>El proyecto del curso usa la forma más simple que funciona: un solo <code>package.json</code> y un solo <code>npm install</code> en la raíz, y una carpeta por capítulo que Vite sirve como si fuera un proyecto aparte. No es un monorepo con <i>workspaces</i>, pero se le parece: las carpetas comparten las dependencias y una puede importar de otra, como hace el capítulo 2 con las funciones de formato de este.</p></div></section>
+<section><h2>Crear el proyecto del panel de pedidos</h2><div class="prose"><p>Para empezar un proyecto así desde cero, Olga escribiría <code>npm create vite@latest</code>, elegiría la plantilla de React con JavaScript y obtendría un esqueleto con <code>index.html</code>, <code>src/main.jsx</code>, <code>src/App.jsx</code>, un <code>vite.config.js</code> y un <code>package.json</code>. En el curso ese paso ya está hecho: el proyecto <code>panel-ejemplo</code> trae las dependencias fijas de todos los capítulos, la API simulada y una carpeta por capítulo. Así todas las prácticas usan las mismas versiones y dan las mismas cifras.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">panel-ejemplo/</span>
+<span class="ln">  package.json              dependencias fijas: React 19.3.1, Vite 8.3.8, Vitest 5.1.0…</span>
+<span class="ln">  vite.config.js            el plugin de React, el proxy de /api y la configuración de Vitest</span>
+<span class="ln">  api/servidor.mjs          la API simulada de pedidos (npm run api, puerto 8000)</span>
+<span class="ln">  datos/tienda.json         la muestra de Tienda Ejemplo</span>
+<span class="ln">  cap01_frontend_moderno/   index.html y src/ de este capítulo</span>
+<span class="ln">  cap02_componentes/        …una carpeta por capítulo</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La carpeta de este capítulo es la versión cero del panel. <code>index.html</code> carga un solo módulo, <code>src/main.jsx</code>, que monta el componente <code>App</code> dentro de <code>&lt;div id="raiz"&gt;</code>. <code>App</code> pide los cinco pedidos más recientes a <code>/api/v1/pedidos?limite=5</code> y los muestra con dos funciones de <code>utilidades.js</code>: <code>formatearDinero</code>, que convierte <code>{"monto": "173.70", "moneda": "USD"}</code> en «173,70 USD» sin pasar nunca por un número de coma flotante, y <code>formatearFecha</code>, que lee la fecha ISO 8601 de la API en la hora de la tienda. Una tercera función, <code>generarInformeCSV</code>, existe pero nadie la importa: está para ver el <i>tree shaking</i> de verdad. Y un botón con un contador sirve para ver la recarga en caliente. Pedir los datos así, con <code>useEffect</code> y <code>fetch</code> sueltos dentro del componente, es provisorio: el capítulo 3 explica <code>useEffect</code> y el capítulo 5 arma un cliente de API como corresponde.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Levanta el panel y mira la recarga en caliente</h3></div><p>Vas a descargar el proyecto del curso, instalar sus dependencias una sola vez, levantar la API simulada y abrir el panel con el servidor de desarrollo de Vite. Necesitas Node 22.18 o más nuevo (<code>node --version</code> lo dice) y un navegador. En una primera terminal:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Abre una segunda terminal, entra a la carpeta <code>panel-ejemplo</code> y escribe:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite cap01_frontend_moderno --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:5173</code> en el navegador, abre las DevTools (F12) en la pestaña <b>Red</b> (<i>Network</i>) y recarga la página. Cuenta las peticiones.</span></li><li><span>Haz tres clics en «Contador de prueba».</span></li><li><span>Abre <code>cap01_frontend_moderno/src/App.jsx</code> en tu editor, cambia el texto «Tienda Ejemplo · equipo de atención» por otro y guarda. Mira el navegador, la consola de las DevTools y la segunda terminal.</span></li><li><span>Detén los dos servidores con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> el panel muestra cinco pedidos, del más nuevo al más viejo: 59530 (pagado, 48,90 USD), 59521 (entregado, 173,70 USD), 59540, 59538 y 59537. La pestaña Red muestra unas 15 peticiones: la página, <code>/@vite/client</code>, cada archivo de <code>src/</code> (también <code>utilidades.js</code> entero, con su <code>generarInformeCSV</code>) y los trozos de React preempaquetados en <code>node_modules/.vite</code>. La petición a <code>/api/v1/pedidos?limite=5</code> aparece dos veces: es el modo estricto de React, que en desarrollo ejecuta los efectos dos veces a propósito (el capítulo 3 explica por qué). Al guardar, el texto cambia sin recargar, el contador sigue en 3, la consola dice <code>[vite] hot updated: /src/App.jsx</code> y la terminal, <code>hmr update /src/App.jsx</code>. Sin el <code>--config vite.config.js</code>, Vite no carga la configuración de la raíz: la API no responde (no hay proxy) y cada cambio recarga la página entera.</p></div><div class="prose"><p>El servidor de desarrollo es para programar. Para entregar, se construye el paquete de producción con <code>npx vite build</code>, que escribe la carpeta <code>dist/</code>, y se mira con <code>npx vite preview</code>, un servidor mínimo que sirve esa carpeta tal como la serviría un servidor web real.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Arma el paquete de producción y búscale lo que falta</h3></div><p>Vas a construir el paquete del panel, mirar su tamaño, comprobar que <code>generarInformeCSV</code> no llegó al paquete y ver el código original desde la versión minificada. Necesitas el proyecto instalado (la práctica anterior) y la API corriendo en otra terminal con <code>npm run api</code>. Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite build cap01_frontend_moderno --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Busca el texto de la función que nadie usa en el paquete y en el código fuente:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-ChildItem cap01_frontend_moderno\dist\assets</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Select-String -Path cap01_frontend_moderno\dist\assets\*.js -Pattern "INFORME-CSV" -SimpleMatch</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Select-String -Path cap01_frontend_moderno\src\utilidades.js -Pattern "INFORME-CSV" -SimpleMatch</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>ls -l cap01_frontend_moderno/dist/assets</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>grep -c "INFORME-CSV" cap01_frontend_moderno/dist/assets/*.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>grep -c "INFORME-CSV" cap01_frontend_moderno/src/utilidades.js</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Ahora constrúyelo con mapa de código fuente y sírvelo como en producción:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite build cap01_frontend_moderno --config vite.config.js --sourcemap</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite preview cap01_frontend_moderno --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:4173</code> con la pestaña Red de las DevTools y recarga. Cuenta las peticiones.</span></li><li><span>En la pestaña <b>Fuentes</b> (<i>Sources</i>), busca <code>App.jsx</code>. Ábrelo y compáralo con el archivo <code>index-….js</code> que también aparece.</span></li><li><span>Detén el servidor con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> la construcción transforma 17 módulos y escribe tres archivos: <code>index.html</code> de 0,52 kB, un CSS de 0,38 kB y un JavaScript con un nombre como <code>index-sIkIp_QR.js</code> de 220,79 kB, con 69,25 kB después de gzip (las cifras de la máquina del autor; pueden variar unos bytes). La búsqueda de <code>INFORME-CSV</code> no encuentra nada en <code>dist/</code> (<code>grep -c</code> imprime 0) y sí en <code>src/utilidades.js</code>, en la línea 31: el <i>tree shaking</i> sacó la función del paquete. Con <code>--sourcemap</code> aparece además un <code>.js.map</code> de 1.049,77 kB. En <code>vite preview</code> el panel baja con 3 archivos más la petición a la API, y en Fuentes aparece <code>App.jsx</code> con sus comentarios en español, reconstruido desde el mapa, al lado del <code>index-….js</code> minificado en una sola línea.</p></div><div class="ml"><b>En la práctica</b><p><b>Elegir la cadena para un proyecto nuevo, hoy.</b> Para una aplicación interna de una sola página, como el panel, la opción más común es Vite con la plantilla de React; Create React App, que fue la puerta de entrada de React durante años, dejó de recomendarse el 14 de febrero de 2025. Si la aplicación necesita que el servidor genere el HTML (para buscadores o para que la primera pantalla llegue antes), se elige un <i>metaframework</i>, como Next.js o React Router en modo framework, que trae su propia cadena; dónde conviene renderizar cada cosa se discute en <a href="https://aaramirez.github.io/aplicaciones-web/14-de-vuelta-al-servidor.html" target="_blank" rel="noopener">Aplicaciones web, capítulo 14</a>. En equipos con varios frontends que comparten piezas, un monorepo con <i>workspaces</i> (npm, pnpm o Yarn) y una herramienta como Nx o Turborepo evita publicar paquetes internos. En la integración continua, la regla es la misma en todos los casos: <code>npm ci</code> con el archivo de bloqueo versionado, y la construcción de producción como paso que puede fallar. Son ejemplos públicos; las piezas son las de este capítulo: transpilar, empaquetar, sacudir, minificar, servir en desarrollo y fijar las versiones.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>El código fuente y el código que se entrega son cosas distintas, y una herramienta los separa.</b> Olga escribe JSX y módulos cómodos de leer; el navegador recibe un archivo transpilado, empaquetado, sacudido y minificado, y un mapa de código fuente une los dos cuando hay que depurar. En el panel, eso es pasar de cinco archivos propios y más de 600 kB de bibliotecas a un JavaScript de 220,8 kB que viaja como 69,3 kB, sin <code>generarInformeCSV</code> y sin la versión de desarrollo de React. Mientras se programa, el servidor de desarrollo de Vite hace lo contrario: no empaqueta, entrega módulos sueltos y, con la recarga en caliente, cambia un componente sin perder lo que había en pantalla. Entre medio, el gestor de paquetes fija las versiones con un archivo de bloqueo para que todas las máquinas construyan lo mismo, y los <i>workspaces</i> permiten compartir piezas entre proyectos sin publicarlas. El capítulo siguiente abre la carpeta <code>src/</code> y parte la pantalla del panel en componentes.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre transpilar y empaquetar?</summary><p>Transpilar traduce el código de cada archivo a otro lenguaje del mismo nivel (JSX o TypeScript a JavaScript). Empaquetar sigue los <code>import</code> desde un punto de entrada, arma el grafo de módulos y une todo en uno o pocos archivos.</p></details><details><summary>¿Por qué el paquete del panel no trae la versión de desarrollo de <code>react-dom</code>, si su entrada importa las dos?</summary><p>Porque al construir para producción el empaquetador reemplaza <code>process.env.NODE_ENV</code> por <code>"production"</code>; la rama que carga la versión de desarrollo queda muerta y el <i>tree shaking</i> la descarta.</p></details><details><summary>¿Por qué <code>import { formatearFecha } from "…"</code> permite sacudir el árbol y <code>require("…")</code> no?</summary><p>Porque los <code>import</code> de los módulos ES son estáticos: se pueden analizar sin ejecutar nada. <code>require()</code> es una llamada que corre en tiempo de ejecución y su argumento o lo que se lee del resultado podrían calcularse, así que el empaquetador deja el módulo entero.</p></details><details><summary>¿Quién descarga el mapa de código fuente?</summary><p>Solo las DevTools, cuando las abres, para mostrar el código original. Quien usa la aplicación no lo baja.</p></details><details><summary>¿Por qué el servidor de desarrollo no empaqueta, si el paquete de producción carga con menos peticiones?</summary><p>Porque en desarrollo lo importante es que cada cambio se vea al instante: transformar y reemplazar un solo módulo es barato. En producción importa la red, y pocos archivos grandes cuestan menos idas y vueltas que muchos chicos.</p></details><details><summary>¿Qué problema resuelve el archivo de bloqueo y cuál resuelve pnpm?</summary><p>El archivo de bloqueo fija la versión exacta de cada paquete instalado, para que todas las máquinas instalen lo mismo. pnpm, además, guarda cada archivo una sola vez en un almacén global y hace que cada paquete vea solo sus dependencias declaradas, lo que ahorra disco y evita las dependencias fantasma.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué son los <i>import maps</i> del navegador y podrían reemplazar al empaquetador en algunos proyectos?<small>Pista: busca «import maps MDN» y «importmap without bundler».</small></li><li>¿Qué diferencia hay entre gzip y Brotli, y cómo decide el servidor cuál usar con la cabecera <code>Accept-Encoding</code>?<small>Pista: busca «Brotli vs gzip Accept-Encoding Content-Encoding».</small></li><li>¿Qué son las <code>peerDependencies</code> y por qué un paquete como <code>react-dom</code> declara a <code>react</code> como una?<small>Pista: busca «npm peerDependencies react-dom».</small></li><li>¿Qué es un ataque a la cadena de suministro en npm y qué aportan <code>npm audit</code> y la procedencia firmada (<i>provenance</i>)?<small>Pista: busca «npm supply chain attack provenance».</small></li><li>¿Qué es Corepack y cómo fija qué gestor de paquetes, y qué versión, usa un proyecto?<small>Pista: busca «Corepack packageManager field».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://vite.dev/guide/why" target="_blank" rel="noopener">Why Vite <small>por qué el servidor de desarrollo de Vite no empaqueta y por qué la producción sí, en inglés</small></a><a class="vid" href="https://vite.dev/blog/announcing-vite8" target="_blank" rel="noopener">Vite 8.0 is out! <small>el anuncio de Vite 8, del 12 de marzo de 2026, con Rolldown y Oxc, en inglés</small></a><a class="vid" href="https://web.dev/articles/source-maps" target="_blank" rel="noopener">What are source maps? <small>cómo funcionan los mapas de código fuente y cómo los usan las DevTools, en inglés</small></a><a class="vid" href="https://tc39.es/ecma426/" target="_blank" rel="noopener">ECMA-426: Source map format <small>la norma del formato de los mapas de código fuente, en inglés</small></a><a class="vid" href="https://pnpm.io/motivation" target="_blank" rel="noopener">Motivation · pnpm <small>el almacén direccionado por contenido y la estructura de <code>node_modules</code> de pnpm, en inglés</small></a><a class="vid" href="https://react.dev/blog/2025/02/14/sunsetting-create-react-app" target="_blank" rel="noopener">Sunsetting Create React App <small>por qué React dejó de recomendar Create React App y qué propone en su lugar, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  // Bytes por módulo y por paso. Pasos 1, 4, 5 y 6: medidos en cap01_frontend_moderno con Vite 8.3.8 y React 19.3.1
+  // (tamaño de los archivos y atribución con el mapa de código fuente). Paso 2: simulado a partir de esas medidas.
+  const M=[
+    {n:'src/main.jsx',d:'punto de entrada',lib:false,t:[387,212,207,207,108]},
+    {n:'src/App.jsx',d:'JSX → JavaScript',lib:false,t:[1579,1560,1553,1553,947]},
+    {n:'src/utilidades.js',d:'3 funciones; se usan 2',lib:false,t:[1484,760,457,457,326]},
+    {n:'react',d:'react.production.js',lib:true,t:[19016,19016,15362,15362,8127]},
+    {n:'react-dom',d:'versión de producción',lib:true,t:[632494,632494,490685,490685,206783]},
+    {n:'react-dom (desarrollo)',d:'react-dom-client.development.js',lib:true,t:[1182785,1182785,0,0,0]},
+    {n:'scheduler',d:'lo usa react-dom',lib:true,t:[10181,10181,7963,7963,3505]},
+    {n:'código de unión',d:'envoltorios y sangrías',lib:true,t:[0,0,0,52345,934]}
+  ];
+  const TOT=[null,null,null,568572,220823,69250];
+  const MAPA=[0,0,0,989030,1049770,1049770];
+  const TXT={
+    1:'<b>Paso 1: el grafo.</b> El empaquetador abre <code>index.html</code>, encuentra <code>src/main.jsx</code> y sigue cada <code>import</code>: <code>App.jsx</code>, <code>utilidades.js</code>, <code>react</code>, <code>react-dom/client</code> y, desde ahí, <code>scheduler</code>. La entrada de <code>react-dom</code> elige entre dos archivos según <code>process.env.NODE_ENV</code>, y al leerla aparecen los dos: el de producción y el de desarrollo, que pesa casi el doble porque trae advertencias y nombres legibles.',
+    2:'<b>Paso 2: transformar.</b> El JSX de <code>App.jsx</code> pasa a llamadas a funciones de JavaScript y se quitan los comentarios. Las bibliotecas ya vienen en JavaScript que el navegador entiende, así que no cambian. Todavía no se descartó nada: <code>generarInformeCSV</code> sigue en <code>utilidades.js</code>.',
+    3:'<b>Paso 3: sacudir el árbol.</b> En producción, <code>process.env.NODE_ENV</code> vale <code>"production"</code>: la rama de desarrollo de <code>react-dom</code> nunca se ejecuta y queda fuera entera. <code>generarInformeCSV</code> no la importa nadie y también sale. Lo que queda es el código que de verdad puede correr.',
+    4:'<b>Paso 4: unir.</b> Todo lo que sobrevivió va a un solo archivo, <code>index-[hash].js</code>, con un poco de código de unión: los envoltorios que hacen funcionar los módulos CommonJS de React y las sangrías. El nombre lleva un resumen del contenido (<i>hash</i>), para que el navegador lo pueda guardar en caché sin miedo: si el código cambia, cambia el nombre.',
+    5:'<b>Paso 5: minificar.</b> Se acortan los nombres de variables, se quitan los espacios y se simplifican expresiones sin cambiar lo que el código hace. Es el número que imprime <code>npx vite build</code>.',
+    6:'<b>Paso 6: comprimir.</b> El servidor web manda el archivo comprimido con gzip (o Brotli) y el navegador lo descomprime al recibirlo. Es lo que viaja por la red; la columna «gzip» de <code>npx vite build</code> lo estima.'
+  };
+  let paso=1;
+  const kb=b=>{const t=(b/1000).toFixed(1).split('.');return t[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+t[1]+' kB';};
+  function pintar(){
+    raiz.querySelectorAll('[data-paso]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.paso===paso)));
+    const idx=Math.min(paso,5)-1;
+    const escala=M.reduce((s,m)=>s+m.t[0],0);
+    let html='';
+    M.forEach(m=>{
+      const v=m.t[idx];
+      const fuera=v===0&&m.t[0]>0;
+      if(m.t[0]===0&&v===0)return;
+      html+='<div class="e1-fila'+(m.lib?' lib':'')+(fuera?' fuera':'')+'"><span class="e1-nom">'+m.n+'<small>'+m.d+'</small></span><div class="e1-pista" role="img" aria-label="'+m.n+': '+kb(v)+'"><i style="width:'+(v/escala*100)+'%"></i></div><output>'+(fuera?'fuera':kb(v))+'</output></div>';
+    });
+    const suma=M.reduce((s,m)=>s+m.t[idx],0);
+    const total=paso>=4?TOT[paso]:suma;
+    const rot=paso<=3?'suma de los módulos':(paso===6?'index.js con gzip':'index-[hash].js');
+    html+='<div class="e1-fila total"><span class="e1-nom">'+rot+'</span><div class="e1-pista" role="img" aria-label="Total: '+kb(total)+'"><i style="width:'+(total/escala*100)+'%"></i></div><output>'+kb(total)+'</output></div>';
+    $('#e1-filas').innerHTML=html;
+    let txt=TXT[paso];
+    const pct=Math.round(total/escala*100);
+    txt+='<br><span class="big">'+kb(total)+'</span> · '+pct+' % de los '+kb(escala)+' que se encontraron en el paso 1.';
+    if($('#e1-mapa').checked){
+      txt+=paso>=4?' <br>Además, <code>index-[hash].js.map</code>: <b>'+kb(MAPA[paso])+'</b>. El navegador no lo descarga para usar la página: solo lo pide DevTools cuando lo abres, para mostrarte el código original.':' <br>El mapa de código fuente se escribe al unir (paso 4): todavía no existe.';
+    }
+    txt+=' <span class="hint">Pasos 1, 4, 5 y 6 medidos con <code>npx vite build</code> en la máquina del autor; el paso 2, simulado a partir de esas medidas.</span>';
+    $('#e1-out').innerHTML=txt;
+  }
+  raiz.querySelectorAll('[data-paso]').forEach(b=>b.addEventListener('click',()=>{paso=+b.dataset.paso;pintar();}));
+  $('#e1-sig').addEventListener('click',()=>{paso=paso%6+1;pintar();});
+  $('#e1-mapa').addEventListener('change',pintar);
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  // «fechas-ejemplo» es una biblioteca inventada; los pesos (minificados) son simulados.
+  const F={
+    formatearFecha:{kb:2.4,dep:['analizarISO','textosEs']},
+    sumarDias:{kb:0.6,dep:['analizarISO']},
+    diferenciaEnDias:{kb:0.9,dep:['analizarISO']},
+    haceCuanto:{kb:2.6,dep:['diferenciaEnDias','textosEs']},
+    calendarioMensual:{kb:5.2,dep:['sumarDias','textosEs']},
+    convertirZona:{kb:3.1,dep:['datosDeZonas']},
+    festivos:{kb:9.8,dep:['calendarioMensual']},
+    analizarISO:{kb:1.1,dep:[],interno:true},
+    textosEs:{kb:3.8,dep:[],interno:true},
+    datosDeZonas:{kb:28.5,dep:[],interno:true}
+  };
+  const TOTAL=Object.values(F).reduce((s,f)=>s+f.kb,0);
+  const n1=x=>x.toLocaleString('es',{minimumFractionDigits:1,maximumFractionDigits:1});
+  function cierre(usadas){
+    const dentro=new Set();
+    const visitar=k=>{if(dentro.has(k))return;dentro.add(k);F[k].dep.forEach(visitar);};
+    usadas.forEach(visitar);
+    return dentro;
+  }
+  function pintar(){
+    const forma=$('#t2-forma').value;
+    const usadas=[...raiz.querySelectorAll('.t2-usa input:checked')].map(i=>i.value);
+    const sacude=forma==='nombre'||forma==='espacio';
+    const dentro=sacude?cierre(usadas):new Set(Object.keys(F));
+    let cod;
+    const lista=usadas.length?usadas.join(', '):'';
+    if(forma==='nombre')cod='import { '+(lista||'/* nada */')+' } from "fechas-ejemplo";';
+    else if(forma==='espacio')cod='import * as fechas from "fechas-ejemplo";\n'+(usadas.map(u=>'fechas.'+u+'(…);').join('\n')||'// no se usa ninguna');
+    else if(forma==='objeto')cod='import fechas from "fechas-ejemplo";   // export default { formatearFecha, sumarDias, … }\n'+(usadas.map(u=>'fechas.'+u+'(…);').join('\n')||'// no se usa ninguna');
+    else cod='const fechas = require("fechas-ejemplo");\n'+(usadas.map(u=>'fechas.'+u+'(…);').join('\n')||'// no se usa ninguna');
+    $('#t2-cod').textContent=cod;
+    let html='';
+    Object.entries(F).forEach(([k,f])=>{
+      const esta=dentro.has(k);
+      html+='<div class="t2-mod'+(esta?' dentro':' fuera')+(f.interno?' interno':'')+'"><b>'+k+'</b><span>'+n1(f.kb)+' kB'+(f.interno?' · interno':'')+(usadas.includes(k)?' · lo usas':'')+'</span></div>';
+    });
+    $('#t2-mods').innerHTML=html;
+    const peso=[...dentro].reduce((s,k)=>s+F[k].kb,0);
+    $('#t2-barra i').style.width=(peso/TOTAL*100)+'%';
+    $('#t2-barra').setAttribute('aria-label','Peso en el paquete: '+n1(peso)+' de '+n1(TOTAL)+' kB');
+    let txt='<span class="big">'+n1(peso)+' kB de '+n1(TOTAL)+' kB</span> ('+Math.round(peso/TOTAL*100)+' %) entran al paquete. ';
+    if(forma==='nombre')txt+=usadas.length?'Cada <code>import</code> por nombre es estático: el empaquetador sigue solo esas funciones y lo que ellas usan (los recuadros punteados son piezas internas compartidas, que se cuentan una vez).':'Sin funciones usadas, el empaquetador descarta la biblioteca entera.';
+    else if(forma==='espacio')txt+='Aunque importes todo con <code>*</code>, el empaquetador ve que solo lees <code>fechas.algo</code> con nombres fijos, y sacude igual. Si escribieras <code>fechas[nombre]</code> con un nombre calculado, no podría saber cuál usas y dejaría todo.';
+    else if(forma==='objeto')txt+='La biblioteca exporta <b>un objeto</b> que contiene todas las funciones. Para el empaquetador es un solo valor: usarlo entero o no usarlo. Entra completo, uses una función o seis.';
+    else txt+='<code>require()</code> es una llamada que corre en tiempo de ejecución: el nombre del módulo y lo que se lee de él podrían calcularse, así que el empaquetador no se arriesga y deja la biblioteca entera.';
+    txt+=' <span class="hint">«fechas-ejemplo» es inventada y sus pesos son simulados. En el proyecto, <code>generarInformeCSV</code> de <code>utilidades.js</code> sale del paquete de la misma forma: la práctica lo comprueba.</span>';
+    $('#t2-out').innerHTML=txt;
+  }
+  $('#t2-forma').addEventListener('change',pintar);
+  raiz.querySelectorAll('.t2-usa input').forEach(i=>i.addEventListener('change',pintar));
+  pintar();
+})();
+</script>
+</body>
+</html>

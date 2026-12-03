@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Angular, Vue y Svelte · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="angular-vue-svelte">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 13</span><h1>Angular, Vue y Svelte comparados</h1><p class="lede">El panel de pedidos de Tienda Ejemplo está hecho en React, pero el próximo equipo con el que trabaje Olga Montoya puede usar Angular, Vue o Svelte. Este capítulo escribe el mismo filtro de pedidos, un campo para buscar, una lista de estados y el resumen, en los cuatro frameworks, con la misma lógica y los mismos 40 pedidos de la API simulada. Verás qué cambia de verdad (cómo se guarda el estado, cómo se escribe la vista y cómo se entera cada uno de un cambio), qué se queda igual, cuánto pesa cada versión medida en el proyecto y con qué criterios se elige uno.</p></header>
+<section><h2>Angular: componentes, servicios, inyección de dependencias y señales</h2><div class="prose"><p>Olga Montoya construyó en los capítulos anteriores un filtro para el panel de pedidos: un campo «Buscar» que encuentra un pedido por su número o por un producto, una lista «Estado» con los seis estados de Tienda Ejemplo y un resumen que dice cuántos pedidos quedan y cuánto suman. Si escribe «59521» aparece el pedido de Renata Ortiz, <code>entregado</code>, por 173,70 USD. Ahora la tienda piensa sumar a otro equipo, y Olga quiere saber qué le costaría leer o escribir ese mismo filtro en Angular, Vue o Svelte, los otros tres frameworks que se ven en las ofertas de trabajo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Cuatro cocineros preparan la misma receta. Uno trabaja con una brigada donde cada puesto tiene su función y todo se pide por la ventanilla. Otro tiene una ficha por plato con los ingredientes, el procedimiento y la presentación en una sola hoja. Otro prepara casi todo la noche anterior, de modo que al servir solo calienta. Y otro vuelve a montar el plato entero cada vez que alguien cambia un ingrediente, y después compara con el anterior para mandar solo la diferencia. El plato que llega a la mesa es el mismo; cambia la cocina.</p></div><div class="prose"><p>Para que la comparación sea justa, el proyecto <code>panel-ejemplo</code> del curso tiene la carpeta <code>cap07_angular_vue_svelte/</code> con la lógica del filtro en un archivo sin ningún framework, <code>comun/filtrar.js</code>: la función <code>filtrarPedidos</code> recibe los pedidos, el estado elegido y el texto buscado, y devuelve los que cumplen; <code>resumen</code> arma el texto «2 pedidos · 319.60 USD». Las cuatro versiones importan esas funciones, leen los mismos 40 pedidos (la respuesta de <code>GET /api/v1/pedidos</code> de la API simulada, guardada en <code>comun/pedidos.json</code>) y usan el mismo CSS. Lo único que cambia es cómo cada framework guarda el estado, deriva la lista y dibuja la pantalla.</p></div><figure class="fig fig-comparacion" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="Un filtro, cuatro archivos. Tabla con cuatro columnas, React, Angular, Vue y Svelte, y cinco filas. Archivo: FiltroPedidos.jsx; filtro-pedidos.ts más pedidos.service.ts; FiltroPedidos.vue; FiltroPedidos.svelte. Estado: useState, signal, ref y la runa state. Derivado: una variable que se recalcula en cada render; computed; computed; la runa derived. Vista: JSX con map y key; plantilla con arroba for y track; plantilla con v-for y key; plantilla con each y clave. Campo de texto: value más onChange; value entre corchetes más input entre paréntesis; v-model; bind:value. Al pie, común a las cuatro: filtrarPedidos y resumen, la misma lógica en comun/filtrar.js.">
+<rect x="170" y="16" width="175" height="40" rx="8" class="c-apl"/>
+<text x="257.5" y="41" class="t t-b k-apl" text-anchor="middle">React</text>
+<rect x="353" y="16" width="175" height="40" rx="8" class="c-red"/>
+<text x="440.5" y="41" class="t t-b k-red" text-anchor="middle">Angular</text>
+<rect x="536" y="16" width="175" height="40" rx="8" class="c-enl"/>
+<text x="623.5" y="41" class="t t-b k-enl" text-anchor="middle">Vue</text>
+<rect x="719" y="16" width="175" height="40" rx="8" class="c-tra"/>
+<text x="806.5" y="41" class="t t-b k-tra" text-anchor="middle">Svelte</text>
+<text x="20" y="96" class="t t-xs t-m">ARCHIVO</text>
+<rect x="170" y="66" width="175" height="54" rx="6" class="caja"/>
+<text x="257.5" y="97" class="t t-s t-mono" text-anchor="middle">FiltroPedidos.jsx</text>
+<rect x="353" y="66" width="175" height="54" rx="6" class="caja"/>
+<text x="440.5" y="89" class="t t-s t-mono" text-anchor="middle">filtro-pedidos.ts</text>
+<text x="440.5" y="106" class="t t-s t-mono" text-anchor="middle">+ pedidos.service.ts</text>
+<rect x="536" y="66" width="175" height="54" rx="6" class="caja"/>
+<text x="623.5" y="97" class="t t-s t-mono" text-anchor="middle">FiltroPedidos.vue</text>
+<rect x="719" y="66" width="175" height="54" rx="6" class="caja"/>
+<text x="806.5" y="97" class="t t-s t-mono" text-anchor="middle">FiltroPedidos.svelte</text>
+<text x="20" y="158" class="t t-xs t-m">ESTADO</text>
+<rect x="170" y="128" width="175" height="54" rx="6" class="caja"/>
+<text x="257.5" y="159" class="t t-s t-mono" text-anchor="middle">useState("")</text>
+<rect x="353" y="128" width="175" height="54" rx="6" class="caja"/>
+<text x="440.5" y="159" class="t t-s t-mono" text-anchor="middle">signal("")</text>
+<rect x="536" y="128" width="175" height="54" rx="6" class="caja"/>
+<text x="623.5" y="159" class="t t-s t-mono" text-anchor="middle">ref("")</text>
+<rect x="719" y="128" width="175" height="54" rx="6" class="caja"/>
+<text x="806.5" y="159" class="t t-s t-mono" text-anchor="middle">$state("")</text>
+<text x="20" y="220" class="t t-xs t-m">DERIVADO</text>
+<rect x="170" y="190" width="175" height="54" rx="6" class="caja"/>
+<text x="257.5" y="213" class="t t-s t-mono" text-anchor="middle">una variable que se</text>
+<text x="257.5" y="230" class="t t-s t-mono" text-anchor="middle">recalcula en cada render</text>
+<rect x="353" y="190" width="175" height="54" rx="6" class="caja"/>
+<text x="440.5" y="221" class="t t-s t-mono" text-anchor="middle">computed(() => …)</text>
+<rect x="536" y="190" width="175" height="54" rx="6" class="caja"/>
+<text x="623.5" y="221" class="t t-s t-mono" text-anchor="middle">computed(() => …)</text>
+<rect x="719" y="190" width="175" height="54" rx="6" class="caja"/>
+<text x="806.5" y="221" class="t t-s t-mono" text-anchor="middle">$derived(…)</text>
+<text x="20" y="282" class="t t-xs t-m">VISTA</text>
+<rect x="170" y="252" width="175" height="54" rx="6" class="caja"/>
+<text x="257.5" y="275" class="t t-s t-mono" text-anchor="middle">JSX</text>
+<text x="257.5" y="292" class="t t-s t-mono" text-anchor="middle">.map() con key</text>
+<rect x="353" y="252" width="175" height="54" rx="6" class="caja"/>
+<text x="440.5" y="275" class="t t-s t-mono" text-anchor="middle">plantilla</text>
+<text x="440.5" y="292" class="t t-s t-mono" text-anchor="middle">@for con track</text>
+<rect x="536" y="252" width="175" height="54" rx="6" class="caja"/>
+<text x="623.5" y="275" class="t t-s t-mono" text-anchor="middle">plantilla</text>
+<text x="623.5" y="292" class="t t-s t-mono" text-anchor="middle">v-for con :key</text>
+<rect x="719" y="252" width="175" height="54" rx="6" class="caja"/>
+<text x="806.5" y="275" class="t t-s t-mono" text-anchor="middle">plantilla</text>
+<text x="806.5" y="292" class="t t-s t-mono" text-anchor="middle">{#each} con (clave)</text>
+<text x="20" y="344" class="t t-xs t-m">CAMPO DE TEXTO</text>
+<rect x="170" y="314" width="175" height="54" rx="6" class="caja"/>
+<text x="257.5" y="345" class="t t-s t-mono" text-anchor="middle">value + onChange</text>
+<rect x="353" y="314" width="175" height="54" rx="6" class="caja"/>
+<text x="440.5" y="345" class="t t-s t-mono" text-anchor="middle">[value] + (input)</text>
+<rect x="536" y="314" width="175" height="54" rx="6" class="caja"/>
+<text x="623.5" y="345" class="t t-s t-mono" text-anchor="middle">v-model</text>
+<rect x="719" y="314" width="175" height="54" rx="6" class="caja"/>
+<text x="806.5" y="345" class="t t-s t-mono" text-anchor="middle">bind:value</text>
+<rect x="170" y="382" width="724" height="44" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="532" y="409" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">común a las cuatro: filtrarPedidos() y resumen() de comun/filtrar.js, y los mismos 40 pedidos</text>
+<text x="20" y="409" class="t t-xs t-m">LÓGICA</text>
+</svg></div><figcaption><b>Un filtro, cuatro archivos.</b> Una tabla con cuatro columnas (React, Angular, Vue y Svelte) y cinco filas: el archivo, cómo se guarda el estado, cómo se deriva la lista, cómo se escribe la vista y cómo se conecta el campo de texto. React: <code>FiltroPedidos.jsx</code>, <code>useState</code>, una variable que se recalcula en cada render, JSX y <code>onChange</code>. Angular: <code>filtro-pedidos.ts</code> más un servicio, <code>signal()</code>, <code>computed()</code>, una plantilla con <code>@for</code> y el par <code>[value]</code> y <code>(input)</code>. Vue: <code>FiltroPedidos.vue</code>, <code>ref()</code>, <code>computed()</code>, una plantilla con <code>v-for</code> y <code>v-model</code>. Svelte: <code>FiltroPedidos.svelte</code>, la runa <code>$state</code>, la runa <code>$derived</code>, una plantilla con <code>{#each}</code> y <code>bind:value</code>. Al pie, una franja común a las cuatro columnas: <code>filtrarPedidos</code> y <code>resumen</code>, la misma lógica para todas.</figcaption></figure><div class="prose"><p><b>Angular</b> es el framework de Google, reescrito en 2016 a partir de AngularJS. De dónde viene cada idea suya (las plantillas con directivas, la inyección de dependencias y el paso de Zone.js a las señales) está en <a href="https://aaramirez.github.io/aplicaciones-web/10-mvc-en-el-cliente.html" target="_blank" rel="noopener">Aplicaciones web, cap. 10 «MVC en el cliente y Angular»</a>. Aquí importa cómo se escribe hoy. La versión vigente es Angular 22, publicada el 3 de junio de 2026; desde ella hay una versión mayor por año, cuando antes eran dos, y Angular 21 (noviembre de 2025) queda con soporte de largo plazo (<b>LTS</b>, <i>Long-Term Support</i>) hasta junio de 2027. El proyecto del curso usa Angular 21 por una razón práctica que vale la pena conocer: Angular 22 pide Node 22.22.3 o 24.15 en adelante, y el proyecto pide Node 22.18.</p><p>En Angular, un <b>componente</b> (<i>component</i>) es una clase de TypeScript con un <b>decorador</b> (<i>decorator</i>), <code>@Component</code>, que le asigna una etiqueta (<code>selector</code>) y una plantilla. Desde Angular 19 los componentes son <b>independientes</b> (<i>standalone</i>) por defecto: cada uno declara lo que usa, sin los módulos <code>@NgModule</code> de las primeras versiones. Así queda el filtro, sin la plantilla, que se ve en la sección «Plantillas frente a JSX»:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">@Component({ selector: "app-filtro-pedidos", template: `…` })</span>
+<span class="ln">export class FiltroPedidos {</span>
+<span class="ln">  private readonly servicio = inject(PedidosService);   // lo entrega el inyector</span>
+<span class="ln"></span>
+<span class="ln">  readonly estados = ESTADOS;</span>
+<span class="ln">  readonly texto = signal("");                           // estado: se lee con texto()</span>
+<span class="ln">  readonly estado = signal("todos");</span>
+<span class="ln"></span>
+<span class="ln">  readonly visibles = computed(() =&gt;                     // derivado</span>
+<span class="ln">    filtrarPedidos(this.servicio.pedidos(), { estado: this.estado(), texto: this.texto() }),</span>
+<span class="ln">  );</span>
+<span class="ln">  readonly resumenVisible = computed(() =&gt; resumen(this.visibles()));</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Lo primero que salta a la vista es que el componente no trae los pedidos: los pide. Los tiene un <b>servicio</b> (<i>service</i>), una clase marcada con <code>@Injectable({ providedIn: "root" })</code> que el <b>inyector de dependencias</b> (<i>dependency injector</i>) de Angular crea una sola vez y entrega a quien la pida con <code>inject()</code>. En el proyecto, <code>PedidosService</code> guarda la muestra de pedidos en una señal; en el panel de verdad usaría el <code>HttpClient</code> de Angular para pedir <code>GET /api/v1/pedidos</code>. La ventaja es la misma que en el servidor: el componente no sabe de dónde salen los datos, y en una prueba se le puede dar un servicio falso sin tocarlo. En React, lo más parecido es el contexto del <a href="03-react-a-fondo.html">capítulo 3</a>; en Angular es la forma normal de compartir cualquier cosa entre componentes.</p><p>Lo segundo son las <b>señales</b> (<i>signals</i>). <code>signal("")</code> guarda un valor y lleva la cuenta de quién lo lee; <code>computed()</code> deriva otro valor y solo se recalcula cuando cambia alguna señal que leyó. Para leer una señal se la llama como función (<code>texto()</code>), y para cambiarla se usa <code>set</code> o <code>update</code>. Con señales, Angular sabe exactamente qué partes de qué plantillas dependen de <code>visibles</code> y solo actualiza esas. Las aplicaciones nuevas ya no usan Zone.js (el modo sin zonas, <i>zoneless</i>, es el de defecto desde Angular 21), y las entradas de un componente también pueden ser señales, con <code>input()</code> en lugar del decorador <code>@Input</code>.</p></div><figure class="fig fig-esquema" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:760px" role="img" aria-label="El filtro en Angular: el inyector, el servicio y las señales. A la izquierda, el inyector de Angular crea PedidosService una sola vez, providedIn root, y lo entrega al componente FiltroPedidos con inject. Dentro del componente, las señales texto y estado, y la señal pedidos del servicio, alimentan al valor derivado visibles, que alimenta a resumenVisible. A la derecha, la plantilla con tres nodos: el campo Buscar, que lee texto con value y lo escribe con el evento input; el párrafo del resumen, que lee resumenVisible; y el bloque arroba for de la lista, que lee visibles. Abajo: en una prueba se registra un PedidosService falso con el mismo tipo y el componente no cambia.">
+<defs>
+<marker id="f07d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f07d2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker>
+<marker id="f07d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="22" class="t t-xs t-m">INYECCIÓN DE DEPENDENCIAS</text>
+<rect x="20" y="36" width="180" height="62" rx="8" class="caja"/>
+<text x="110" y="62" class="t t-s t-b" text-anchor="middle">inyector de Angular</text>
+<text x="110" y="82" class="t t-s t-mono t-m" text-anchor="middle">providedIn: "root"</text>
+<path d="M110 98V146" class="ln" marker-end="url(#f07d2-a)"/>
+<text x="118" y="126" class="t t-s t-m">crea una sola vez</text>
+<rect x="20" y="150" width="180" height="84" rx="8" class="c-red"/>
+<text x="110" y="176" class="t t-s t-b k-red" text-anchor="middle">PedidosService</text>
+<text x="110" y="198" class="t t-s t-mono" text-anchor="middle">@Injectable</text>
+<text x="110" y="218" class="t t-s t-mono" text-anchor="middle">pedidos = signal([…])</text>
+<text x="240" y="22" class="t t-xs t-m">COMPONENTE: FiltroPedidos</text>
+<rect x="240" y="36" width="390" height="300" rx="10" class="caja"/>
+<path d="M200 170H238" class="ln" marker-end="url(#f07d2-a)"/>
+<text x="206" y="162" class="t t-s t-mono">inject()</text>
+<rect x="262" y="70" width="128" height="44" rx="22" class="c-red"/>
+<text x="326" y="97" class="t t-s t-mono t-b k-red" text-anchor="middle">texto</text>
+<rect x="262" y="136" width="128" height="44" rx="22" class="c-red"/>
+<text x="326" y="163" class="t t-s t-mono t-b k-red" text-anchor="middle">estado</text>
+<rect x="262" y="202" width="128" height="44" rx="22" class="c-red"/>
+<text x="326" y="229" class="t t-s t-mono t-b k-red" text-anchor="middle">pedidos()</text>
+<text x="262" y="268" class="t t-xs t-m">SEÑALES</text>
+<rect x="452" y="118" width="160" height="48" rx="8" class="caja" style="stroke:var(--c-red);stroke-width:2"/>
+<text x="532" y="138" class="t t-s t-mono t-b" text-anchor="middle">visibles</text>
+<text x="532" y="156" class="t t-s t-mono t-m" text-anchor="middle">computed(…)</text>
+<rect x="452" y="236" width="160" height="48" rx="8" class="caja" style="stroke:var(--c-red);stroke-width:2"/>
+<text x="532" y="256" class="t t-s t-mono t-b" text-anchor="middle">resumenVisible</text>
+<text x="532" y="274" class="t t-s t-mono t-m" text-anchor="middle">computed(…)</text>
+<text x="452" y="306" class="t t-xs t-m">VALORES DERIVADOS</text>
+<path d="M390 92L450 132" class="ln s-red" marker-end="url(#f07d2-r)"/>
+<path d="M390 158H450" class="ln s-red" marker-end="url(#f07d2-r)"/>
+<path d="M390 224L450 154" class="ln s-red" marker-end="url(#f07d2-r)"/>
+<path d="M532 166V234" class="ln s-red" marker-end="url(#f07d2-r)"/>
+<text x="670" y="22" class="t t-xs t-m">PLANTILLA</text>
+<rect x="670" y="36" width="210" height="300" rx="10" class="caja"/>
+<rect x="688" y="64" width="174" height="56" rx="6" class="caja"/>
+<text x="775" y="86" class="t t-s t-b" text-anchor="middle">campo «Buscar»</text>
+<text x="775" y="106" class="t t-s t-mono t-m" text-anchor="middle">[value] · (input)</text>
+<rect x="688" y="150" width="174" height="56" rx="6" class="caja"/>
+<text x="775" y="172" class="t t-s t-b" text-anchor="middle">lista de pedidos</text>
+<text x="775" y="192" class="t t-s t-mono t-m" text-anchor="middle">@for (p of visibles())</text>
+<rect x="688" y="236" width="174" height="56" rx="6" class="caja"/>
+<text x="775" y="258" class="t t-s t-b" text-anchor="middle">resumen</text>
+<text x="775" y="278" class="t t-s t-mono t-m" text-anchor="middle">{{ resumenVisible() }}</text>
+<path d="M612 142C650 142 650 178 686 178" class="ln s-red" marker-end="url(#f07d2-r)"/>
+<path d="M612 260H686" class="ln s-red" marker-end="url(#f07d2-r)"/>
+<path d="M686 92H650V58H400L390 70" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#f07d2-w)"/>
+<text x="440" y="52" class="t t-s" style="fill:var(--warm)">evento: texto.set(…)</text>
+<rect x="20" y="366" width="860" height="66" rx="8" class="caja apagado"/>
+<text x="40" y="392" class="t t-s t-b t-m">En una prueba:</text>
+<text x="40" y="414" class="t t-s t-m">se registra un PedidosService falso con el mismo tipo (por ejemplo, con tres pedidos fijos). FiltroPedidos no cambia ni una línea.</text>
+</svg></div><figcaption><b>El filtro en Angular: el inyector, el servicio y las señales.</b> A la izquierda, el inyector, que crea <code>PedidosService</code> una sola vez (un recuadro con la nota «providedIn: root») y lo entrega al componente <code>FiltroPedidos</code> por <code>inject()</code>. Dentro del componente, dos señales, <code>texto</code> y <code>estado</code>, y la señal <code>pedidos</code> del servicio alimentan con flechas al valor derivado <code>visibles</code>, que a su vez alimenta a <code>resumenVisible</code>. A la derecha, la plantilla con tres nodos atados a esas señales: el campo de texto (lee <code>texto</code> y lo escribe con <code>(input)</code>), el párrafo del resumen (lee <code>resumenVisible</code>) y el bloque <code>@for</code> de la lista (lee <code>visibles</code>). Abajo, en gris, lo que hace una prueba: registrar un <code>PedidosService</code> falso con el mismo tipo; el componente no cambia.</figcaption></figure><div class="prose"><p>Angular trae más cosas incluidas que los otros tres: enrutador, cliente HTTP, formularios (los del <a href="06-formularios.html">capítulo 6</a>), internacionalización, herramientas de pruebas y su propia línea de comandos, <code>ng</code>, que crea proyectos, genera componentes y empaqueta con esbuild. Esa es su propuesta: una sola forma oficial de hacer cada cosa, a cambio de más conceptos que aprender al principio.</p></div></section>
+<section><h2>Vue: componentes de un solo archivo y la API de composición</h2><div class="prose"><p><b>Vue</b> lo publicó Evan You en febrero de 2014, y junta tres herencias que <a href="https://aaramirez.github.io/aplicaciones-web/13-despues-de-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 13</a> cuenta en detalle: las plantillas con directivas de AngularJS, el DOM virtual de React y la reactividad automática de Knockout. Evan You es también el autor de Vite, el empaquetador del <a href="01-frontend-moderno.html">capítulo 1</a>, que nació en 2020 en el mundo de Vue. La versión estable es Vue 3.5 (la 3.5.46 es del 20 de noviembre de 2026); el proyecto fija la 3.5.45.</p><p>La pieza que distingue a Vue es el <b>componente de un solo archivo</b> (<i>Single-File Component</i>, SFC): un archivo <code>.vue</code> con tres bloques, la lógica en <code>&lt;script&gt;</code>, el marcado en <code>&lt;template&gt;</code> y, si hace falta, el estilo en <code>&lt;style&gt;</code>. Es la ficha del plato con todo en una hoja. Así queda la lógica del filtro:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;script setup&gt;</span>
+<span class="ln">import { computed, ref } from "vue";</span>
+<span class="ln">import { ESTADOS, filtrarPedidos, resumen } from "../../comun/filtrar.js";</span>
+<span class="ln"></span>
+<span class="ln">const props = defineProps({ pedidos: { type: Array, required: true } });</span>
+<span class="ln"></span>
+<span class="ln">const texto = ref("");          // estado: se lee con .value</span>
+<span class="ln">const estado = ref("todos");</span>
+<span class="ln"></span>
+<span class="ln">const visibles = computed(() =&gt;   // derivado</span>
+<span class="ln">  filtrarPedidos(props.pedidos, { estado: estado.value, texto: texto.value }),</span>
+<span class="ln">);</span>
+<span class="ln">&lt;/script&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Esto es la <b>API de composición</b> (<i>Composition API</i>), que llegó con Vue 3.0 en septiembre de 2020: un conjunto de funciones que se importan (<code>ref</code>, <code>computed</code>, <code>watch</code>, <code>onMounted</code>, <code>provide</code> e <code>inject</code>) en lugar de declarar el componente como un objeto con secciones fijas (<code>data</code>, <code>computed</code>, <code>methods</code>), que es la <b>API de opciones</b> (<i>Options API</i>) de Vue 2 y que sigue disponible. El atributo <code>setup</code> de <code>&lt;script setup&gt;</code>, estable desde Vue 3.2 (agosto de 2021), hace que todo lo que se declara arriba quede disponible en la plantilla sin escribir un <code>return</code>. Y <code>defineProps</code> declara las props que el componente recibe, como el <code>({ pedidos })</code> de la función de React.</p><p><code>ref("")</code> es una señal con otro nombre: en el script se lee y se escribe con <code>.value</code>, y Vue anota quién la leyó. En la plantilla no hace falta el <code>.value</code>: el compilador lo agrega. Vue también tiene <code>reactive()</code>, que vuelve reactivo un objeto entero gracias a los <code>Proxy</code> de JavaScript, y su propio <code>provide</code>/<code>inject</code> para pasar datos a un subárbol, la versión de Vue del contexto de React y del inyector de Angular.</p><p>Un archivo <code>.vue</code> no lo entiende el navegador. El plugin <code>@vitejs/plugin-vue</code> le pasa cada SFC al compilador de Vue durante el desarrollo y el empaquetado, y el compilador convierte la plantilla en una <b>función de dibujo</b> (<i>render function</i>) que produce nodos virtuales. Vue usa DOM virtual, como React, pero un DOM virtual <b>informado por el compilador</b>: como la plantilla dice de antemano qué partes nunca cambian (el título, los textos de las etiquetas), el compilador las guarda en una caché la primera vez y marca las partes dinámicas con una señal de qué mirar, así que al comparar árboles Vue salta lo estático. Y como sus <code>ref</code> son señales, sabe qué componentes leen qué datos y solo vuelve a dibujar esos.</p></div><figure class="fig fig-flujo" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:780px" role="img" aria-label="De un archivo .vue a la pantalla, en cinco pasos. Uno: FiltroPedidos.vue con tres bloques, script setup, template y style. Dos: el plugin de Vue para Vite separa los bloques. Tres: el compilador de Vue convierte la plantilla en una función de dibujo; el título y las etiquetas son estáticos y quedan en caché; el campo, el resumen y la lista son dinámicos y llevan una marca de qué mirar. Cuatro: el paquete que baja el navegador tiene el código del componente y el tiempo de ejecución de Vue, con reactividad y DOM virtual. Cinco: en el navegador, al escribir en Buscar cambia texto, se recalcula visibles y la función de dibujo compara solo los nodos dinámicos. Nota: el modo Vapor de Vue 3.6 compila sin DOM virtual.">
+<defs>
+<marker id="f07d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="22" class="t t-xs t-m">AL EMPAQUETAR (VITE)</text>
+<text x="560" y="22" class="t t-xs t-m">EN EL NAVEGADOR</text>
+<path d="M545 30V290" class="ln ln-d"/>
+<rect x="15" y="40" width="160" height="230" rx="8" class="caja"/>
+<text x="95" y="64" class="t t-s t-b" text-anchor="middle">① FiltroPedidos.vue</text>
+<rect x="30" y="80" width="130" height="48" rx="5" class="c-enl"/>
+<text x="95" y="109" class="t t-s t-mono k-enl" text-anchor="middle">&lt;script setup&gt;</text>
+<rect x="30" y="138" width="130" height="62" rx="5" class="c-enl"/>
+<text x="95" y="174" class="t t-s t-mono k-enl" text-anchor="middle">&lt;template&gt;</text>
+<rect x="30" y="210" width="130" height="44" rx="5" class="caja"/>
+<text x="95" y="237" class="t t-s t-mono t-m" text-anchor="middle">&lt;style&gt;</text>
+<path d="M175 155H188" class="ln" marker-end="url(#f07d3-a)"/>
+<rect x="190" y="40" width="160" height="230" rx="8" class="caja"/>
+<text x="270" y="64" class="t t-s t-b" text-anchor="middle">② @vitejs/plugin-vue</text>
+<text x="270" y="120" class="t t-s" text-anchor="middle">separa los</text>
+<text x="270" y="138" class="t t-s" text-anchor="middle">tres bloques y</text>
+<text x="270" y="156" class="t t-s" text-anchor="middle">llama al compilador</text>
+<text x="270" y="174" class="t t-s" text-anchor="middle">de Vue</text>
+<path d="M350 155H363" class="ln" marker-end="url(#f07d3-a)"/>
+<rect x="365" y="40" width="170" height="230" rx="8" class="caja"/>
+<text x="450" y="64" class="t t-s t-b" text-anchor="middle">③ compilador de Vue</text>
+<text x="450" y="86" class="t t-s t-m" text-anchor="middle">plantilla → función</text>
+<text x="450" y="102" class="t t-s t-m" text-anchor="middle">de dibujo</text>
+<rect x="378" y="116" width="144" height="56" rx="5" class="caja apagado"/>
+<text x="450" y="138" class="t t-s t-m" text-anchor="middle">título, etiquetas</text>
+<text x="450" y="158" class="t t-s t-mono t-m" text-anchor="middle">CACHED (estático)</text>
+<rect x="378" y="182" width="144" height="74" rx="5" class="c-enl"/>
+<text x="450" y="204" class="t t-s k-enl" text-anchor="middle">campo, resumen, lista</text>
+<text x="450" y="224" class="t t-s t-mono k-enl" text-anchor="middle">TEXT · KEYED</text>
+<text x="450" y="242" class="t t-s k-enl" text-anchor="middle">(dinámico)</text>
+<path d="M535 155H558" class="ln" marker-end="url(#f07d3-a)"/>
+<rect x="560" y="40" width="150" height="230" rx="8" class="caja"/>
+<text x="635" y="64" class="t t-s t-b" text-anchor="middle">④ el paquete</text>
+<rect x="573" y="84" width="124" height="60" rx="5" class="c-enl"/>
+<text x="635" y="110" class="t t-s k-enl" text-anchor="middle">el componente</text>
+<text x="635" y="128" class="t t-s k-enl" text-anchor="middle">compilado</text>
+<rect x="573" y="152" width="124" height="80" rx="5" class="caja"/>
+<text x="635" y="176" class="t t-s" text-anchor="middle">tiempo de</text>
+<text x="635" y="194" class="t t-s" text-anchor="middle">ejecución de Vue:</text>
+<text x="635" y="212" class="t t-s t-m" text-anchor="middle">reactividad y</text>
+<text x="635" y="228" class="t t-s t-m" text-anchor="middle">DOM virtual</text>
+<text x="635" y="256" class="t t-s t-mono" text-anchor="middle">74,0 kB</text>
+<path d="M710 155H723" class="ln" marker-end="url(#f07d3-a)"/>
+<rect x="725" y="40" width="160" height="230" rx="8" class="caja"/>
+<text x="805" y="64" class="t t-s t-b" text-anchor="middle">⑤ escribir «o»</text>
+<text x="805" y="96" class="t t-s t-mono" text-anchor="middle">texto.value cambia</text>
+<path d="M805 104V124" class="ln" marker-end="url(#f07d3-a)"/>
+<text x="805" y="142" class="t t-s t-mono" text-anchor="middle">visibles se recalcula</text>
+<path d="M805 150V170" class="ln" marker-end="url(#f07d3-a)"/>
+<text x="805" y="188" class="t t-s" text-anchor="middle">la función de dibujo</text>
+<text x="805" y="206" class="t t-s" text-anchor="middle">corre y compara solo</text>
+<text x="805" y="224" class="t t-s" text-anchor="middle">los nodos dinámicos</text>
+<rect x="15" y="300" width="870" height="60" rx="8" class="caja"/>
+<text x="35" y="325" class="t t-s t-b">El modo Vapor (Vue 3.6, todavía versión candidata en diciembre de 2026)</text>
+<text x="35" y="345" class="t t-s t-m">compila el mismo archivo .vue sin DOM virtual: actualiza cada nodo directamente, como Svelte.</text>
+</svg></div><figcaption><b>De un archivo <code>.vue</code> a la pantalla.</b> De izquierda a derecha, cinco pasos. ① <code>FiltroPedidos.vue</code> con sus tres bloques apilados: <code>&lt;script setup&gt;</code>, <code>&lt;template&gt;</code> y <code>&lt;style&gt;</code>. ② <code>@vitejs/plugin-vue</code>, dentro de Vite, separa los bloques. ③ El compilador de Vue convierte el <code>&lt;template&gt;</code> en una función de dibujo y marca lo estático (el título y las etiquetas, en gris) y lo dinámico (el campo, el resumen y la lista, en color). ④ El paquete que baja el navegador: el código del componente más el tiempo de ejecución de Vue (reactividad y DOM virtual). ⑤ En el navegador, al escribir en «Buscar», cambia <code>texto</code>, se recalcula <code>visibles</code> y la función de dibujo compara solo los nodos dinámicos. Debajo de la flecha entre ④ y ⑤, una nota: «el modo Vapor, en Vue 3.6, compila sin DOM virtual».</figcaption></figure><div class="prose"><p>El ecosistema oficial de Vue es más chico que el de React pero más coordinado: Vue Router para las rutas, Pinia para el estado global (el lugar que en React ocupan Zustand o Redux, del <a href="04-estado.html">capítulo 4</a>) y Nuxt como <i>metaframework</i>, el equivalente de Next.js. Vue 3.6, que en diciembre de 2026 todavía está como versión candidata (<i>release candidate</i>), trae el <b>modo Vapor</b> (<i>Vapor Mode</i>): una forma opcional de compilar los componentes sin DOM virtual, con actualizaciones directas a cada nodo, como hace Svelte.</p></div></section>
+<section><h2>Svelte: un compilador y las runas</h2><div class="prose"><p><b>Svelte</b> lo publicó Rich Harris en noviembre de 2016 con una pregunta: si un compilador ve la plantilla completa, sabe de antemano qué nodo depende de qué variable, así que puede generar el código que actualiza exactamente ese nodo. No necesita un DOM virtual ni comparar árboles en el navegador, porque el trabajo de averiguar qué cambia se hizo antes, al empaquetar. Es el cocinero que prepara todo la noche anterior.</p><p>Svelte 5, publicado el 22 de octubre de 2024, cambió la forma de declarar la reactividad con las <b>runas</b> (<i>runes</i>): símbolos que empiezan con <code>$</code> y que el compilador reconoce. La versión de diciembre de 2026 es la 5.60; el proyecto fija la 5.57.3, publicada en octubre de 2026. El filtro queda así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;script&gt;</span>
+<span class="ln">  import { ESTADOS, filtrarPedidos, resumen } from "../../comun/filtrar.js";</span>
+<span class="ln"></span>
+<span class="ln">  let { pedidos } = $props();</span>
+<span class="ln"></span>
+<span class="ln">  let texto = $state("");          // estado: una variable común</span>
+<span class="ln">  let estado = $state("todos");</span>
+<span class="ln"></span>
+<span class="ln">  const visibles = $derived(filtrarPedidos(pedidos, { estado, texto }));</span>
+<span class="ln">&lt;/script&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Es el más corto de los cuatro, y se lee casi como JavaScript sin framework. <code>$state</code> declara una variable reactiva que se lee y se escribe sin <code>.value</code> ni paréntesis; <code>$derived</code> declara un valor que se recalcula cuando cambia lo que usa; <code>$props</code> recibe las props; y <code>$effect</code>, que el filtro no necesita, ejecuta código cuando cambian sus dependencias, como el <code>useEffect</code> de React. Por dentro, las runas son señales: el compilador convierte <code>let texto = $state("")</code> en una señal y cada lectura de <code>texto</code> en una lectura que anota dependencias. El programador escribe variables; el compilador escribe las señales.</p><p>Antes de Svelte 5, la reactividad la decidía el compilador mirando las asignaciones (<code>let</code> era reactivo dentro de un componente y <code>$:</code> marcaba los valores derivados), lo que funcionaba en un componente pero no fuera de él. Las runas también funcionan en archivos <code>.svelte.js</code>, así que la lógica reactiva se puede sacar del componente y reutilizar, como un hook propio de React.</p></div><figure class="fig fig-flujo" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:780px" role="img" aria-label="Svelte: el trabajo se hace al empaquetar. Franja de arriba, al empaquetar en tu máquina: uno, FiltroPedidos.svelte entra al plugin de Svelte para Vite; dos, el plugin llama al compilador; tres, el compilador lee las runas y la plantilla y produce JavaScript que crea los nodos una vez y ata cada parte dinámica a la señal que lee: el campo a texto, el resumen a visibles y el bloque each a visibles. Franja de abajo, en el navegador: cuatro, se escribe una letra en Buscar; cinco, cambia la señal texto; seis, se recalcula visibles; siete, se actualizan solo el texto del resumen y las filas que entran o salen del bloque each. Sin DOM virtual; el paquete del filtro pesa 43,4 kilobytes.">
+<defs>
+<marker id="f07d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f07d4-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker>
+</defs>
+<rect x="10" y="12" width="880" height="190" rx="10" class="d-sis"/>
+<text x="26" y="34" class="t t-xs k-sis">AL EMPAQUETAR (EN TU MÁQUINA, UNA VEZ)</text>
+<rect x="26" y="50" width="170" height="130" rx="8" class="caja"/>
+<text x="111" y="74" class="t t-s t-b" text-anchor="middle">① FiltroPedidos.svelte</text>
+<text x="111" y="102" class="t t-s t-mono" text-anchor="middle">$state · $derived</text>
+<text x="111" y="122" class="t t-s t-mono" text-anchor="middle">$props</text>
+<text x="111" y="148" class="t t-s t-m" text-anchor="middle">plantilla con</text>
+<text x="111" y="164" class="t t-s t-mono t-m" text-anchor="middle">bind:value · {#each}</text>
+<path d="M196 115H232" class="ln" marker-end="url(#f07d4-a)"/>
+<rect x="234" y="50" width="170" height="130" rx="8" class="caja"/>
+<text x="319" y="74" class="t t-s t-b" text-anchor="middle">② compilador</text>
+<text x="319" y="104" class="t t-s" text-anchor="middle">llamado por</text>
+<text x="319" y="122" class="t t-s t-mono" text-anchor="middle">vite-plugin-svelte</text>
+<text x="319" y="148" class="t t-s t-m" text-anchor="middle">sabe qué nodo</text>
+<text x="319" y="164" class="t t-s t-m" text-anchor="middle">lee qué variable</text>
+<path d="M404 115H440" class="ln" marker-end="url(#f07d4-a)"/>
+<rect x="442" y="50" width="432" height="130" rx="8" class="caja"/>
+<text x="458" y="74" class="t t-s t-b">③ JavaScript que crea los nodos una vez y los ata a sus señales</text>
+<rect x="458" y="88" width="120" height="34" rx="17" class="c-tra"/>
+<text x="518" y="110" class="t t-s t-mono k-tra" text-anchor="middle">texto</text>
+<rect x="458" y="134" width="120" height="34" rx="17" class="c-tra"/>
+<text x="518" y="156" class="t t-s t-mono k-tra" text-anchor="middle">visibles</text>
+<rect x="700" y="84" width="160" height="26" rx="5" class="caja"/>
+<text x="780" y="102" class="t t-s" text-anchor="middle">campo «Buscar»</text>
+<rect x="700" y="116" width="160" height="26" rx="5" class="caja"/>
+<text x="780" y="134" class="t t-s" text-anchor="middle">texto del resumen</text>
+<rect x="700" y="148" width="160" height="26" rx="5" class="caja"/>
+<text x="780" y="166" class="t t-s t-mono" text-anchor="middle">{#each} filas</text>
+<path d="M578 105H698" class="ln s-tra"/>
+<path d="M578 151C640 151 640 129 698 129" class="ln s-tra"/>
+<path d="M578 151C640 151 640 161 698 161" class="ln s-tra"/>
+<text x="606" y="98" class="t t-xs t-m">hilos</text>
+<rect x="10" y="222" width="880" height="150" rx="10" class="d-casa"/>
+<text x="26" y="244" class="t t-xs k-casa">EN EL NAVEGADOR (CADA VEZ QUE ESCRIBES)</text>
+<rect x="26" y="262" width="180" height="56" rx="8" class="caja"/>
+<text x="116" y="286" class="t t-s t-b" text-anchor="middle">④ escribes una letra</text>
+<text x="116" y="304" class="t t-s t-m" text-anchor="middle">en «Buscar»</text>
+<path d="M206 290H234" class="ln" marker-end="url(#f07d4-a)"/>
+<rect x="236" y="262" width="170" height="56" rx="28" class="c-tra"/>
+<text x="321" y="286" class="t t-s t-b k-tra" text-anchor="middle">⑤ cambia texto</text>
+<text x="321" y="304" class="t t-s t-mono k-tra" text-anchor="middle">$.set(texto, …)</text>
+<path d="M406 290H434" class="ln s-tra" marker-end="url(#f07d4-t)"/>
+<rect x="436" y="262" width="170" height="56" rx="28" class="c-tra"/>
+<text x="521" y="286" class="t t-s t-b k-tra" text-anchor="middle">⑥ se recalcula</text>
+<text x="521" y="304" class="t t-s t-mono k-tra" text-anchor="middle">visibles</text>
+<path d="M606 290H634" class="ln s-tra" marker-end="url(#f07d4-t)"/>
+<rect x="636" y="262" width="238" height="56" rx="8" class="caja"/>
+<text x="755" y="286" class="t t-s t-b" text-anchor="middle">⑦ se actualizan solo el resumen</text>
+<text x="755" y="304" class="t t-s" text-anchor="middle">y las filas que entran o salen</text>
+<text x="26" y="350" class="t t-s t-m">Sin DOM virtual ni comparación de árboles. El título y las etiquetas no se ejecutan otra vez. Paquete del filtro: 43,4 kB.</text>
+</svg></div><figcaption><b>Svelte: el trabajo se hace al empaquetar.</b> Dos franjas horizontales. Arriba, «al empaquetar (en tu máquina)»: ① <code>FiltroPedidos.svelte</code> entra a ② <code>@sveltejs/vite-plugin-svelte</code>, que llama al compilador de Svelte; ③ el compilador lee las runas y la plantilla y produce JavaScript que crea los nodos una vez y ata cada texto dinámico a la señal que lee (dibujado como tres hilos: el campo con <code>texto</code>, el resumen con <code>visibles</code> y el bloque <code>{#each}</code> con <code>visibles</code>). Abajo, «en el navegador»: ④ se escribe una letra en «Buscar»; ⑤ cambia la señal <code>texto</code>; ⑥ se recalcula <code>visibles</code>; ⑦ se actualizan solo el texto del resumen y las filas que entran o salen del bloque <code>{#each}</code>. A la derecha, una nota: «sin DOM virtual y con un tiempo de ejecución pequeño: el paquete del filtro pesa 43,4 kB».</figcaption></figure><div class="prose"><p>El ecosistema gira alrededor de <b>SvelteKit</b>, su <i>metaframework</i>, con rutas, carga de datos y renderizado en el servidor (dónde se renderiza, y qué son SSR, SSG e islas, está en <a href="https://aaramirez.github.io/aplicaciones-web/14-de-vuelta-al-servidor.html" target="_blank" rel="noopener">Aplicaciones web, cap. 14 «De vuelta al servidor»</a>). Es el más chico de los cuatro en bibliotecas de terceros y en ofertas de trabajo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Lo que generan los compiladores de Vue y de Svelte</h3></div><p>Vas a pegar una versión reducida del filtro en las áreas de pruebas (<i>playgrounds</i>) oficiales de Vue y de Svelte, que corren en el navegador sin instalar nada ni registrarte, y a mirar el JavaScript que produce cada compilador.</p><ol class="steps"><li><span>Abre <a href="https://play.vuejs.org/" target="_blank" rel="noopener">play.vuejs.org</a>. Reemplaza el contenido de <code>App.vue</code> por este componente:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;script setup&gt;</span>
+<span class="ln">import { ref, computed } from 'vue'</span>
+<span class="ln">const pedidos = [</span>
+<span class="ln">  { pedidoId: 59521, estado: 'entregado', total: '173.70' },</span>
+<span class="ln">  { pedidoId: 59530, estado: 'pagado', total: '48.90' },</span>
+<span class="ln">  { pedidoId: 59536, estado: 'creado', total: '111.70' }</span>
+<span class="ln">]</span>
+<span class="ln">const texto = ref('')</span>
+<span class="ln">const visibles = computed(() =&gt; pedidos.filter(p =&gt; String(p.pedidoId).includes(texto.value)))</span>
+<span class="ln">&lt;/script&gt;</span>
+<span class="ln"></span>
+<span class="ln">&lt;template&gt;</span>
+<span class="ln">  &lt;h1&gt;Pedidos&lt;/h1&gt;</span>
+<span class="ln">  &lt;input v-model="texto" placeholder="Número"&gt;</span>
+<span class="ln">  &lt;p&gt;{{ visibles.length }} pedidos&lt;/p&gt;</span>
+<span class="ln">  &lt;ul&gt;&lt;li v-for="p in visibles" :key="p.pedidoId"&gt;{{ p.pedidoId }} · {{ p.estado }}&lt;/li&gt;&lt;/ul&gt;</span>
+<span class="ln">&lt;/template&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Escribe «595» y después «5953» en la vista previa. Luego abre la pestaña <b>JS</b> del panel de salida, busca la función que devuelve <code>setup</code> y, dentro, la línea del <code>h1</code> y los comentarios en mayúsculas que acompañan a los números (<code>/* TEXT */</code>, <code>/* CACHED */</code>).</span></li><li><span>Abre <a href="https://svelte.dev/playground" target="_blank" rel="noopener">svelte.dev/playground</a>. Reemplaza el contenido de <code>App.svelte</code> por la versión de Svelte:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;script&gt;</span>
+<span class="ln">  const pedidos = [</span>
+<span class="ln">    { pedidoId: 59521, estado: 'entregado', total: '173.70' },</span>
+<span class="ln">    { pedidoId: 59530, estado: 'pagado', total: '48.90' },</span>
+<span class="ln">    { pedidoId: 59536, estado: 'creado', total: '111.70' }</span>
+<span class="ln">  ];</span>
+<span class="ln">  let texto = $state('');</span>
+<span class="ln">  const visibles = $derived(pedidos.filter(p =&gt; String(p.pedidoId).includes(texto)));</span>
+<span class="ln">&lt;/script&gt;</span>
+<span class="ln"></span>
+<span class="ln">&lt;h1&gt;Pedidos&lt;/h1&gt;</span>
+<span class="ln">&lt;input bind:value={texto} placeholder="Número"&gt;</span>
+<span class="ln">&lt;p&gt;{visibles.length} pedidos&lt;/p&gt;</span>
+<span class="ln">&lt;ul&gt;{#each visibles as p (p.pedidoId)}&lt;li&gt;{p.pedidoId} · {p.estado}&lt;/li&gt;{/each}&lt;/ul&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="4" style="counter-reset:st 3"><li><span>Prueba el filtro en el resultado y abre la pestaña <b>JS output</b>. Busca <code>$.state</code>, <code>$.derived</code>, <code>$.get</code>, <code>$.template_effect</code> y <code>$.each</code>.</span></li></ol><p><b>Qué observar:</b> en Vue, el título se crea una sola vez y se guarda en <code>_cache</code>, con la marca <code>-1 /* CACHED */</code>: el compilador sabe que nunca cambia. El párrafo lleva <code>1 /* TEXT */</code> y cada fila también: es una marca (<i>patch flag</i>) que le dice al DOM virtual que solo mire el texto, y la lista lleva <code>128 /* KEYED_FRAGMENT */</code> porque tiene claves. En Svelte no hay función de dibujo ni nodos virtuales: la plantilla se convirtió en un trozo de HTML (<code>$.from_html</code>) que se clona una vez, <code>texto</code> se volvió <code>$.state('')</code>, cada lectura es un <code>$.get(texto)</code> y cada texto dinámico quedó dentro de un <code>$.template_effect</code> que solo vuelve a correr cuando cambian las señales que lee. Así se compila con Vue 3.5 y Svelte 5.57; los nombres del código generado cambian entre versiones, y si no los encuentras, busca dónde aparece la palabra <code>texto</code>.</p></div></section>
+<section><h2>Plantillas frente a JSX</h2><div class="prose"><p>Hasta aquí faltaba la vista. React la escribe con <b>JSX</b> (<i>JavaScript XML</i>), una extensión de la sintaxis de JavaScript en la que el marcado es una expresión más: el compilador la convierte en llamadas a funciones que crean elementos, como contó <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12 «React y el DOM virtual»</a>. Angular, Vue y Svelte usan <b>plantillas</b> (<i>templates</i>): HTML con una sintaxis extra para los datos, las condiciones y las repeticiones, que el compilador del framework entiende. La misma lista de pedidos en los cuatro:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// React (JSX): un map de JavaScript y la prop key</span>
+<span class="ln">{visibles.map((p) =&gt; (</span>
+<span class="ln">  &lt;li key={p.pedidoId}&gt;&lt;span&gt;{p.pedidoId}&lt;/span&gt;&lt;span className="estado"&gt;{p.estado}&lt;/span&gt;&lt;/li&gt;</span>
+<span class="ln">))}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"></span>
+<span class="ln">@for (p of visibles(); track p.pedidoId) {</span>
+<span class="ln">  &lt;li&gt;&lt;span&gt;{{ p.pedidoId }}&lt;/span&gt;&lt;span class="estado"&gt;{{ p.estado }}&lt;/span&gt;&lt;/li&gt;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">&lt;li v-for="p in visibles" :key="p.pedidoId"&gt;&lt;span&gt;{{ p.pedidoId }}&lt;/span&gt;&lt;span class="estado"&gt;{{ p.estado }}&lt;/span&gt;&lt;/li&gt;</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">{#each visibles as p (p.pedidoId)}</span>
+<span class="ln">  &lt;li&gt;&lt;span&gt;{p.pedidoId}&lt;/span&gt;&lt;span class="estado"&gt;{p.estado}&lt;/span&gt;&lt;/li&gt;</span>
+<span class="ln">{/each}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los cuatro piden una <b>clave</b> (<i>key</i>) que identifique cada fila, por la misma razón del <a href="02-componentes.html">capítulo 2</a>: sin ella, el framework no sabe si el pedido que ahora está segundo es el mismo que antes estaba tercero. Angular la exige: su bloque <code>@for</code>, que existe desde Angular 17 (noviembre de 2023) y reemplazó a la directiva <code>*ngFor</code>, no compila sin <code>track</code>.</p><p>Lo que cambia es cómo se escribe cada cosa. En el campo de texto, React necesita el par <code>value</code> y <code>onChange</code>; Angular escribe el dato que baja entre corchetes y el evento que sube entre paréntesis (<code>[value]="texto()"</code> y <code>(input)="…"</code>); Vue y Svelte tienen un <b>enlace bidireccional</b> (<i>two-way binding</i>) declarativo, <code>v-model="texto"</code> y <code>bind:value={texto}</code>, que hace las dos cosas. Angular también lo tiene con <code>[(ngModel)]</code>, la «banana en una caja», si se importa su módulo de formularios. Abajo de la sintaxis, los cuatro mantienen el flujo en un solo sentido: el dato baja del estado a la vista y el evento sube de la vista al estado.</p><div class="tbl"><table><thead><tr><th></th><th>React (JSX)</th><th>Angular</th><th>Vue</th><th>Svelte</th></tr></thead><tbody><tr><td>Mostrar un dato</td><td><code>{p.total}</code></td><td><code>{{ p.total }}</code></td><td><code>{{ p.total }}</code></td><td><code>{p.total}</code></td></tr><tr><td>Atributo dinámico</td><td><code>value={texto}</code></td><td><code>[value]="texto()"</code></td><td><code>:value="texto"</code></td><td><code>value={texto}</code></td></tr><tr><td>Evento</td><td><code>onChange={…}</code></td><td><code>(input)="…"</code></td><td><code>@input="…"</code></td><td><code>oninput={…}</code></td></tr><tr><td>Enlace en los dos sentidos</td><td>no tiene</td><td><code>[(ngModel)]</code></td><td><code>v-model</code></td><td><code>bind:value</code></td></tr><tr><td>Condición</td><td><code>{x &amp;&amp; &lt;p/&gt;}</code> o <code>? :</code></td><td><code>@if (x) { }</code></td><td><code>v-if="x"</code></td><td><code>{#if x}…{/if}</code></td></tr><tr><td>Repetición</td><td><code>.map()</code> con <code>key</code></td><td><code>@for</code> con <code>track</code></td><td><code>v-for</code> con <code>:key</code></td><td><code>{#each}</code> con <code>(clave)</code></td></tr></tbody></table></div><p>¿Cuál es mejor? Cada uno compra algo distinto. JSX es JavaScript: cualquier cosa que se puede hacer con funciones, variables y <code>map</code> se puede hacer en la vista, y TypeScript la revisa sin herramientas extra. Las plantillas son más limitadas a propósito, y esa limitación es la que deja al compilador analizarlas: saber qué es estático, qué depende de qué señal y qué nodos crear. También se leen más cerca del HTML, lo que ayuda a quien llega desde <a href="https://aaramirez.github.io/paginas-web/temario.html" target="_blank" rel="noopener">Páginas web</a>. Para revisar los tipos dentro de una plantilla, cada framework trae su herramienta: Angular con su compilador en modo estricto (<code>strictTemplates</code>), Vue con <code>vue-tsc</code> y Svelte con <code>svelte-check</code>. Vue, además, acepta JSX si alguien lo prefiere.</p></div></section>
+<section><h2>Reactividad: DOM virtual frente a señales. El origen de cada idea está en Aplicaciones web</h2><div class="prose"><p>Queda la diferencia más profunda: qué pasa cuando Olga escribe una letra en «Buscar». La historia de las dos ideas, el DOM virtual de React (2013) y las señales que vienen de los observables de Knockout (2010), está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12</a> y <a href="https://aaramirez.github.io/aplicaciones-web/13-despues-de-react.html" target="_blank" rel="noopener">cap. 13 «Después de React»</a>, con un laboratorio que cuenta el trabajo de cada una en una lista de mil tareas. Aquí se ve en el filtro.</p><p><b>En React</b>, <code>setTexto("o")</code> marca el componente para un nuevo render. React vuelve a ejecutar la función <code>FiltroPedidos</code> entera: recalcula <code>visibles</code> con <code>filtrarPedidos</code>, arma de nuevo el árbol de elementos (el título, las etiquetas, los siete <code>&lt;option&gt;</code> y cinco elementos por cada pedido visible) y lo compara con el anterior para descubrir qué cambió: unas filas que salen y el texto del resumen. Solo eso toca en el DOM real. El trabajo de comparar crece con el tamaño de lo que el componente dibuja, aunque cambie poco. El compilador de React, estable desde su versión 1.0 de octubre de 2025, agrega memorizaciones solo para saltar partes que no cambiaron, sin abandonar el modelo de «volver a describir todo».</p><p><b>Con señales</b>, <code>texto</code> sabe quién la lee. Al cambiar, avisa a <code>visibles</code>, que se recalcula, y <code>visibles</code> avisa a los dos lugares de la pantalla que dependen de ella: el texto del resumen y el bloque de la lista, que agrega o quita filas según su clave. El título, las etiquetas y la lista de estados no se ejecutan ni se comparan, porque no leen <code>texto</code>. Así funcionan Angular con sus señales y Svelte con sus runas. Vue está en el medio: sus <code>ref</code> son señales, así que sabe que solo <code>FiltroPedidos</code> depende de <code>texto</code>, pero dentro de ese componente vuelve a ejecutar la función de dibujo y compara, con la ayuda del compilador, solo los nodos dinámicos.</p></div><figure class="fig fig-comparacion" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:780px" role="img" aria-label="Escribir una letra en Buscar: DOM virtual y señales. Columna izquierda, DOM virtual, React: uno, setTexto; dos, se vuelve a ejecutar FiltroPedidos; tres, se crea un árbol nuevo con todos los nodos: título, etiquetas, siete opciones y cinco nodos por pedido visible; cuatro, se compara con el árbol anterior nodo por nodo; cinco, se escriben en el DOM las filas que salen y el texto del resumen. Columna derecha, señales, Angular y Svelte, y Vue a nivel de componente: uno, la señal texto cambia; dos, se recalcula visibles; tres, se avisa solo a sus dos lectores, el resumen y el bloque de la lista, y el resto no se ejecuta; cuatro, las mismas escrituras en el DOM. Abajo: las escrituras en el DOM son las mismas en los cuatro; cambia el trabajo para encontrarlas.">
+<defs>
+<marker id="f07d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="10" y="12" width="430" height="44" rx="8" class="c-apl"/>
+<text x="225" y="40" class="t t-b k-apl" text-anchor="middle">DOM virtual (React)</text>
+<rect x="460" y="12" width="430" height="44" rx="8" class="c-tra"/>
+<text x="675" y="40" class="t t-b k-tra" text-anchor="middle">Señales (Angular, Svelte; Vue por componente)</text>
+<text x="24" y="86" class="t t-s"><tspan class="t-b">①</tspan> <tspan class="t-mono">setTexto("o")</tspan></text>
+<text x="24" y="112" class="t t-s"><tspan class="t-b">②</tspan> se vuelve a ejecutar <tspan class="t-mono">FiltroPedidos()</tspan> entera</text>
+<text x="24" y="138" class="t t-s"><tspan class="t-b">③</tspan> se crea un árbol nuevo con todos los nodos</text>
+<g>
+<rect x="190" y="152" width="70" height="22" rx="4" class="c-apl"/><text x="225" y="167" class="t t-xs k-apl" text-anchor="middle">section</text>
+<path d="M225 174V186M75 186H375M75 186V196M150 186V196M225 186V196M300 186V196M375 186V196" class="ln s-apl"/>
+<rect x="45" y="196" width="60" height="20" rx="4" class="c-apl"/><text x="75" y="210" class="t t-xs k-apl" text-anchor="middle">h1</text>
+<rect x="120" y="196" width="60" height="20" rx="4" class="c-apl"/><text x="150" y="210" class="t t-xs k-apl" text-anchor="middle">labels</text>
+<rect x="195" y="196" width="60" height="20" rx="4" class="c-apl"/><text x="225" y="210" class="t t-xs k-apl" text-anchor="middle">7 option</text>
+<rect x="270" y="196" width="60" height="20" rx="4" class="c-apl"/><text x="300" y="210" class="t t-xs k-apl" text-anchor="middle">p</text>
+<rect x="345" y="196" width="60" height="20" rx="4" class="c-apl"/><text x="375" y="210" class="t t-xs k-apl" text-anchor="middle">ul</text>
+<path d="M375 216V226M330 226H420M330 226V234M375 226V234M420 226V234" class="ln s-apl"/>
+<rect x="318" y="234" width="24" height="16" rx="3" class="c-apl"/><rect x="363" y="234" width="24" height="16" rx="3" class="c-apl"/><rect x="408" y="234" width="24" height="16" rx="3" class="c-apl"/>
+<text x="375" y="266" class="t t-xs t-m" text-anchor="middle">5 nodos por fila</text>
+</g>
+<text x="24" y="296" class="t t-s"><tspan class="t-b">④</tspan> se compara con el árbol anterior, nodo por nodo</text>
+<text x="24" y="322" class="t t-s"><tspan class="t-b">⑤</tspan> se escriben las filas que salen y el resumen</text>
+<path d="M450 70V380" class="ln ln-d"/>
+<text x="474" y="86" class="t t-s"><tspan class="t-b">①</tspan> cambia la señal <tspan class="t-mono">texto</tspan></text>
+<rect x="490" y="112" width="110" height="34" rx="17" class="c-tra"/><text x="545" y="134" class="t t-s t-mono k-tra" text-anchor="middle">texto</text>
+<path d="M600 129H636" class="ln s-tra" marker-end="url(#f07d5-a)"/>
+<rect x="638" y="112" width="110" height="34" rx="17" class="c-tra"/><text x="693" y="134" class="t t-s t-mono k-tra" text-anchor="middle">visibles</text>
+<text x="474" y="174" class="t t-s"><tspan class="t-b">②</tspan> se recalcula <tspan class="t-mono">visibles</tspan></text>
+<text x="474" y="200" class="t t-s"><tspan class="t-b">③</tspan> avisa solo a sus dos lectores</text>
+<path d="M693 146C693 210 600 210 560 226M693 146C693 210 760 210 800 226" class="ln s-tra"/>
+<rect x="490" y="226" width="140" height="28" rx="5" class="c-tra"/><text x="560" y="245" class="t t-s k-tra" text-anchor="middle">texto del resumen</text>
+<rect x="730" y="226" width="140" height="28" rx="5" class="c-tra"/><text x="800" y="245" class="t t-s k-tra" text-anchor="middle">bloque de la lista</text>
+<rect x="490" y="264" width="380" height="24" rx="5" class="caja apagado"/><text x="680" y="281" class="t t-s t-m" text-anchor="middle">título, etiquetas y opciones: no se ejecutan</text>
+<text x="474" y="322" class="t t-s"><tspan class="t-b">④</tspan> las mismas escrituras en el DOM</text>
+<text x="474" y="348" class="t t-s t-m">En Vue: solo FiltroPedidos se vuelve a dibujar, y compara</text>
+<text x="474" y="366" class="t t-s t-m">solo los nodos que su compilador marcó como dinámicos.</text>
+<rect x="10" y="396" width="880" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="450" y="421" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">Las escrituras en el DOM son las mismas en los cuatro frameworks.</text>
+<text x="450" y="439" class="t t-s" text-anchor="middle" style="fill:var(--good)">Lo que cambia es el trabajo para encontrarlas.</text>
+</svg></div><figcaption><b>Escribir una letra en «Buscar»: DOM virtual y señales.</b> Dos columnas. Izquierda, «DOM virtual (React)»: ① <code>setTexto</code> → ② se vuelve a ejecutar <code>FiltroPedidos</code> → ③ se crea un árbol nuevo con todos los nodos (título, etiquetas, siete opciones y cinco nodos por pedido visible), dibujado como un árbol completo en color → ④ se compara con el árbol anterior, nodo por nodo → ⑤ se escriben en el DOM las filas que salen y el texto del resumen. Derecha, «señales (Angular y Svelte; Vue a nivel de componente)»: ① la señal <code>texto</code> cambia → ② se recalcula <code>visibles</code> → ③ se avisa solo a sus dos lectores, el resumen y el bloque de la lista; el resto del árbol, en gris, no se ejecuta → ④ las mismas escrituras en el DOM. Abajo, una franja común: «las escrituras en el DOM son las mismas en los cuatro; cambia el trabajo para encontrarlas».</figcaption></figure><div class="prose"><p>Para el filtro del panel, con 40 pedidos, la diferencia no se nota: los cuatro responden al instante. Se nota en pantallas con miles de nodos que cambian seguido (una tabla de pedidos que se actualiza en vivo, un tablero) y en el tamaño del paquete, porque un framework que compila más necesita menos código en el navegador. El <a href="10-rendimiento.html">capítulo 10</a> muestra cómo se mide eso con las Core Web Vitals, que es lo que importa al final: lo que siente la persona, no el número de comparaciones.</p></div><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cuatro implementaciones lado a lado: el mismo filtro de pedidos en React, Angular, Vue y Svelte</h3></div><p class="hint">Escribe en «Buscar» o elige un estado: el filtro funciona con los 40 pedidos del proyecto. Elige un framework para ver su código y toca «Estado», «Derivado», «Vista» o «Evento» para resaltar dónde está cada concepto en los cuatro. Debajo, el trabajo que hace cada framework por tu último cambio (componentes ejecutados, nodos virtuales, comparaciones, valores derivados y escrituras en el DOM, según un modelo simplificado del laboratorio) y el tamaño del paquete de cada versión, medido en el proyecto el 2 de diciembre de 2026.</p><style>
+[id="07-lab-1"] .c07a-fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 16px;margin:4px 0 8px}
+[id="07-lab-1"] .c07a-fila label{display:grid;gap:4px;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="07-lab-1"] .c07a-fila input{font:500 .95rem var(--f-body);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-width:0}
+[id="07-lab-1"] .c07a-res{font:700 .95rem var(--f-body);margin:4px 0}
+[id="07-lab-1"] ul.c07a-lista{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px;max-height:190px;overflow:auto}
+[id="07-lab-1"] ul.c07a-lista li{display:flex;flex-wrap:wrap;gap:4px 10px;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:500 .8rem var(--f-body);min-width:0}
+[id="07-lab-1"] ul.c07a-lista li b{font-family:var(--f-mono)}
+[id="07-lab-1"] ul.c07a-lista li span{overflow-wrap:anywhere}
+[id="07-lab-1"] ul.c07a-lista li.c07a-nueva{border-color:var(--good);background:var(--good-soft)}
+[id="07-lab-1"] .c07a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:12px 0 6px}
+[id="07-lab-1"] pre.c07a-cod{margin:6px 0 0;padding:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow-x:auto;font:500 .76rem/1.5 var(--f-mono)}
+[id="07-lab-1"] pre.c07a-cod span{display:block;padding:0 10px;white-space:pre;border-left:4px solid transparent}
+[id="07-lab-1"] pre.c07a-cod span.c07a-on{background:var(--accent-soft);border-left-color:var(--accent)}
+[id="07-lab-1"] .c07a-tbl{overflow-x:auto}
+[id="07-lab-1"] .c07a-tbl table{border-collapse:collapse;width:100%;font:500 .8rem var(--f-body)}
+[id="07-lab-1"] .c07a-tbl th,[id="07-lab-1"] .c07a-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right;white-space:nowrap}
+[id="07-lab-1"] .c07a-tbl th:first-child,[id="07-lab-1"] .c07a-tbl td:first-child{text-align:left;white-space:normal}
+[id="07-lab-1"] .c07a-tbl th{font:700 .68rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+[id="07-lab-1"] .c07a-tbl td.c07a-dom{font-weight:700;color:var(--good)}
+[id="07-lab-1"] .c07a-barras{display:grid;gap:8px}
+[id="07-lab-1"] .c07a-barra{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;align-items:center;font:600 .8rem var(--f-display)}
+[id="07-lab-1"] .c07a-pista{position:relative;height:24px;background:var(--paper);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+[id="07-lab-1"] .c07a-pista i{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft);border-right:2px solid var(--accent)}
+[id="07-lab-1"] .c07a-pista i.c07a-gz{background:var(--accent);opacity:.55;border:0}
+[id="07-lab-1"] .c07a-pista em{position:absolute;left:6px;top:3px;font:600 .74rem var(--f-mono);font-style:normal;color:var(--ink)}
+[id="07-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">Los 40 pedidos son los de la API simulada del proyecto. El filtro es uno solo; lo que cambia abajo es cómo lo escribe y lo actualiza cada framework.</p>
+<div class="c07a-fila">
+  <label>Buscar (número o producto)<input id="c07a-q" type="text" autocomplete="off" placeholder="por ejemplo, parlante"></label>
+  <label>Estado<select id="c07a-est"></select></label>
+</div>
+<p class="c07a-res" id="c07a-res"></p>
+<ul class="c07a-lista" id="c07a-lista" aria-label="Pedidos que cumplen el filtro"></ul>
+
+<span class="c07a-rot">El código de cada framework</span>
+<div class="btns" id="c07a-fw" role="group" aria-label="Framework">
+  <button type="button" data-v="react" aria-pressed="true">React</button>
+  <button type="button" data-v="angular" aria-pressed="false">Angular</button>
+  <button type="button" data-v="vue" aria-pressed="false">Vue</button>
+  <button type="button" data-v="svelte" aria-pressed="false">Svelte</button>
+</div>
+<div class="btns" id="c07a-con" role="group" aria-label="Resaltar un concepto" style="margin-top:6px">
+  <button type="button" data-v="e" aria-pressed="true">Estado</button>
+  <button type="button" data-v="d" aria-pressed="false">Derivado</button>
+  <button type="button" data-v="v" aria-pressed="false">Vista</button>
+  <button type="button" data-v="ev" aria-pressed="false">Evento</button>
+</div>
+<pre class="c07a-cod" id="c07a-cod" tabindex="0" aria-label="Código del filtro"></pre>
+
+<span class="c07a-rot">El trabajo por tu último cambio (modelo simplificado del laboratorio)</span>
+<div class="c07a-tbl"><table>
+  <thead><tr><th scope="col"></th><th scope="col">React</th><th scope="col">Angular</th><th scope="col">Vue</th><th scope="col">Svelte</th></tr></thead>
+  <tbody id="c07a-trabajo"></tbody>
+</table></div>
+
+<span class="c07a-rot">El paquete de producción de cada versión (medido en el proyecto)</span>
+<div class="c07a-barras" id="c07a-barras"></div>
+<p class="hint">Barra clara: JavaScript minificado; barra oscura: el mismo archivo con gzip. Medido el 2 de diciembre de 2026 con React 19.3.1, Angular 21.2.26, Vue 3.5.45 y Svelte 5.57.3; incluye los 7,1 kB de los pedidos.</p>
+<div class="readout texto" id="c07a-out" aria-live="polite"></div></div></section>
+<section><h2>Cómo elegir: equipo, tamaño del proyecto y ecosistema</h2><div class="prose"><p>Con el filtro escrito cuatro veces, se ve lo que <a href="https://aaramirez.github.io/aplicaciones-web/13-despues-de-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 13</a> anunciaba: los cuatro comparten casi todo. Componentes que reciben props y se componen, un estado del que se deriva la vista, claves para las listas, el flujo en un solo sentido y alguna forma de reactividad. Cambian la sintaxis, cuánto viene incluido y el mecanismo para enterarse de los cambios. Quien entendió el filtro en React lee el de Svelte en minutos; lo que lleva más tiempo es el ecosistema de cada uno.</p><p>Los tamaños del paquete de producción, medidos en el proyecto con <code>npx vite build</code> (React, Vue y Svelte) y <code>ng build</code> (Angular), son un dato más para la decisión, no el único:</p><div class="tbl"><table><thead><tr><th>Framework (versión del proyecto)</th><th>JavaScript minificado</th><th>Con gzip</th></tr></thead><tbody><tr><td>React 19.3.1</td><td>226,9 kB</td><td>69,4 kB</td></tr><tr><td>Angular 21.2.26</td><td>112,5 kB</td><td>36,7 kB</td></tr><tr><td>Vue 3.5.45</td><td>74,0 kB</td><td>27,3 kB</td></tr><tr><td>Svelte 5.57.3</td><td>43,4 kB</td><td>15,7 kB</td></tr></tbody></table></div><p>Medido el 2 de diciembre de 2026 en Windows; la columna «con gzip» comprime los cuatro archivos de la misma forma (gzip de nivel 6), y los cuatro incluyen los 7,1 kB de la muestra de pedidos. Ojo con leer de más: es un componente diminuto, así que casi todo es el framework. En una aplicación de cien pantallas, el código propio pesa más que el framework, la división de código del <a href="10-rendimiento.html">capítulo 10</a> carga cada pantalla cuando hace falta y las diferencias se achican. React pesa más aquí porque <code>react-dom</code> trae todo su sistema de reconciliación y de prioridades.</p></div><figure class="fig fig-mapa" id="07-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Un mapa para elegir framework. Primera pregunta: ¿hay un equipo y un código que ya existen? Si la respuesta es sí: el que ya usan, porque cambiar de framework casi nunca se paga solo. Si no, segunda pregunta: ¿qué pesa más? Cuatro ramas. Contratar y tener bibliotecas para todo: React, con Next.js si hace falta servidor. Una aplicación grande con un equipo grande que quiere una sola forma de hacer cada cosa: Angular. Una curva de aprendizaje suave y plantillas cercanas al HTML: Vue, con Nuxt. El menor JavaScript posible en el navegador: Svelte, con SvelteKit. Al pie: los conceptos se transfieren; la sintaxis se aprende en días.">
+<defs>
+<marker id="f07d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="250" y="14" width="400" height="46" rx="23" class="caja" style="stroke-width:2"/>
+<text x="450" y="42" class="t t-b" text-anchor="middle">¿Hay un equipo y un código que ya existen?</text>
+<path d="M650 37H700V84" class="ln" marker-end="url(#f07d6-a)"/>
+<text x="664" y="30" class="t t-s t-b">sí</text>
+<rect x="600" y="86" width="280" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="740" y="110" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">El que ya usan</text>
+<text x="740" y="128" class="t t-s" text-anchor="middle" style="fill:var(--good)">cambiar casi nunca se paga solo</text>
+<path d="M450 60V104" class="ln" marker-end="url(#f07d6-a)"/>
+<text x="458" y="88" class="t t-s t-b">no</text>
+<rect x="320" y="106" width="260" height="46" rx="23" class="caja" style="stroke-width:2"/>
+<text x="450" y="134" class="t t-b" text-anchor="middle">¿Qué pesa más?</text>
+<path d="M450 152V176M120 176H780M120 176V196M340 176V196M560 176V196M780 176V196" class="ln"/>
+<rect x="20" y="198" width="200" height="72" rx="8" class="caja"/>
+<text x="120" y="222" class="t t-s" text-anchor="middle">contratar y tener</text>
+<text x="120" y="240" class="t t-s" text-anchor="middle">bibliotecas para todo</text>
+<rect x="240" y="198" width="200" height="72" rx="8" class="caja"/>
+<text x="340" y="222" class="t t-s" text-anchor="middle">equipo grande, una sola</text>
+<text x="340" y="240" class="t t-s" text-anchor="middle">forma de hacer cada cosa</text>
+<rect x="460" y="198" width="200" height="72" rx="8" class="caja"/>
+<text x="560" y="222" class="t t-s" text-anchor="middle">aprendizaje suave,</text>
+<text x="560" y="240" class="t t-s" text-anchor="middle">plantillas cerca del HTML</text>
+<rect x="680" y="198" width="200" height="72" rx="8" class="caja"/>
+<text x="780" y="222" class="t t-s" text-anchor="middle">el menor JavaScript</text>
+<text x="780" y="240" class="t t-s" text-anchor="middle">en el navegador</text>
+<path d="M120 270V290M340 270V290M560 270V290M780 270V290" class="ln" marker-end="url(#f07d6-a)"/>
+<rect x="20" y="292" width="200" height="54" rx="8" class="c-apl"/>
+<text x="120" y="316" class="t t-b k-apl" text-anchor="middle">React</text>
+<text x="120" y="334" class="t t-s k-apl" text-anchor="middle">con Next.js si hay servidor</text>
+<rect x="240" y="292" width="200" height="54" rx="8" class="c-red"/>
+<text x="340" y="316" class="t t-b k-red" text-anchor="middle">Angular</text>
+<text x="340" y="334" class="t t-s k-red" text-anchor="middle">todo incluido, con LTS</text>
+<rect x="460" y="292" width="200" height="54" rx="8" class="c-enl"/>
+<text x="560" y="316" class="t t-b k-enl" text-anchor="middle">Vue</text>
+<text x="560" y="334" class="t t-s k-enl" text-anchor="middle">con Nuxt</text>
+<rect x="680" y="292" width="200" height="54" rx="8" class="c-tra"/>
+<text x="780" y="316" class="t t-b k-tra" text-anchor="middle">Svelte</text>
+<text x="780" y="334" class="t t-s k-tra" text-anchor="middle">con SvelteKit</text>
+<text x="450" y="390" class="t t-s t-m" text-anchor="middle">En todas las ramas: los conceptos (componentes, estado, reactividad) se transfieren; la sintaxis se aprende en días.</text>
+</svg></div><figcaption><b>Un mapa para elegir framework.</b> Arriba, la pregunta «¿hay un equipo y un código que ya existen?»; si la respuesta es sí, la rama lleva a «el que ya usan: cambiar de framework casi nunca se paga solo». Si no, la segunda pregunta es «¿qué pesa más?», con tres ramas. «Contratar y tener bibliotecas para todo»: React (con Next.js si hace falta servidor). «Una aplicación grande con un equipo grande que quiere una sola forma de hacer cada cosa»: Angular. «Una curva de aprendizaje suave y plantillas cercanas al HTML»: Vue (con Nuxt). «El menor JavaScript posible en el navegador»: Svelte (con SvelteKit). Al pie, una nota común a todas las ramas: «los conceptos se transfieren; la sintaxis se aprende en días».</figcaption></figure><div class="prose"><p>Tres criterios ordenan la decisión mejor que una tabla de velocidades:</p><ol class="steps"><li><span><b>El equipo.</b> Lo que el equipo ya sabe, y lo que se consigue en el mercado de trabajo de tu ciudad, pesa más que cualquier diferencia técnica. React tiene la mayor cantidad de gente y de bibliotecas; Angular es fuerte en empresas grandes y en equipos que vienen de Java o de C#, porque sus servicios e inyección les resultan familiares; Vue y Svelte se aprenden rápido.</span></li><li><span><b>El tamaño y la vida del proyecto.</b> Un proyecto grande, con muchos equipos y años por delante, agradece las convenciones de Angular: todos los proyectos se parecen y las actualizaciones vienen con migraciones automáticas (<code>ng update</code>). React deja más decisiones al equipo (qué enrutador, qué estado, qué formularios), lo que da libertad y exige acordar una forma recomendada, como la del <a href="12-patrones.html">capítulo 12</a>. Para un sitio con poca interactividad, quizás no haga falta ninguno de los cuatro, como discute Aplicaciones web.</span></li><li><span><b>El ecosistema.</b> Bibliotecas de componentes, herramientas de pruebas, documentación en tu idioma, soporte de largo plazo. Angular publica su calendario de soporte; React no tiene versiones LTS, pero cambia con cuidado; Vue y Svelte dependen de equipos más chicos y muy activos.</span></li></ol></div><div class="ml"><b>En la práctica</b><p><b>Un panel en React, un portal en Angular.</b> En una tienda en línea como Tienda Ejemplo es común que convivan frameworks: el panel de atención lo empezó un equipo que sabía React, y el portal de proveedores lo hizo otro equipo, años antes, en Angular. Nadie reescribe uno para igualarlo con el otro, porque la reescritura cuesta meses y no le agrega nada a quien usa la pantalla. Lo que sí se comparte es lo que está debajo de los frameworks: la API REST con sus lineamientos, el contrato de errores con <code>traceId</code>, los tokens de diseño del <a href="08-estilos.html">capítulo 8</a> para que los dos se vean iguales y, a veces, componentes escritos como Web Components, que funcionan en los dos. Quien pasa de un equipo al otro tarda unos días en leer el código ajeno, y la mayor parte de ese tiempo se va en aprender las bibliotecas del otro lado, no el framework.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El mismo filtro en cuatro frameworks: correrlo y medir el paquete</h3></div><p>Vas a correr las pruebas y la versión de React del filtro, y a armar su paquete de producción. Si quieres, armas también las versiones de Vue, Svelte y Angular, que son proyectos aparte con su propio <code>package.json</code> y que se instalan solo si los pides. Necesitas Node 22.18 o más nuevo y el proyecto <code>panel-ejemplo</code>; si ya lo tienes instalado de un capítulo anterior, empieza por la línea de <code>npx vitest</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap07_angular_vue_svelte</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite build cap07_angular_vue_svelte --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap07_angular_vue_svelte</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite build cap07_angular_vue_svelte --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Para las versiones opcionales de Vue y Svelte (cada una baja unos 55 MB) y la de Angular (unos 220 MB), desde la misma carpeta:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm install --prefix cap07_angular_vue_svelte/vue</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite build cap07_angular_vue_svelte/vue</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install --prefix cap07_angular_vue_svelte/svelte</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite build cap07_angular_vue_svelte/svelte</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install --prefix cap07_angular_vue_svelte/angular</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run build --prefix cap07_angular_vue_svelte/angular</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Las pruebas deberían terminar con <code>Tests  9 passed (9)</code>: seis de la lógica común y tres del componente de React.</span></li><li><span>Anota la línea del archivo <code>.js</code> de cada paquete. Para verlas en el navegador, <code>npx vite cap07_angular_vue_svelte --config vite.config.js</code>, <code>npx vite cap07_angular_vue_svelte/vue</code>, <code>npx vite cap07_angular_vue_svelte/svelte</code> o <code>npm start --prefix cap07_angular_vue_svelte/angular</code> (los proyectos aparte usan su propio <code>vite.config.js</code>, por eso no llevan <code>--config</code>); escribe «parlante» y elige <code>pagado</code>.</span></li><li><span>Abre <code>comun/filtrar.js</code> y los cuatro componentes (<code>src/FiltroPedidos.jsx</code>, <code>angular/src/app/filtro-pedidos.ts</code>, <code>vue/src/FiltroPedidos.vue</code> y <code>svelte/src/FiltroPedidos.svelte</code>) y busca en cada uno dónde se declara el estado.</span></li><li><span>Al terminar, borra los <code>node_modules</code> de las versiones opcionales con los comandos del <code>README.md</code> de la carpeta.</span></li></ol><p><b>Qué observar:</b> el paquete de React mide <code>226.91 kB</code> (Vite estima <code>70.13 kB</code> con gzip), el de Vue <code>73.97 kB</code>, el de Svelte <code>43.39 kB</code> y el de Angular <code>112.50 kB</code>; Angular estima la compresión con otro método (<code>32.90 kB</code>), por eso la tabla de la sección compara los cuatro con gzip medido igual. En el navegador, con «parlante» y <code>pagado</code>, las cuatro versiones muestran <code>2 pedidos · 319.60 USD</code>: los pedidos 59528 y 59511. La lógica de <code>filtrar.js</code> no se tocó para ninguno: lo que cambió entre frameworks fueron unas veinte líneas de cada componente.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Los frameworks cambian; los conceptos (componentes, estado, reactividad) se transfieren.</b> El mismo filtro de pedidos se escribe en React, Angular, Vue y Svelte con la misma lógica y los mismos datos, y lo que cambia cabe en una tabla. Angular trae todo incluido: componentes independientes con plantillas, servicios que entrega su inyector y señales (<code>signal</code>, <code>computed</code>) que avisan solo a quien depende de ellas, sin Zone.js. Vue junta la lógica, la plantilla y el estilo en un componente de un solo archivo, con la API de composición (<code>ref</code>, <code>computed</code>) y un DOM virtual que su compilador ayuda a recorrer. Svelte hace el trabajo al empaquetar: sus runas (<code>$state</code>, <code>$derived</code>) son señales que el compilador escribe por ti, sin DOM virtual en el navegador. JSX es JavaScript con todo su poder; las plantillas son más limitadas y por eso el compilador puede analizarlas. React vuelve a describir y compara; las señales avisan solo a quien leyó; las escrituras en el DOM son las mismas. Se elige por el equipo, el tamaño y la vida del proyecto y el ecosistema, y la diferencia de tamaño del paquete, que en el filtro va de 43 a 227 kB, se achica en una aplicación grande. En el capítulo siguiente, el panel se viste: estilos, tokens de diseño y modo oscuro.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué el componente de Angular no crea su <code>PedidosService</code> con <code>new</code>?</summary><p>Porque lo pide con <code>inject()</code> y el inyector se lo entrega ya creado, uno solo para toda la aplicación (<code>providedIn: "root"</code>). Así el componente no depende de cómo se construye el servicio, y en una prueba se le puede dar uno falso sin cambiar el componente.</p></details><details><summary>En Vue se escribe <code>texto.value</code> en el script pero <code>texto</code> en la plantilla. ¿Por qué?</summary><p>Porque <code>ref</code> es una señal envuelta en un objeto y en JavaScript hay que pedir su valor con <code>.value</code> para que Vue anote quién la lee. En la plantilla, el compilador agrega el <code>.value</code> solo.</p></details><details><summary>¿Qué hace el compilador de Svelte con <code>let texto = $state("")</code>?</summary><p>La convierte en una señal: cada lectura de <code>texto</code> anota dependencias y cada asignación avisa a quien la leyó. El programador escribe una variable común y el compilador genera el código reactivo.</p></details><details><summary>¿Qué gana una plantilla frente a JSX y qué pierde?</summary><p>Gana que el compilador puede analizarla de antemano (qué es estático, qué depende de qué dato) y que se lee cerca del HTML. Pierde la libertad de usar cualquier expresión de JavaScript en la vista, que JSX sí tiene.</p></details><details><summary>Al escribir una letra en «Buscar», ¿hace React más escrituras en el DOM que Svelte?</summary><p>No. Las escrituras son las mismas (las filas que salen o entran y el texto del resumen). Lo que cambia es el trabajo para encontrarlas: React vuelve a ejecutar el componente y compara árboles; Svelte solo ejecuta lo que depende de <code>texto</code>.</p></details><details><summary>Según la tabla del capítulo, el paquete de Svelte pesa la quinta parte del de React. ¿Basta eso para elegir Svelte en una aplicación grande?</summary><p>No. En un componente diminuto casi todo es el framework; en una aplicación grande pesa más el código propio y la división de código reparte la carga. El equipo, la vida del proyecto y el ecosistema suelen pesar más.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es Zone.js y qué parches les aplicaba a las API asíncronas del navegador para que Angular supiera cuándo revisar la pantalla?<small>Pista: busca «Zone.js monkey patching setTimeout Angular».</small></li><li>¿Qué son las <i>patch flags</i> y el <i>block tree</i> del compilador de Vue, y cómo reducen el trabajo de comparar árboles?<small>Pista: busca «Vue rendering mechanism compiler-informed virtual DOM».</small></li><li>¿Qué es la <i>hidratación</i> (<i>hydration</i>) y en qué se diferencia la de Angular, la de Nuxt y la de SvelteKit?<small>Pista: busca «incremental hydration Angular» y «SvelteKit hydration».</small></li><li>¿Qué es Solid y por qué se dice que llegó al mismo lugar que Svelte 5 por otro camino?<small>Pista: busca «SolidJS fine-grained reactivity JSX compiled».</small></li><li>¿Qué propone la propuesta de señales del comité TC39 y en qué etapa está hoy?<small>Pista: busca «TC39 proposal signals».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://angular.dev/guide/signals" target="_blank" rel="noopener">Signals <small>la guía oficial de las señales de Angular: <code>signal</code>, <code>computed</code>, <code>effect</code> y cómo se leen en la plantilla, en inglés</small></a><a class="vid" href="https://angular.dev/guide/di" target="_blank" rel="noopener">Dependency injection in Angular <small>servicios, <code>inject()</code> y los proveedores, en la documentación oficial, en inglés</small></a><a class="vid" href="https://vuejs.org/guide/scaling-up/sfc.html" target="_blank" rel="noopener">Single-File Components <small>qué es un SFC de Vue, cómo se compila y por qué separa por responsabilidad y no por tipo de archivo, en inglés</small></a><a class="vid" href="https://svelte.dev/docs/svelte/what-are-runes" target="_blank" rel="noopener">What are runes? <small>la documentación de Svelte 5 sobre las runas <code>$state</code>, <code>$derived</code> y <code>$effect</code>, en inglés</small></a><a class="vid" href="https://angular.dev/reference/releases" target="_blank" rel="noopener">Angular versioning and releases <small>el calendario de versiones y de soporte de Angular, con las fechas de cada versión vigente, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="07-lab-1"]');
+  if(!raiz)return;
+  const $=s=>raiz.querySelector(s);
+  const DATOS=[[59530,"pagado","48.90","Bloques modelo B"],[59521,"entregado","173.70","Reloj de pared modelo C|Parlante modelo D"],[59540,"cancelado","119.60","Reloj de pared modelo C|Bloques modelo B|Agenda modelo A"],[59538,"pagado","115.80","Olla modelo E|Reloj de pared modelo A"],[59537,"devuelto","13.90","Reloj de pared modelo C"],[59539,"devuelto","135.70","Bloques modelo B|Lámpara de mesa modelo A"],[59534,"entregado","50.70","Cafetera modelo A|Reloj de pared modelo C"],[59535,"entregado","48.90","Bloques modelo B"],[59536,"creado","111.70","Bloques modelo B|Mochila modelo A"],[59533,"devuelto","159.80","Parlante modelo D"],[59531,"pagado","27.80","Reloj de pared modelo C"],[59532,"pagado","95.80","Reloj de pared modelo A"],[59528,"pagado","159.80","Parlante modelo D"],[59529,"entregado","162.60","Reloj de pared modelo D|Reloj de pared modelo A|Bloques modelo B"],[59526,"creado","97.80","Reloj de pared modelo D|Parlante modelo D"],[59525,"entregado","67.90","Olla modelo E"],[59527,"entregado","37.90","Lámpara de mesa modelo A"],[59523,"pagado","81.80","Olla modelo E|Reloj de pared modelo C"],[59524,"creado","50.70","Mochila modelo A|Cafetera modelo A"],[59522,"enviado","17.90","Reloj de pared modelo D"],[59520,"entregado","134.50","Cafetera modelo A|Reloj de pared modelo A|Agenda modelo A"],[59519,"entregado","27.80","Reloj de pared modelo C"],[59516,"entregado","94.70","Bloques modelo B|Cafetera modelo A"],[59518,"enviado","84.60","Bloques modelo B|Agenda modelo A|Reloj de pared modelo C"],[59517,"devuelto","79.90","Parlante modelo D"],[59513,"pagado","22.90","Cafetera modelo A"],[59514,"enviado","116.80","Bloques modelo B|Olla modelo E"],[59515,"cancelado","102.80","Cafetera modelo A|Parlante modelo D"],[59510,"enviado","177.70","Reloj de pared modelo D|Parlante modelo D"],[59511,"pagado","159.80","Parlante modelo D"],[59512,"entregado","135.80","Olla modelo E"],[59507,"entregado","17.90","Reloj de pared modelo D"],[59509,"entregado","129.60","Parlante modelo D|Mochila modelo A|Reloj de pared modelo D"],[59508,"entregado","45.70","Mochila modelo A|Reloj de pared modelo D"],[59505,"cancelado","75.70","Reloj de pared modelo A|Mochila modelo A"],[59506,"creado","115.80","Reloj de pared modelo A|Olla modelo E"],[59504,"entregado","158.70","Cafetera modelo A|Olla modelo E"],[59502,"enviado","109.70","Bloques modelo B|Cafetera modelo A|Lámpara de mesa modelo A"],[59501,"creado","37.90","Lámpara de mesa modelo A"],[59503,"creado","161.50","Parlante modelo D|Cafetera modelo A|Reloj de pared modelo D"]];
+  const PEDIDOS=DATOS.map(([id,estado,total,prods])=>({id,estado,total,prods:prods.split('|')}));
+  const ESTADOS=['todos','creado','pagado','enviado','entregado','cancelado','devuelto'];
+  const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+  function filtrar(estado,texto){
+    const b=norm(texto.trim());
+    return PEDIDOS.filter(p=>(estado==='todos'||p.estado===estado)&&(!b||String(p.id).includes(b)||p.prods.some(n=>norm(n).includes(b))));
+  }
+  function resumen(ps){
+    const c=ps.reduce((s,p)=>s+Math.round(Number(p.total)*100),0);
+    return ps.length+' '+(ps.length===1?'pedido':'pedidos')+' · '+(c/100).toFixed(2)+' USD';
+  }
+  const CODIGO={
+    react:[['','// FiltroPedidos.jsx'],['e','const [texto, setTexto] = useState("");'],['e','const [estado, setEstado] = useState("todos");'],['d','const visibles = filtrarPedidos(pedidos, { estado, texto });'],['v','return (<>'],['v','  <input value={texto}'],['ev','    onChange={(e) => setTexto(e.target.value)} />'],['v','  <select value={estado}'],['ev','    onChange={(e) => setEstado(e.target.value)}>…</select>'],['v','  <p>{resumen(visibles)}</p>'],['v','  {visibles.map((p) => <li key={p.pedidoId}>…</li>)}'],['v','</>);']],
+    angular:[['','// filtro-pedidos.ts'],['','private servicio = inject(PedidosService);'],['e','texto = signal("");'],['e','estado = signal("todos");'],['d','visibles = computed(() => filtrarPedidos('],['d','  this.servicio.pedidos(), { estado: this.estado(), texto: this.texto() }));'],['','// plantilla'],['v','<input [value]="texto()"'],['ev','       (input)="texto.set(valor($event))" />'],['v','<p>{{ resumenVisible() }}</p>'],['v','@for (p of visibles(); track p.pedidoId) { <li>…</li> }']],
+    vue:[['','<!-- FiltroPedidos.vue -->'],['','<script setup>'],['e','const texto = ref("");'],['e','const estado = ref("todos");'],['d','const visibles = computed(() =>'],['d','  filtrarPedidos(props.pedidos, { estado: estado.value, texto: texto.value }));'],['','<\/script>'],['v','<template>'],['ev','  <input v-model="texto" />'],['ev','  <select v-model="estado">…</select>'],['v','  <p>{{ resumen(visibles) }}</p>'],['v','  <li v-for="p in visibles" :key="p.pedidoId">…</li>'],['v','</template>']],
+    svelte:[['','<!-- FiltroPedidos.svelte -->'],['','<script>'],['','  let { pedidos } = $props();'],['e','  let texto = $state("");'],['e','  let estado = $state("todos");'],['d','  const visibles = $derived(filtrarPedidos(pedidos, { estado, texto }));'],['','<\/script>'],['ev','<input bind:value={texto} />'],['ev','<select bind:value={estado}>…</select>'],['v','<p>{resumen(visibles)}</p>'],['v','{#each visibles as p (p.pedidoId)}<li>…</li>{/each}']]
+  };
+  const NOMBRES={e:'el estado',d:'el valor derivado',v:'la vista',ev:'los eventos'};
+  const MEDIDAS=[['React',226.9,69.4],['Angular',112.5,36.7],['Vue',74.0,27.3],['Svelte',43.4,15.7]];
+  let fw='react',con='e',previos=filtrar('todos',''),ultimo=null;
+
+  $('#c07a-est').innerHTML=ESTADOS.map(e=>'<option value="'+e+'">'+e+'</option>').join('');
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  function pintarCodigo(){
+    $('#c07a-cod').innerHTML=CODIGO[fw].map(([k,t])=>'<span'+(k===con||(con==='ev'&&k==='ev')?' class="c07a-on"':'')+'>'+esc(t)+'</span>').join('');
+    raiz.querySelectorAll('#c07a-fw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===fw)));
+    raiz.querySelectorAll('#c07a-con button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===con)));
+  }
+  function pintarBarras(){
+    const max=MEDIDAS[0][1];
+    $('#c07a-barras').innerHTML=MEDIDAS.map(([n,m,g])=>'<div class="c07a-barra"><span>'+n+'</span><div class="c07a-pista" role="img" aria-label="'+n+': '+String(m).replace('.',',')+' kB minificado, '+String(g).replace('.',',')+' kB con gzip"><i style="width:'+(m/max*100)+'%"></i><i class="c07a-gz" style="width:'+(g/max*100)+'%"></i><em>'+String(m.toFixed(1)).replace('.',',')+' kB · '+String(g.toFixed(1)).replace('.',',')+' kB gzip</em></div></div>').join('');
+  }
+  // El modelo: cuenta lo que haría cada framework al pasar de la lista A a la lista B.
+  function trabajo(A,B,cambioTexto){
+    const ida=new Set(A.map(p=>p.id)), idb=new Set(B.map(p=>p.id));
+    const entran=B.filter(p=>!ida.has(p.id)).length, salen=A.filter(p=>!idb.has(p.id)).length;
+    const comunes=B.length-entran, cambiaRes=resumen(A)!==resumen(B);
+    const dom=entran+salen+(cambiaRes?1:0);
+    const FIJOS=16; // section, h1, div, 2 label, input, select, 7 option, p, ul
+    return {entran,salen,dom,cambiaRes,filas:[
+      ['Componentes que se vuelven a ejecutar',1,0,1,0],
+      ['Nodos virtuales creados',FIJOS+5*B.length,0,12+5*B.length,0],
+      ['Nodos comparados con el árbol anterior',FIJOS+5*comunes,0,4+4*comunes,0],
+      ['Valores derivados recalculados',1,2,1,1],
+      ['Efectos que corren (bloques de la vista)',0,1+(cambiaRes?1:0)+entran,0,2+entran],
+      ['Escrituras en el DOM',dom,dom,dom,dom]
+    ]};
+  }
+  function pintarTrabajo(t,vacio){
+    $('#c07a-trabajo').innerHTML=t.filas.map((f,i)=>'<tr><th scope="row" style="font:500 .8rem var(--f-body);text-transform:none;letter-spacing:0;color:var(--ink);text-align:left">'+f[0]+'</th>'+f.slice(1).map(v=>'<td'+(i===5?' class="c07a-dom"':'')+'>'+(vacio?'—':v)+'</td>').join('')+'</tr>').join('');
+  }
+  function actualizar(origen){
+    const texto=$('#c07a-q').value, estado=$('#c07a-est').value;
+    const nuevos=filtrar(estado,texto);
+    const t=trabajo(previos,nuevos);
+    const antes=new Set(previos.map(p=>p.id));
+    $('#c07a-res').textContent=resumen(nuevos);
+    $('#c07a-lista').innerHTML=nuevos.map(p=>'<li'+(antes.has(p.id)?'':' class="c07a-nueva"')+'><b>'+p.id+'</b><span>'+p.estado+'</span><span>'+esc(p.prods.join(', '))+'</span><span>'+p.total+' USD</span></li>').join('')||'<li>Ningún pedido cumple el filtro.</li>';
+    pintarTrabajo(t,!origen);
+    let msg;
+    if(!origen){msg='Escribe en «Buscar» (prueba «parlante» y después elige «pagado») o cambia el estado. Así empieza el filtro: '+resumen(nuevos)+'.';}
+    else{
+      const f=t.filas;
+      msg='<b>'+resumen(nuevos)+'.</b> Entraron '+t.entran+' filas y salieron '+t.salen+(t.cambiaRes?'; el resumen cambió':'; el resumen no cambió')+'. ';
+      msg+='React volvió a ejecutar el componente, creó '+f[1][1]+' nodos virtuales y comparó '+f[2][1]+'. Vue, con la ayuda de su compilador, creó '+f[1][3]+' y comparó '+f[2][3]+'. Angular y Svelte no crearon nodos virtuales: corrieron '+f[4][2]+' y '+f[4][4]+' efectos. ';
+      msg+='Los cuatro hicieron <b>'+t.dom+'</b> '+(t.dom===1?'escritura':'escrituras')+' en el DOM'+(t.dom===0?': el resultado no cambió, aunque React y Vue volvieron a dibujar.':'.');
+    }
+    $('#c07a-out').innerHTML=msg;
+    previos=nuevos;
+  }
+  $('#c07a-q').addEventListener('input',()=>actualizar('q'));
+  $('#c07a-est').addEventListener('change',()=>actualizar('e'));
+  $('#c07a-fw').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;fw=b.dataset.v;pintarCodigo();$('#c07a-out').innerHTML='Mostrando '+b.textContent+'. Resaltado: '+NOMBRES[con]+'.';});
+  $('#c07a-con').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;con=b.dataset.v;pintarCodigo();$('#c07a-out').innerHTML='Resaltado: '+NOMBRES[con]+' en '+fw.charAt(0).toUpperCase()+fw.slice(1)+'. Cambia de framework para compararlo.';});
+  pintarCodigo();pintarBarras();actualizar(null);
+})();
+</script>
+</body>
+</html>

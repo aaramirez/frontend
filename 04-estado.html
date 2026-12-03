@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estado · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="estado">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 13</span><h1>Estado: local, global y del servidor</h1><p class="lede">El panel de pedidos ya filtra, busca y abre el detalle. Ahora crece: el equipo de atención arma desde ahí el pedido nuevo de Renata, una Cafetera modelo A y una Olla modelo E por 90,80 USD; cancela pedidos que otro agente puede estar mirando, y comparte por chat el enlace de una lista filtrada. Cada uno de esos datos tiene un dueño distinto, y meterlos todos en el mismo useState termina en un componente gigante que pide la lista una y otra vez. Este capítulo separa tres clases de estado (local, global de la interfaz y del servidor), muestra cuándo subir el estado deja de alcanzar y le da a cada clase su herramienta: Redux Toolkit, Zustand, TanStack Query, una máquina de estados de XState y la propia URL.</p></header>
+<section><h2>Las tres clases: estado local, estado global de la interfaz y estado del servidor</h2><div class="prose"><p>En el <a href="03-react-a-fondo.html">capítulo 3</a>, todo el estado del panel vivía en <code>useState</code>: el texto del buscador, el filtro, el pedido elegido y la lista de pedidos que trae la API. Funciona mientras el panel es una sola pantalla. Pero Olga Montoya tiene tres pedidos nuevos del equipo de atención: armar desde el panel el pedido nuevo de Renata Ortiz, cancelar pedidos y poder mandarle a un compañero el enlace de una lista filtrada. Con cada pedido aparece un dato que no se parece a los otros.</p></div><div class="analogia"><b>Imagínalo así</b><p>Lo que hay en tu escritorio, en la pizarra de la oficina y en el archivo central. La nota que garabateas mientras atiendes una llamada es tuya y la tiras cuando cuelgas. La pizarra la ven todos los de la oficina, y cualquiera puede escribir en ella. El archivo central no es de la oficina: tú tienes una fotocopia de un expediente, que sirve mientras nadie lo actualice en el archivo. Si la fotocopia tiene una semana, conviene pedir otra antes de decidir algo. El estado de una aplicación se reparte igual.</p></div><div class="prose"><p>Las tres clases de estado son estas:</p><ul><li><b>Estado local</b> (<i>local state</i>): vive en un componente y nadie más lo necesita. Si se pierde al desmontar, no pasa nada. En el panel: la pestaña elegida, si un menú está abierto. Herramienta: <code>useState</code> o <code>useReducer</code>.</li><li><b>Estado global de la interfaz</b> (<i>global UI state</i>): lo comparten componentes lejanos entre sí, y nace y vive en el navegador. En el panel: el carrito del pedido nuevo, que se arma en una columna y se resume en otra, el tema, quién inició sesión. Herramientas: el contexto del capítulo 3, o una tienda como Zustand o Redux Toolkit.</li><li><b>Estado del servidor</b> (<i>server state</i>): su dueño es la API. El navegador solo tiene una copia, que envejece en el momento en que llega, porque otro agente puede cancelar el pedido 59530 mientras tú lo miras. En el panel: la lista de pedidos, el pedido 59521, los productos. Herramienta: TanStack Query.</li></ul><p>Hay un cuarto lugar que no es una clase aparte sino un lugar donde guardar: <b>la URL</b>. Los filtros de una lista son estado de la interfaz, pero conviene guardarlos en <code>?estado=pagado&amp;q=bloques</code> para poder compartirlos y recargarlos. Es la última sección.</p></div><figure class="fig fig-esquema" id="04-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Las tres clases de estado, con ejemplos del panel de pedidos. Columna 1, estado local: vive en un componente y nadie más lo necesita; ejemplos: el texto que se escribe en el buscador antes de aplicarlo, si un menú está abierto, la pestaña elegida; herramienta: useState o useReducer. Columna 2, estado global de la interfaz: lo comparten componentes lejanos y nace en el navegador; ejemplos: el carrito del pedido nuevo de Renata, el tema claro u oscuro, el agente que inició sesión; herramientas: contexto, Zustand o Redux Toolkit. Columna 3, estado del servidor: su dueño es la API y el navegador solo tiene una copia que envejece; ejemplos: la lista de pedidos, el pedido 59521, los productos; herramienta: TanStack Query, con caché, revalidación y reintentos. Debajo de las tres, una franja: el estado en la URL, los filtros estado igual pagado y q igual bloques, que se pueden compartir y recargar. Al pie, la pregunta que decide: ¿quién es el dueño del dato y quién más lo necesita?">
+<rect x="20" y="20" width="270" height="270" rx="12" class="caja"/>
+<text x="36" y="46" class="t t-b">① estado local</text>
+<text x="36" y="68" class="t t-s t-m">vive en un componente; nadie más</text>
+<text x="36" y="84" class="t t-s t-m">lo necesita</text>
+<text x="36" y="114" class="t t-xs t-m">EN EL PANEL</text>
+<text x="36" y="134" class="t t-s">· la pestaña elegida</text>
+<text x="36" y="152" class="t t-s">· si un menú está abierto</text>
+<text x="36" y="170" class="t t-s">· la fila que tiene el foco</text>
+<text x="36" y="200" class="t t-xs t-m">HERRAMIENTA</text>
+<text x="36" y="222" class="t t-s t-mono t-b">useState, useReducer</text>
+<text x="36" y="256" class="t t-s t-m">Si se pierde al desmontar,</text>
+<text x="36" y="272" class="t t-s t-m">no pasa nada.</text>
+<rect x="315" y="20" width="270" height="270" rx="12" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="331" y="46" class="t t-b">② estado global de la interfaz</text>
+<text x="331" y="68" class="t t-s t-m">lo comparten componentes lejanos;</text>
+<text x="331" y="84" class="t t-s t-m">nace y vive en el navegador</text>
+<text x="331" y="114" class="t t-xs t-m">EN EL PANEL</text>
+<text x="331" y="134" class="t t-s">· el carrito del pedido nuevo</text>
+<text x="331" y="152" class="t t-s">· el tema claro u oscuro</text>
+<text x="331" y="170" class="t t-s">· quién inició sesión</text>
+<text x="331" y="200" class="t t-xs t-m">HERRAMIENTAS</text>
+<text x="331" y="222" class="t t-s t-mono t-b">contexto, Zustand,</text>
+<text x="331" y="240" class="t t-s t-mono t-b">Redux Toolkit</text>
+<text x="331" y="272" class="t t-s t-m">El navegador es su dueño.</text>
+<rect x="610" y="20" width="270" height="270" rx="12" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="626" y="46" class="t t-b">③ estado del servidor</text>
+<text x="626" y="68" class="t t-s t-m">su dueño es la API; aquí hay</text>
+<text x="626" y="84" class="t t-s t-m">una copia que envejece</text>
+<text x="626" y="114" class="t t-xs t-m">EN EL PANEL</text>
+<text x="626" y="134" class="t t-s">· la lista de pedidos</text>
+<text x="626" y="152" class="t t-s">· el pedido 59521 de Renata</text>
+<text x="626" y="170" class="t t-s">· los productos y sus precios</text>
+<text x="626" y="200" class="t t-xs t-m">HERRAMIENTA</text>
+<text x="626" y="222" class="t t-s t-mono t-b">TanStack Query</text>
+<text x="626" y="240" class="t t-s">caché, revalidación, reintentos</text>
+<text x="626" y="272" class="t t-s t-m">Otro agente puede cambiarlo.</text>
+<rect x="20" y="304" width="860" height="44" rx="10" class="c-enl"/>
+<text x="36" y="324" class="t t-s t-b k-enl">y en la URL:</text>
+<text x="130" y="324" class="t t-s t-mono">/pedidos?estado=pagado&amp;q=bloques</text>
+<text x="420" y="324" class="t t-s">los filtros que se comparten, se recargan y</text>
+<text x="420" y="340" class="t t-s">se recorren con Atrás y Adelante</text>
+<text x="450" y="378" class="t t-s t-b" text-anchor="middle">La pregunta que decide: ¿quién es el dueño del dato y quién más lo necesita?</text>
+</svg></div><figcaption><b>Las tres clases de estado.</b> Tres columnas con ejemplos del panel. ① Estado local, neutro: la pestaña elegida, si un menú está abierto; <code>useState</code> y <code>useReducer</code>. ② Estado global de la interfaz, en azul: el carrito del pedido nuevo, el tema, quién inició sesión; contexto, Zustand o Redux Toolkit. ③ Estado del servidor, en verde: la lista de pedidos, el pedido 59521, los productos; TanStack Query, con caché, revalidación y reintentos. Debajo, una franja para la URL con <code>/pedidos?estado=pagado&amp;q=bloques</code>. Al pie, la pregunta que decide: ¿quién es el dueño del dato y quién más lo necesita?</figcaption></figure><div class="prose"><p>La distinción que más importa, y la que más tardó la industria en hacer, es entre el estado de la interfaz y el del servidor. Durante años se guardó todo junto en Redux: la lista de pedidos al lado del tema y del carrito. Pero una lista de pedidos no se comporta como un carrito. Hay que pedirla, puede fallar, puede tardar, otra pantalla puede estar pidiendo la misma, envejece, hay que volver a pedirla después de cancelar un pedido. Eso es una <b>caché</b> (<i>cache</i>), y escribir una caché correcta a mano, con reducers y efectos, es mucho más trabajo del que parece. TanStack Query nació para eso.</p></div></section>
+<section><h2>Subir el estado y cuándo deja de alcanzar</h2><div class="prose"><p>La primera herramienta para compartir estado no es una biblioteca: es <b>subir el estado</b> (<i>lifting state up</i>). Si dos componentes necesitan el mismo dato, el estado se mueve a su ancestro común más cercano, que lo baja como prop y recibe los cambios con una función. Es la regla del <a href="02-componentes.html">capítulo 2</a>: datos hacia abajo, eventos hacia arriba.</p><p>Al principio, el carrito vive en <code>PedidoNuevo</code>. Cuando el encabezado del panel quiere mostrar «Pedido nuevo de Renata Ortiz · 2 productos», el carrito sube a <code>App</code>, que le pasa <code>carrito</code> a <code>PedidoNuevo</code> y la cantidad a <code>Encabezado</code>. Para eso alcanza, y es lo que conviene hacer primero: no hace falta ninguna biblioteca para compartir un dato entre dos o tres componentes cercanos.</p><p>Deja de alcanzar por dos razones, y las dos se ven en el proyecto:</p><ul><li><b>Los intermediarios.</b> Cuando el dato hace falta cuatro niveles más abajo, en tres pantallas, <code>App</code> tiene que pasarlo por <code>Layout</code>, <code>Columna</code> y <code>Tarjeta</code>, que no lo usan. Es la perforación de props del capítulo 3: cada componente del medio queda atado a un dato que no le importa, y mover una pieza obliga a tocar todas las firmas.</li><li><b>Los renders.</b> Cuando el estado vive en un ancestro, cada cambio dibuja al ancestro y, con él, a todos sus hijos. En <code>CarritoUseState</code>, escribir una letra en la nota interna del pedido dibuja también las líneas y el total, que no tienen nada que ver con la nota.</li></ul></div><figure class="fig fig-esquema" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Subir el estado y cuándo deja de alcanzar. Paso 1: el carrito vive en PedidoNuevo; solo él lo ve. Paso 2: el encabezado del panel también quiere mostrar cuántos productos lleva el pedido; el estado sube al ancestro común, App, que lo baja por props a PedidoNuevo y a Encabezado, y recibe los cambios con una función. Paso 3: tres pantallas más lo necesitan, a cuatro niveles de profundidad; App pasa carrito y setCarrito por Layout, Columna y Tarjeta, que no los usan, y cada cambio del carrito vuelve a dibujar todo lo que cuelga de App. Ahí conviene sacarlo a una tienda: contexto, Zustand o Redux, que cada componente lee directamente.">
+<defs>
+<marker id="f04d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f04d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-m">① LOCAL</text>
+<rect x="30" y="40" width="110" height="32" rx="8" class="caja"/><text x="85" y="61" class="t t-s" text-anchor="middle">App</text>
+<path d="M85 72V96" class="ln" marker-end="url(#f04d2-a)"/>
+<rect x="20" y="98" width="130" height="48" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="85" y="118" class="t t-s t-b" text-anchor="middle">PedidoNuevo</text>
+<text x="85" y="136" class="t t-s t-mono" text-anchor="middle">[carrito, set…]</text>
+<text x="20" y="176" class="t t-s t-m">Solo él lo usa:</text>
+<text x="20" y="192" class="t t-s t-m">useState basta.</text>
+<path d="M190 20V360" class="ln ln-d"/>
+<text x="210" y="26" class="t t-xs t-m">② SUBIR AL ANCESTRO COMÚN</text>
+<rect x="270" y="40" width="160" height="48" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="350" y="60" class="t t-s t-b" text-anchor="middle">App</text>
+<text x="350" y="78" class="t t-s t-mono" text-anchor="middle">[carrito, set…]</text>
+<path d="M300 88V126" class="ln" marker-end="url(#f04d2-a)"/>
+<path d="M400 88V126" class="ln" marker-end="url(#f04d2-a)"/>
+<text x="244" y="112" class="t t-xs t-m">CARRITO</text>
+<text x="410" y="112" class="t t-xs t-m">CANTIDAD</text>
+<rect x="220" y="128" width="130" height="32" rx="8" class="caja"/><text x="285" y="149" class="t t-s" text-anchor="middle">PedidoNuevo</text>
+<rect x="360" y="128" width="110" height="32" rx="8" class="caja"/><text x="415" y="149" class="t t-s" text-anchor="middle">Encabezado</text>
+<path d="M220 144H204V64H268" class="ln" style="stroke:var(--accent);fill:none" marker-end="url(#f04d2-a)"/>
+<text x="210" y="196" class="t t-s">sube un aviso: alAgregar(p)</text>
+<text x="210" y="224" class="t t-s t-m">Datos hacia abajo, eventos hacia</text>
+<text x="210" y="240" class="t t-s t-m">arriba: alcanza para dos o tres</text>
+<text x="210" y="256" class="t t-s t-m">componentes cercanos.</text>
+<path d="M500 20V360" class="ln ln-d"/>
+<text x="520" y="26" class="t t-xs t-m">③ DEJA DE ALCANZAR</text>
+<rect x="560" y="40" width="160" height="40" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="640" y="65" class="t t-s t-b" text-anchor="middle">App [carrito, set…]</text>
+<path d="M640 80V100" class="ln" style="stroke:var(--warm)" marker-end="url(#f04d2-w)"/>
+<rect x="580" y="102" width="120" height="30" rx="8" class="caja"/><text x="640" y="122" class="t t-s" text-anchor="middle">Layout</text>
+<path d="M640 132V152" class="ln" style="stroke:var(--warm)" marker-end="url(#f04d2-w)"/>
+<rect x="580" y="154" width="120" height="30" rx="8" class="caja"/><text x="640" y="174" class="t t-s" text-anchor="middle">Columna</text>
+<path d="M640 184V204" class="ln" style="stroke:var(--warm)" marker-end="url(#f04d2-w)"/>
+<rect x="580" y="206" width="120" height="30" rx="8" class="caja"/><text x="640" y="226" class="t t-s" text-anchor="middle">Tarjeta</text>
+<path d="M640 236V256" class="ln" style="stroke:var(--warm)" marker-end="url(#f04d2-w)"/>
+<rect x="560" y="258" width="160" height="32" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="640" y="279" class="t t-s t-b" text-anchor="middle">ResumenCarrito</text>
+<text x="730" y="122" class="t t-s" style="fill:var(--warm)">no lo usan,</text>
+<text x="730" y="138" class="t t-s" style="fill:var(--warm)">solo lo pasan</text>
+<text x="730" y="174" class="t t-s">y cada cambio</text>
+<text x="730" y="190" class="t t-s">dibuja todo lo</text>
+<text x="730" y="206" class="t t-s">que cuelga de App</text>
+<rect x="520" y="306" width="360" height="54" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="536" y="328" class="t t-s t-b">Sacarlo a una tienda (contexto, Zustand, Redux):</text>
+<text x="536" y="346" class="t t-s">cada componente lee lo suyo, sin intermediarios.</text>
+</svg></div><figcaption><b>Subir el estado y cuándo deja de alcanzar.</b> Tres paneles. ① Local: el carrito vive en <code>PedidoNuevo</code> y solo él lo usa. ② Subido al ancestro común: <code>App</code> guarda el carrito, baja <code>carrito</code> a <code>PedidoNuevo</code> y la cantidad a <code>Encabezado</code>, y recibe el aviso <code>alAgregar(p)</code>. ③ Deja de alcanzar: el carrito baja por <code>Layout</code>, <code>Columna</code> y <code>Tarjeta</code> hasta <code>ResumenCarrito</code>, con flechas naranjas, y cada cambio dibuja todo lo que cuelga de <code>App</code>. Abajo, en verde, la salida: una tienda que cada componente lee sin intermediarios.</figcaption></figure><div class="prose"><p>La salida es sacar el estado del árbol de componentes y ponerlo en una <b>tienda</b> (<i>store</i>): un objeto fuera de React que guarda el estado, avisa cuando cambia y deja que cada componente se suscriba solo a la parte que le interesa. El contexto del capítulo 3 resuelve los intermediarios pero no los renders (todo consumidor se dibuja con cualquier cambio del valor). Las tiendas resuelven las dos cosas. Las dos más usadas en React son Redux Toolkit y Zustand.</p></div></section>
+<section><h2>Redux Toolkit: acciones, reductores y una sola tienda</h2><div class="prose"><p><b>Redux</b> apareció en 2015 (Dan Abramov y Andrew Clark), como una forma más simple de la arquitectura <b>Flux</b> que Facebook había presentado un año antes. Su origen, y cómo nació de la programación funcional, se cuenta en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12</a>; aquí interesa cómo se usa hoy. Redux propone tres reglas:</p><ol class="steps"><li><span><b>Una sola tienda</b> guarda todo el estado global de la aplicación.</span></li><li><span><b>El estado solo cambia con acciones.</b> Una <b>acción</b> (<i>action</i>) es un objeto que describe qué pasó: <code>{ type: "carrito/productoAgregado", payload: { productoId: 40, … } }</code>. Los componentes no cambian el estado: lo <b>despachan</b> (<i>dispatch</i>).</span></li><li><span><b>Un reductor</b> (<i>reducer</i>) calcula el estado nuevo: una función pura <code>(estado, acción) =&gt; estadoNuevo</code>. El nombre viene de <code>Array.prototype.reduce</code>: el estado es el resultado de «reducir» la lista de todas las acciones que ocurrieron.</span></li></ol></div><div class="analogia"><b>Imagínalo así</b><p>Un libro contable. Nadie borra el saldo y escribe otro número: se anota un asiento («entraron 22,90 por una cafetera») y el saldo se calcula aplicando los asientos en orden. Con el libro a mano, puedes saber cuál era el saldo en cualquier momento del pasado y quién lo cambió. Las acciones son los asientos y el reductor es la regla que los aplica.</p></div><div class="prose"><p>El Redux original pedía mucho código repetido: constantes para cada tipo de acción, funciones que creaban acciones, reductores con <code>switch</code> y copias a mano de cada objeto anidado. <b>Redux Toolkit</b> (RTK), la forma oficial de escribir Redux desde 2019, reduce todo eso. En <code>cap04_estado/src/carrito/tiendaRedux.js</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const carrito = createSlice({</span>
+<span class="ln">  name: "carrito",</span>
+<span class="ln">  initialState: { lineas: [], nota: "" },</span>
+<span class="ln">  reducers: {</span>
+<span class="ln">    productoAgregado(estado, accion) {</span>
+<span class="ln">      estado.lineas = agregar(estado.lineas, accion.payload);</span>
+<span class="ln">    },</span>
+<span class="ln">    notaCambiada(estado, accion) {</span>
+<span class="ln">      estado.nota = accion.payload;</span>
+<span class="ln">    },</span>
+<span class="ln">  },</span>
+<span class="ln">});</span>
+<span class="ln">export const { productoAgregado, notaCambiada } = carrito.actions;</span>
+<span class="ln">export const crearTienda = () =&gt; configureStore({ reducer: { carrito: carrito.reducer } });</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>createSlice</code> arma de una vez el <b>trozo</b> (<i>slice</i>) del estado, sus reductores y las funciones que crean las acciones: <code>productoAgregado(cafetera)</code> devuelve <code>{ type: "carrito/productoAgregado", payload: cafetera }</code>. Los reductores parecen mutar el estado (<code>estado.nota = …</code>), y no lo hacen: RTK usa por dentro <b>Immer</b>, que les entrega un borrador y produce un objeto nuevo con los cambios. La regla de Redux (nunca mutar) sigue intacta; solo cambia cómo se escribe.</p><p>Los componentes leen con <code>useSelector</code> y escriben con <code>useDispatch</code>, de <code>react-redux</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function Total() {</span>
+<span class="ln">  const centavos = useSelector(selectTotal);</span>
+<span class="ln">  return &lt;VistaTotal centavos={centavos} /&gt;;</span>
+<span class="ln">}</span>
+<span class="ln">function Nota() {</span>
+<span class="ln">  const despachar = useDispatch();</span>
+<span class="ln">  return &lt;VistaNota nota={useSelector(selectNota)} alCambiar={(t) =&gt; despachar(notaCambiada(t))} /&gt;;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un <b>selector</b> (<i>selector</i>) es una función que lee una parte del estado. Lo importante es lo que hace <code>useSelector</code> cuando la tienda cambia: vuelve a correr el selector y compara el resultado con el anterior (con <code>Object.is</code>). Si es igual, el componente <b>no</b> se dibuja. Así, escribir en la nota dibuja <code>Nota</code> y nada más. Los selectores que calculan algo, como la cantidad o el total, se escriben con <code>createSelector</code>, que además memoriza el resultado.</p></div><figure class="fig fig-flujo" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="El flujo de Redux en un solo sentido. ① El componente Lineas, al tocar Agregar Cafetera modelo A, llama a dispatch con la acción de tipo carrito/productoAgregado y el producto en payload. ② La tienda, una sola, le pasa al reductor el estado actual y la acción. ③ El reductor, una función pura, devuelve un estado nuevo: las líneas con la cafetera; con Immer se escribe como si mutara. ④ La tienda guarda el estado nuevo y avisa a los suscriptores. ⑤ Cada componente vuelve a correr su selector: Encabezado lee la cantidad, que pasó de 0 a 1, y se dibuja; Total lee 2290 centavos y se dibuja; Nota lee la nota, que no cambió, y no se dibuja. Abajo, a la derecha, las Redux DevTools: el registro de acciones permite ir hacia atrás y hacia adelante en el tiempo.">
+<defs>
+<marker id="f04d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="f04d3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="40" width="190" height="80" rx="10" class="caja"/>
+<text x="36" y="64" class="t t-b">Lineas</text>
+<text x="36" y="86" class="t t-s">clic en «Agregar</text>
+<text x="36" y="102" class="t t-s">Cafetera modelo A»</text>
+<path d="M210 80H290" class="ln" style="stroke:var(--accent)" marker-end="url(#f04d3-a)"/>
+<text x="250" y="70" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">① dispatch</text>
+<rect x="292" y="30" width="310" height="100" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="308" y="52" class="t t-xs t-m">LA ACCIÓN: UN OBJETO QUE DICE QUÉ PASÓ</text>
+<text x="308" y="76" class="t t-s t-mono">{ type: "carrito/productoAgregado",</text>
+<text x="308" y="94" class="t t-s t-mono">  payload: { productoId: 40,</text>
+<text x="308" y="112" class="t t-s t-mono">             precioCentavos: 2290 } }</text>
+<path d="M602 80H680" class="ln" style="stroke:var(--accent)" marker-end="url(#f04d3-a)"/>
+<text x="641" y="70" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">②</text>
+<rect x="682" y="40" width="198" height="80" rx="10" class="caja"/>
+<text x="698" y="64" class="t t-b">la tienda (una sola)</text>
+<text x="698" y="86" class="t t-s">llama al reductor con</text>
+<text x="698" y="102" class="t t-s">(estado, acción)</text>
+<path d="M780 120V170" class="ln" style="stroke:var(--accent)" marker-end="url(#f04d3-a)"/>
+<text x="792" y="150" class="t t-s t-b" style="fill:var(--accent)">③</text>
+<rect x="560" y="172" width="320" height="86" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="576" y="194" class="t t-xs t-m">EL REDUCTOR: UNA FUNCIÓN PURA</text>
+<text x="576" y="216" class="t t-s t-mono">(estado, acción) =&gt; estado nuevo</text>
+<text x="576" y="236" class="t t-s">lineas: [] → [Cafetera × 1]</text>
+<text x="576" y="252" class="t t-s t-m">(con Immer se escribe como si mutara)</text>
+<path d="M560 215H470" class="ln" style="stroke:var(--accent)" marker-end="url(#f04d3-a)"/>
+<text x="515" y="206" class="t t-s t-b" text-anchor="middle" style="fill:var(--accent)">④ avisa</text>
+<rect x="20" y="160" width="448" height="120" rx="10" class="caja"/>
+<text x="36" y="182" class="t t-xs t-m">⑤ CADA COMPONENTE CORRE SU SELECTOR Y COMPARA</text>
+<text x="36" y="208" class="t t-s t-mono">Encabezado  selectCantidad  0 → 1</text>
+<text x="330" y="208" class="t t-s t-b" style="fill:var(--good)">se dibuja</text>
+<text x="36" y="230" class="t t-s t-mono">Total       selectTotal     0 → 2290</text>
+<text x="330" y="230" class="t t-s t-b" style="fill:var(--good)">se dibuja</text>
+<text x="36" y="252" class="t t-s t-mono">Nota        selectNota      "" → ""</text>
+<text x="330" y="252" class="t t-s t-b t-m">se salta</text>
+<text x="36" y="272" class="t t-s t-m">(Lineas también se dibuja: su arreglo es otro)</text>
+<path d="M115 160V124" class="ln" marker-end="url(#f04d3-m)"/>
+<rect x="560" y="276" width="320" height="66" rx="10" class="c-enl"/>
+<text x="576" y="298" class="t t-xs k-enl">REDUX DEVTOOLS</text>
+<text x="576" y="318" class="t t-s">el registro de acciones: ir atrás y</text>
+<text x="576" y="334" class="t t-s">adelante en el tiempo, ver cada estado</text>
+<text x="20" y="314" class="t t-s t-b">Un solo sentido:</text>
+<text x="20" y="332" class="t t-s">la vista no cambia el estado; despacha acciones.</text>
+</svg></div><figcaption><b>El flujo de Redux en un solo sentido.</b> ① El componente <code>Lineas</code>, al tocar «Agregar Cafetera modelo A», despacha la acción <code>{ type: "carrito/productoAgregado", payload: { productoId: 40, precioCentavos: 2290 } }</code>. ② La tienda le pasa al reductor el estado y la acción. ③ El reductor, una función pura, devuelve el estado nuevo (con Immer se escribe como si mutara). ④ La tienda avisa a los suscriptores. ⑤ Cada componente corre su selector y compara: Encabezado (0 → 1) y Total (0 → 2290) se dibujan; Nota (<code>""</code> → <code>""</code>) se salta. Abajo, las Redux DevTools, con el registro de acciones para ir atrás y adelante en el tiempo.</figcaption></figure><div class="prose"><p>¿Por qué tanta ceremonia? Por lo que da a cambio. Como cada cambio es un objeto con nombre que pasa por un solo lugar, las <b>Redux DevTools</b>, una extensión del navegador, muestran la lista de todas las acciones con el estado antes y después de cada una, y permiten «viajar en el tiempo» por ella. En una aplicación grande, con muchas personas tocando el mismo estado, saber exactamente qué acción dejó el carrito así vale mucho. RTK trae además <b>RTK Query</b>, su propia herramienta para el estado del servidor, con ideas parecidas a las de TanStack Query; si un equipo ya usa Redux, suele preferirla para no sumar otra biblioteca. Redux como patrón (Flux, el flujo en un solo sentido) vuelve en el <a href="12-patrones.html">capítulo 12</a>.</p></div></section>
+<section><h2>Zustand y las tiendas pequeñas</h2><div class="prose"><p><b>Zustand</b> («estado», en alemán) es una biblioteca de 2019 del colectivo de código abierto Poimandres, y su versión 5 es de octubre de 2024. Su idea es quedarse con lo bueno de una tienda (estado fuera del árbol, suscripción con selectores) y sacar lo demás: no hay proveedor, ni acciones con tipo, ni reductor. La tienda es un hook que se crea con una función:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export const useCarrito = create((set) =&gt; ({</span>
+<span class="ln">  lineas: [],</span>
+<span class="ln">  nota: "",</span>
+<span class="ln">  agregar: (producto) =&gt; set((s) =&gt; ({ lineas: agregar(s.lineas, producto) })),</span>
+<span class="ln">  cambiarNota: (nota) =&gt; set({ nota }),</span>
+<span class="ln">  vaciar: () =&gt; set({ lineas: [], nota: "" }),</span>
+<span class="ln">}));</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las acciones son funciones comunes que viven junto al estado y llaman a <code>set</code>, que <b>mezcla</b> el objeto que recibe con el estado actual (por eso <code>set({ nota })</code> no borra <code>lineas</code>). Los componentes la usan importando el hook, con un selector:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function Total() {</span>
+<span class="ln">  const centavos = useCarrito((s) =&gt; totalCentavos(s.lineas));</span>
+<span class="ln">  return &lt;VistaTotal centavos={centavos} /&gt;;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El selector funciona igual que en Redux: si el resultado no cambió, el componente no se dibuja. Hay una trampa que conviene conocer. Si el selector <b>crea</b> un objeto o un arreglo (<code>(s) =&gt; ({ lineas: s.lineas, nota: s.nota })</code>), devuelve uno nuevo cada vez que React le pregunta, y React concluye que la tienda cambió sin parar: con Zustand 5 el componente ni siquiera llega a mostrarse y React corta con el error <i>Maximum update depth exceeded</i> (lo probamos en esta máquina con la versión del proyecto). Para esos casos Zustand trae <code>useShallow</code>, que compara el contenido en lugar de la referencia.</p><p>¿Cuándo una y cuándo la otra? Ninguna es «la correcta», y las dos resuelven el mismo problema con el mismo mecanismo. Zustand pide menos código y se aprende en una tarde; Redux Toolkit pide más estructura y a cambio da el registro de acciones, sus DevTools y un ecosistema más grande. Una regla razonable para el panel: si el estado global es chico (un carrito, unas preferencias), Zustand o incluso el contexto; si es grande, lo tocan muchos equipos y hace falta poder auditar cada cambio, Redux Toolkit. El proyecto usa Zustand para el carrito del pedido nuevo, y mantiene las tres versiones lado a lado para compararlas.</p></div><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo carrito en <code>useState</code>, Redux y Zustand, con el código y los renders de cada uno</h3></div><p class="hint">Agrega la Cafetera modelo A y la Olla modelo E y escribe en la nota interna. Cada acción se aplica a los tres carritos a la vez, y cada uno muestra cuántas veces se dibujó cada pieza (encabezado, líneas, total y nota). Elige qué código ver y mira el registro: la acción con tipo que despacha Redux, la función que llama Zustand y el <code>set</code> del padre en la versión con <code>useState</code>.</p><style>
+[id="04-lab-1"] .e4a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="04-lab-1"] .e4a-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+[id="04-lab-1"] .e4a-col{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="04-lab-1"] .e4a-col h4{margin:0 0 6px;font:700 .9rem var(--f-body)}
+[id="04-lab-1"] .e4a-pz{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border:1.5px solid var(--line);border-radius:7px;padding:3px 8px;margin:4px 0;font:500 .8rem var(--f-mono)}
+[id="04-lab-1"] .e4a-pz.hot{border-color:var(--accent);background:var(--accent-soft)}
+[id="04-lab-1"] .e4a-pz b{font-size:.9rem}
+[id="04-lab-1"] .e4a-tot{font:600 .8rem var(--f-mono);color:var(--muted);margin-top:6px}
+[id="04-lab-1"] pre.e4a-cod{margin:0;background:var(--paper);border-radius:8px;padding:8px 10px;font:500 .76rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+[id="04-lab-1"] .e4a-log{font:500 .76rem/1.5 var(--f-mono);background:var(--paper);border-radius:8px;padding:6px 10px;max-height:120px;overflow:auto;overflow-wrap:anywhere}
+[id="04-lab-1"] .readout.e4a-txt{display:block;font-family:var(--f-body);line-height:1.55}
+</style>
+<p class="hint">El carrito del pedido nuevo de Renata (la Cafetera modelo A y la Olla modelo E) escrito tres veces, como en <code>cap04_estado/src/carrito/Carritos.jsx</code>. Cada acción se aplica a los tres a la vez. Cada carrito tiene cuatro piezas: el encabezado con la cantidad, las líneas, el total y una nota interna. Mira cuántas veces se dibuja cada una. El conteo sigue las reglas de React (simulado aquí, sin React) y da las mismas cifras que las pruebas del proyecto.</p>
+<span class="e4a-rot">Acciones</span>
+<div class="btns" id="e4a-acc" role="group" aria-label="Acciones sobre los tres carritos">
+  <button type="button" data-a="cafetera">Agregar Cafetera modelo A</button>
+  <button type="button" data-a="olla">Agregar Olla modelo E</button>
+  <button type="button" data-a="letra">Escribir una letra en la nota</button>
+  <button type="button" data-a="vaciar">Vaciar</button>
+  <button type="button" data-a="cero">Poner en cero</button>
+</div>
+<div class="e4a-cols" id="e4a-cols"></div>
+<span class="e4a-rot">El código de</span>
+<div class="btns" id="e4a-ver" role="group" aria-label="Ver el código de">
+  <button type="button" data-v="useState" aria-pressed="true">useState</button>
+  <button type="button" data-v="Redux" aria-pressed="false">Redux Toolkit</button>
+  <button type="button" data-v="Zustand" aria-pressed="false">Zustand</button>
+</div>
+<pre class="e4a-cod" id="e4a-cod"></pre>
+<span class="e4a-rot">Qué pasó por dentro</span>
+<div class="e4a-log" id="e4a-log" aria-label="Registro de acciones"></div>
+<div class="readout e4a-txt" id="e4a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Tres carritos, las pruebas y un estado mutado</h3></div><p>Vas a correr las pruebas del capítulo (las tres versiones del carrito, la máquina del envío, la caché de TanStack Query y los filtros en la URL), la prueba que falla a propósito y, después, el panel, para ver los tres carritos en el navegador. Necesitas el proyecto <code>panel-ejemplo</code> con <code>npm install</code> hecho (la primera práctica del <a href="03-react-a-fondo.html">capítulo 3</a> dice cómo bajarlo). Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run cap04_estado</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap04_estado/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja la API corriendo y, en una segunda terminal en la misma carpeta, levanta el panel del capítulo:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite cap04_estado --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee el resumen de las pruebas y el error de la prueba roja.</span></li><li><span>Abre http://localhost:5173 y entra en la pestaña «Tres carritos».</span></li><li><span>Presiona «Poner en cero». En cada uno de los tres carritos, agrega la Cafetera modelo A, la Olla modelo E y escribe <code>ok</code> en la nota interna.</span></li><li><span>Compara los números del recuadro «Renders».</span></li></ol><p><b>Qué observar:</b> las pruebas terminan con <code>Test Files  5 passed (5)</code> y <code>Tests  19 passed (19)</code>. La roja, <code>rojo_carrito_mutado.test.jsx</code>, falla con <code>Unable to find an accessible element with the role "listitem"</code>: el componente hizo <code>lineas.push(…)</code> y luego <code>setLineas(lineas)</code>, el mismo arreglo, así que <code>Object.is</code> dice que nada cambió y React no dibuja. En el navegador, cada pieza del carrito con <code>useState</code> se dibuja 4 veces (dos clics y dos teclas: cualquier cambio dibuja a todos), y cada pieza de Redux y de Zustand se dibuja 2 veces, solo cuando cambia lo que selecciona. Son las mismas cifras de <code>carritos.test.jsx</code> y del laboratorio.</p></div></section>
+<section><h2>TanStack Query: caché, revalidación y reintentos del estado del servidor</h2><div class="prose"><p>Con el capítulo 3, la lista de pedidos se pedía en un efecto. Funcionaba, pero cada componente que la necesitara la pediría por su cuenta, al volver a una lista ya vista se mostraba «Cargando…» otra vez, y después de cancelar un pedido había que acordarse de volver a pedir la lista. <b>TanStack Query</b> (antes React Query, de Tanner Linsley; v5 desde octubre de 2023) trata al estado del servidor como lo que es: una caché de copias que envejecen.</p></div><div class="analogia"><b>Imagínalo así</b><p>El diario del quiosco. Lo compras a la mañana y durante un rato lo das por bueno. A media tarde todavía lo puedes leer, pero ya sabes que puede haber noticias nuevas: si pasas por el quiosco, compras la edición de la tarde. Y si nadie en casa lo lee en varios días, va a la basura. TanStack Query decide lo mismo por cada dato: cuándo está fresco, cuándo conviene pedir otro y cuándo tirarlo.</p></div><div class="prose"><p>Cada dato del servidor es una <b>consulta</b> (<i>query</i>) identificada por una <b>clave</b> (<i>query key</i>), un arreglo que describe qué se pidió. En <code>src/consultas/pedidos.js</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export const consultaPedidos = (filtros) =&gt;</span>
+<span class="ln">  queryOptions({</span>
+<span class="ln">    queryKey: ["pedidos", filtros],                  // ["pedidos", { estado: "pagado", q: "" }]</span>
+<span class="ln">    queryFn: ({ signal }) =&gt; pedirPedidos(filtros, signal),</span>
+<span class="ln">  });</span>
+<span class="ln"></span>
+<span class="ln">// en ListaPedidos.jsx</span>
+<span class="ln">const { data, isPending, isError, error, isFetching } = useQuery(consultaPedidos(filtros));</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El componente ya no tiene estado de carga ni efecto: pide «los pedidos con estos filtros» y recibe los datos y en qué situación están. <code>isPending</code> es verdadero cuando todavía no hay datos (la primera vez); <code>isFetching</code>, cuando hay una petición en vuelo, aunque se estén mostrando datos viejos. La diferencia permite mostrar «Cargando…» solo la primera vez y un discreto «Actualizando…» las siguientes.</p><p>La caché decide con unas pocas reglas, y conviene saber sus valores por defecto, que la documentación llama <i>Important Defaults</i>:</p><ul><li><b><code>staleTime</code></b>, cuánto tiempo un dato se considera <b>fresco</b> (<i>fresh</i>). Por defecto es <b>0</b>: viejo apenas llega. El panel usa 30 segundos. Mientras está fresco, montar otro componente con la misma clave no pide nada.</li><li>Un dato <b>viejo</b> (<i>stale</i>) se sigue mostrando, pero se <b>revalida</b> en segundo plano cuando un componente lo monta, cuando la ventana recupera el foco y cuando vuelve la conexión. Es la estrategia que se conoce como <i>stale-while-revalidate</i>: mostrar lo que hay y actualizar detrás.</li><li>Cuando ningún componente usa una consulta, queda <b>inactiva</b>, y se borra a los <b>5 minutos</b> (<code>gcTime</code>).</li><li>Si la petición falla, se <b>reintenta 3 veces</b>, con esperas que crecen: 1, 2 y 4 segundos (<code>Math.min(1000 × 2^n, 30000)</code> milisegundos en el código de la biblioteca). Solo después se muestra el error.</li></ul></div><figure class="fig fig-esquema" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="La vida de una entrada en la caché de TanStack Query, con la clave pedidos, estado pagado. Empieza sin datos: un componente monta useQuery, se pide a la API y se muestra Cargando. Al llegar la respuesta, la entrada queda fresca, en verde, durante staleTime, que en el proyecto es de 30 segundos; mientras está fresca, montar otro componente con la misma clave no pide nada. Pasado staleTime queda vieja, en naranja: se sigue mostrando, pero se revalida en segundo plano cuando un componente la monta, cuando la ventana recupera el foco o cuando vuelve la red; mientras revalida está pidiendo, en azul, y la persona ve los datos viejos sin Cargando. invalidateQueries, por ejemplo después de cancelar un pedido, la pasa a vieja al instante. Cuando se desmonta el último componente que la usa, queda inactiva; si en 5 minutos, el gcTime, nadie la vuelve a usar, se borra. Si la petición falla, se reintenta 3 veces esperando 1, 2 y 4 segundos antes de mostrar el error.">
+<defs>
+<marker id="f04d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f04d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="26" class="t t-s t-mono t-b">queryKey: ["pedidos", { estado: "pagado", q: "" }]</text>
+<rect x="20" y="60" width="130" height="64" rx="10" class="caja" style="stroke-dasharray:5 3"/>
+<text x="85" y="86" class="t t-s t-b" text-anchor="middle">sin datos</text>
+<text x="85" y="106" class="t t-s t-m" text-anchor="middle">«Cargando…»</text>
+<path d="M150 92H210" class="ln" marker-end="url(#f04d4-a)"/>
+<text x="180" y="84" class="t t-xs t-m" text-anchor="middle">GET 200</text>
+<rect x="212" y="52" width="170" height="80" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="297" y="76" class="t t-b" text-anchor="middle" style="fill:var(--good)">fresca</text>
+<text x="297" y="96" class="t t-s" text-anchor="middle">durante staleTime (30 s)</text>
+<text x="297" y="114" class="t t-s t-m" text-anchor="middle">montar otra vez: no pide</text>
+<path d="M382 92H460" class="ln" marker-end="url(#f04d4-a)"/>
+<text x="421" y="84" class="t t-xs t-m" text-anchor="middle">PASAN 30 S</text>
+<rect x="462" y="52" width="180" height="80" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="552" y="76" class="t t-b" text-anchor="middle" style="fill:var(--warm)">vieja</text>
+<text x="552" y="96" class="t t-s" text-anchor="middle">se muestra igual, y se</text>
+<text x="552" y="114" class="t t-s" text-anchor="middle">revalida en segundo plano</text>
+<path d="M600 132V186" class="ln" marker-end="url(#f04d4-a)"/>
+<rect x="470" y="188" width="260" height="84" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="600" y="210" class="t t-b" text-anchor="middle" style="fill:var(--accent)">pidiendo (isFetching)</text>
+<text x="486" y="232" class="t t-s">cuando: se monta un componente,</text>
+<text x="486" y="248" class="t t-s">vuelve el foco a la ventana o</text>
+<text x="486" y="264" class="t t-s">vuelve la red. Sin «Cargando…».</text>
+<path d="M470 230H297V136" class="ln" style="fill:none" marker-end="url(#f04d4-a)"/>
+<text x="462" y="222" class="t t-xs t-m" text-anchor="end">GET 200: FRESCA OTRA VEZ</text>
+<rect x="702" y="18" width="180" height="38" rx="8" class="caja"/>
+<text x="792" y="34" class="t t-s t-mono" text-anchor="middle">invalidateQueries</text>
+<text x="792" y="50" class="t t-xs t-m" text-anchor="middle">(DESPUÉS DE CANCELAR)</text>
+<path d="M792 56V70H646" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f04d4-w)"/>
+<rect x="20" y="300" width="300" height="106" rx="10" class="caja"/>
+<text x="36" y="322" class="t t-b">inactiva</text>
+<text x="36" y="342" class="t t-s">se desmontó el último componente</text>
+<text x="36" y="358" class="t t-s">que la usaba; los datos se guardan</text>
+<text x="36" y="378" class="t t-s t-b">5 minutos (gcTime)</text>
+<text x="36" y="394" class="t t-s t-m">y si nadie vuelve, se borra</text>
+<path d="M260 132V298" class="ln ln-d" marker-end="url(#f04d4-a)"/>
+<text x="252" y="262" class="t t-xs t-m" text-anchor="end">SE DESMONTA</text>
+<rect x="350" y="300" width="530" height="106" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="366" y="322" class="t t-b" style="fill:var(--warm)">si la petición falla</text>
+<text x="366" y="344" class="t t-s">se reintenta 3 veces, esperando 1 s, 2 s y 4 s (Math.min(1000 × 2^n, 30 000) ms),</text>
+<text x="366" y="362" class="t t-s">antes de pasar a error. Si había datos, se siguen mostrando junto al error.</text>
+<text x="366" y="384" class="t t-s t-m">Todos estos valores son los por defecto, salvo staleTime (0 por defecto; 30 s en el panel).</text>
+</svg></div><figcaption><b>La vida de una entrada en la caché de TanStack Query.</b> Arriba, la clave <code>["pedidos", { estado: "pagado", q: "" }]</code>. La entrada empieza sin datos («Cargando…»); con el <code>GET</code> queda fresca, en verde, durante <code>staleTime</code> (30 s en el panel); después queda vieja, en naranja, y se sigue mostrando. Al montar, al volver el foco o al volver la red pasa a «pidiendo», en azul, sin «Cargando…», y vuelve a fresca. <code>invalidateQueries</code>, por ejemplo después de cancelar, la pasa a vieja al instante. Abajo a la izquierda, inactiva cuando se desmonta el último componente: se borra a los 5 minutos (<code>gcTime</code>). Abajo a la derecha, en naranja, los 3 reintentos con esperas de 1, 2 y 4 s.</figcaption></figure><div class="prose"><p>Escribir también es parte del estado del servidor. Cancelar un pedido es una <b>mutación</b> (<i>mutation</i>): <code>POST /api/v1/pedidos/59530/cancelaciones</code>. Después de una mutación, las listas que mostraban el 59530 como <code>pagado</code> están mal, y TanStack Query no lo sabe. Se lo dice el código, <b>invalidando</b> las consultas afectadas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export function useCancelarPedido() {</span>
+<span class="ln">  const cliente = useQueryClient();</span>
+<span class="ln">  return useMutation({</span>
+<span class="ln">    mutationFn: cancelarPedido,</span>
+<span class="ln">    onSuccess: () =&gt; cliente.invalidateQueries({ queryKey: ["pedidos"] }),</span>
+<span class="ln">  });</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>invalidateQueries({ queryKey: ["pedidos"] })</code> marca como viejas <b>todas</b> las consultas cuya clave empieza con <code>"pedidos"</code>, con cualquier filtro, y vuelve a pedir solo las que están en pantalla. Las demás se revalidarán cuando alguien las mire. Por eso conviene diseñar las claves como una jerarquía: de lo general a lo particular. Mostrar el cambio antes de que el servidor responda, la <b>actualización optimista</b> (<i>optimistic update</i>), y cómo revertirla si falla, son del <a href="06-formularios.html">capítulo 6</a>; el cliente HTTP con cada código de estado, del <a href="05-consumir-apis.html">capítulo 5</a>.</p></div><div class="lab" id="04-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La caché de TanStack Query animada: datos frescos, viejos y revalidándose</h3></div><p class="hint">Elige el <code>staleTime</code> (0, 30 s o 5 minutos) y usa el panel: ver «todos», ver «pagado», ir a otra pantalla, volver a la pestaña, cancelar el 59530, y haz pasar el reloj simulado. Mira cada entrada de la caché con su estado (fresca, vieja, pidiendo, inactiva) y la pestaña Red con cada petición. Activa «La red falla» para ver los tres reintentos antes del error.</p><style>
+[id="04-lab-2"] .e4b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="04-lab-2"] .e4b-reloj{font:700 1rem var(--f-mono);color:var(--accent)}
+[id="04-lab-2"] .e4b-chk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:500 .86rem var(--f-body);margin:6px 0}
+[id="04-lab-2"] .e4b-chk input{accent-color:var(--accent)}
+[id="04-lab-2"] .e4b-chk select{font:500 .85rem var(--f-body);width:auto;max-width:100%;flex:0 1 auto}
+[id="04-lab-2"] .e4b-cache{display:grid;gap:8px}
+[id="04-lab-2"] .e4b-q{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+[id="04-lab-2"] .e4b-q code{font-size:.76rem;overflow-wrap:anywhere}
+[id="04-lab-2"] .e4b-chip{font:700 .7rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;border-radius:20px;padding:3px 9px;border:1.5px solid var(--line);white-space:nowrap}
+[id="04-lab-2"] .e4b-chip.fresca{border-color:var(--good);background:var(--good-soft);color:var(--good)}
+[id="04-lab-2"] .e4b-chip.vieja{border-color:var(--warm);background:var(--warm-soft);color:var(--warm)}
+[id="04-lab-2"] .e4b-chip.pidiendo{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+[id="04-lab-2"] .e4b-chip.error{border-color:var(--warm);background:var(--warm);color:var(--card)}
+[id="04-lab-2"] .e4b-det{grid-column:1/-1;font:500 .76rem var(--f-mono);color:var(--muted)}
+[id="04-lab-2"] .e4b-barra{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+[id="04-lab-2"] .e4b-barra i{display:block;height:100%;background:var(--good)}
+[id="04-lab-2"] .e4b-vacia{font:500 .84rem var(--f-body);color:var(--muted)}
+[id="04-lab-2"] .e4b-red{font:500 .76rem/1.5 var(--f-mono);background:var(--paper);border-radius:8px;padding:6px 10px;max-height:240px;overflow:auto;overflow-wrap:anywhere}
+[id="04-lab-2"] .e4b-red .x{color:var(--warm)}
+[id="04-lab-2"] .readout.e4b-txt{display:block;font-family:var(--f-body);line-height:1.55}
+[id="04-lab-2"] .e4b-cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="04-lab-2"] .e4b-cols{grid-template-columns:1fr}}
+</style>
+<p class="hint">La caché de TanStack Query del panel, simulada con sus valores por defecto: <code>gcTime</code> de 5 minutos, 3 reintentos con esperas de 1, 2 y 4 s y revalidación al volver a la pestaña. El reloj es simulado: avanza con los botones. Cada petición tarda 0,4 s. Las cifras son las de la API del proyecto: 40 pedidos en total y 8 pagados.</p>
+<div class="e4b-chk"><label for="e4b-stale">staleTime</label>
+  <select id="e4b-stale"><option value="0">0 s (el valor por defecto)</option><option value="30" selected>30 s (el del proyecto)</option><option value="300">5 minutos</option></select>
+  <span>· reloj: <span class="e4b-reloj" id="e4b-t">0,0 s</span></span></div>
+<label class="e4b-chk"><input type="checkbox" id="e4b-falla"> La red falla (la API responde 503)</label>
+<span class="e4b-rot">Lo que hace la persona</span>
+<div class="btns" id="e4b-acc" role="group" aria-label="Acciones">
+  <button type="button" data-a="todos">Ver «todos»</button>
+  <button type="button" data-a="pagado">Ver «pagado»</button>
+  <button type="button" data-a="cerrar">Ir a otra pantalla (desmonta la lista)</button>
+  <button type="button" data-a="foco">Volver a la pestaña</button>
+  <button type="button" data-a="cancelar">Cancelar el 59530 (invalida)</button>
+</div>
+<span class="e4b-rot">El tiempo</span>
+<div class="btns" id="e4b-tiempo" role="group" aria-label="Avanzar el reloj">
+  <button type="button" data-s="10">Pasan 10 s</button>
+  <button type="button" data-s="60">Pasa 1 minuto</button>
+  <button type="button" data-s="300">Pasan 5 minutos</button>
+  <button type="button" data-s="0" id="e4b-reini">Empezar de nuevo</button>
+</div>
+<div class="e4b-cols">
+  <div><span class="e4b-rot">La caché</span><div class="e4b-cache" id="e4b-cache"></div></div>
+  <div><span class="e4b-rot">La pestaña Red</span><div class="e4b-red" id="e4b-red" aria-label="Peticiones"></div></div>
+</div>
+<div class="readout e4b-txt" id="e4b-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>La caché en la pestaña Red</h3></div><p>Vas a levantar la API con un retraso de 1,5 segundos por respuesta, para que se vean los estados de carga, y a mirar en la pestaña Red cuándo pide el panel y cuándo no. En la primera terminal, desde la carpeta <code>panel-ejemplo</code> (detén antes la API si quedó corriendo de la práctica anterior):</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:RETRASO_MS = "1500"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>RETRASO_MS=1500 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En la segunda terminal, <code>npx vite cap04_estado --config vite.config.js</code>, si no quedó corriendo. Luego, en el navegador:</p><ol class="steps"><li><span>Abre http://localhost:5173, las DevTools (F12) y la pestaña Red con el filtro «Fetch/XHR». Recarga.</span></li><li><span>Elige el estado «pagado» y, antes de 30 segundos, vuelve a «todos».</span></li><li><span>Espera más de 30 segundos, cambia a otra pestaña del navegador y vuelve.</span></li><li><span>Toca «Cancelar 59530».</span></li><li><span>En «Pedido nuevo para Renata Ortiz», agrega la Cafetera modelo A y la Olla modelo E, y toca «Crear pedido». Mira la petición <code>POST</code> en la pestaña Red, con sus cabeceras.</span></li></ol><p><b>Qué observar:</b> al recargar se ve «Cargando pedidos…» 1,5 s y una petición; «pagado» hace otra. Al volver a «todos» antes de 30 s la lista aparece <b>al instante y sin petición</b>: estaba fresca en la caché. Pasados los 30 s, volver a la pestaña dispara una petición nueva (los datos estaban viejos) y, mientras tanto, la lista sigue a la vista con el aviso «Actualizando…». Cancelar hace dos peticiones: el <code>POST …/59530/cancelaciones</code> y, por la invalidación, otra vez la lista visible, donde el 59530 aparece <code>cancelado</code>. Crear el pedido manda un <code>POST /api/v1/pedidos</code> con la cabecera <code>Idempotency-Key</code> y la máquina termina en «creado · pedido 60234 creado por 90,80 USD». Si reinicias la API, el próximo pedido vuelve a ser el 60234: los datos viven en memoria.</p></div></section>
+<section><h2>Máquinas de estado con XState</h2><div class="prose"><p>Crear el pedido nuevo parece fácil: un botón, un <code>POST</code>, un mensaje. Pero la versión con <code>useState</code> se llena de banderas: <code>enviando</code>, <code>error</code>, <code>creado</code>, <code>intentos</code>. Tres booleanos dan ocho combinaciones, y la mayoría no tienen sentido: ¿qué significa <code>enviando</code> y <code>error</code> a la vez? ¿Y <code>creado</code> con <code>error</code>? Cada combinación imposible es un error esperando a pasar, por ejemplo un doble clic que manda el pedido dos veces mientras <code>enviando</code> todavía no se había actualizado.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un semáforo. No tiene una luz «verde» que se prende y otra «rojo» que se prende, con alguna regla para que no se prendan las dos: tiene un estado, que es uno solo a la vez, y un orden fijo para pasar de uno a otro. Nadie puede saltar de verde a rojo sin pasar por amarillo, porque esa transición no existe.</p></div><div class="prose"><p>Una <b>máquina de estados</b> (<i>state machine</i>) describe un proceso como un conjunto finito de estados, uno activo a la vez, y las <b>transiciones</b> (<i>transitions</i>) permitidas entre ellos, cada una disparada por un <b>evento</b> (<i>event</i>). Las ideas vienen de la teoría de autómatas, y su versión para interfaces, los <b>diagramas de estados</b> (<i>statecharts</i>), las propuso David Harel en 1987. <b>XState</b> (de David Khourshid; la versión 5 es de diciembre de 2023) las lleva a JavaScript. La máquina del envío, en <code>src/envio/maquinaEnvio.js</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export const maquinaEnvio = setup({</span>
+<span class="ln">  actors: { crearPedido: fromPromise(({ input }) =&gt; crearPedido(input.cuerpo, input.clave)) },</span>
+<span class="ln">  guards: { hayLineas: ({ event }) =&gt; event.lineas.length &gt; 0 },</span>
+<span class="ln">}).createMachine({</span>
+<span class="ln">  initial: "editando",</span>
+<span class="ln">  states: {</span>
+<span class="ln">    editando: { on: { ENVIAR: { guard: "hayLineas", target: "enviando" } } }, // y genera la clave</span>
+<span class="ln">    enviando: {</span>
+<span class="ln">      invoke: { src: "crearPedido", onDone: { target: "creado" }, onError: { target: "fallo" } },</span>
+<span class="ln">    },</span>
+<span class="ln">    fallo: { on: { REINTENTAR: "enviando", EDITAR: "editando" } },</span>
+<span class="ln">    creado: { type: "final" },</span>
+<span class="ln">  },</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cuatro estados y nada más. En <code>editando</code>, el evento <code>ENVIAR</code> solo pasa si hay líneas (una <b>guarda</b>, <i>guard</i>) y genera la clave de idempotencia. En <code>enviando</code>, la máquina <b>invoca</b> la petición: si responde bien va a <code>creado</code>, si falla va a <code>fallo</code>. Y como <code>enviando</code> no tiene una transición para <code>ENVIAR</code>, un doble clic se ignora sin que nadie escriba un <code>if</code>. Desde <code>fallo</code>, <code>REINTENTAR</code> vuelve a enviar <b>con la misma clave</b> (la API reconoce el reintento y no crea dos pedidos, como explica <a href="https://aaramirez.github.io/backend/16-idempotencia.html" target="_blank" rel="noopener">Backend y APIs, cap. 16</a>), y <code>EDITAR</code> vuelve a la edición y descarta la clave, porque el pedido editado es otra intención.</p></div><figure class="fig fig-esquema" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="La máquina de estados del envío del pedido nuevo, como en maquinaEnvio.js. Cuatro estados. editando, el inicial: el evento ENVIAR, solo si hay líneas, lleva a enviando y genera una clave de idempotencia. enviando: llama a POST /api/v1/pedidos con la cabecera Idempotency-Key; si responde bien, pasa a creado, el estado final, con el pedido 60234 por 90,80 USD; si falla, pasa a fallo con el mensaje de error. fallo: REINTENTAR vuelve a enviando con la misma clave; EDITAR vuelve a editando y descarta la clave. En enviando, un segundo ENVIAR por un doble clic no tiene transición y se ignora. Abajo, lo que la máquina impide: estar cargando y con error a la vez, y enviar dos veces.">
+<defs>
+<marker id="f04d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f04d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker>
+<marker id="f04d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<circle cx="34" cy="96" r="7" style="fill:var(--ink)"/>
+<path d="M41 96H66" class="ln" marker-end="url(#f04d5-a)"/>
+<rect x="68" y="66" width="150" height="60" rx="30" class="caja"/>
+<text x="143" y="101" class="t t-b" text-anchor="middle">editando</text>
+<path d="M218 96H368" class="ln" marker-end="url(#f04d5-a)"/>
+<text x="293" y="80" class="t t-s t-mono t-b" text-anchor="middle">ENVIAR [hayLineas]</text>
+<text x="293" y="116" class="t t-s t-m" text-anchor="middle">clave = randomUUID()</text>
+<rect x="370" y="56" width="190" height="80" rx="40" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="465" y="90" class="t t-b" text-anchor="middle">enviando</text>
+<text x="465" y="110" class="t t-s t-m" text-anchor="middle">intentos + 1</text>
+<path d="M560 96H708" class="ln" style="stroke:var(--good)" marker-end="url(#f04d5-g)"/>
+<text x="634" y="80" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">201 · onDone</text>
+<text x="634" y="116" class="t t-s t-m" text-anchor="middle">guarda el pedido</text>
+<rect x="710" y="62" width="170" height="68" rx="34" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2.5"/>
+<text x="795" y="92" class="t t-b" text-anchor="middle">creado</text>
+<text x="795" y="112" class="t t-s t-mono" text-anchor="middle">60234 · 90,80 USD</text>
+<path d="M465 136V196" class="ln" style="stroke:var(--warm)" marker-end="url(#f04d5-w)"/>
+<text x="475" y="172" class="t t-s t-b" style="fill:var(--warm)">503 · onError</text>
+<rect x="390" y="198" width="150" height="60" rx="30" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="465" y="233" class="t t-b" text-anchor="middle">fallo</text>
+<path d="M540 228C620 228 620 120 548 128" class="ln" style="fill:none" marker-end="url(#f04d5-a)"/>
+<text x="628" y="184" class="t t-s t-mono t-b">REINTENTAR</text>
+<text x="628" y="200" class="t t-s t-m">la misma clave</text>
+<path d="M390 228H143V128" class="ln" style="fill:none" marker-end="url(#f04d5-a)"/>
+<text x="266" y="220" class="t t-s t-mono t-b" text-anchor="middle">EDITAR</text>
+<text x="266" y="246" class="t t-s t-m" text-anchor="middle">descarta la clave</text>
+<path d="M405 60C390 20 440 20 432 54" class="ln ln-d" style="fill:none" marker-end="url(#f04d5-a)"/>
+<text x="440" y="26" class="t t-s t-m">ENVIAR (doble clic): sin transición, se ignora</text>
+<rect x="20" y="284" width="860" height="58" rx="10" class="caja"/>
+<text x="36" y="306" class="t t-s"><tspan class="t-b">Lo que la máquina hace imposible:</tspan> estar «cargando» y «con error» a la vez (con tres booleanos</text>
+<text x="36" y="324" class="t t-s">hay ocho combinaciones; aquí, cuatro estados), enviar dos veces y reintentar con otra clave.</text>
+</svg></div><figcaption><b>La máquina del envío del pedido nuevo.</b> Cuatro estados en cápsulas. <code>editando</code>, el inicial; <code>ENVIAR [hayLineas]</code> lleva a <code>enviando</code> (azul) y genera la clave con <code>randomUUID()</code>. De <code>enviando</code>, <code>201 · onDone</code> lleva a <code>creado</code> (verde, final, con «60234 · 90,80 USD») y <code>503 · onError</code> a <code>fallo</code> (naranja). De <code>fallo</code>, <code>REINTENTAR</code> vuelve a <code>enviando</code> con la misma clave y <code>EDITAR</code> vuelve a <code>editando</code> y descarta la clave. Arriba de <code>enviando</code>, una flecha punteada: un <code>ENVIAR</code> por doble clic no tiene transición y se ignora. Abajo, lo que la máquina hace imposible.</figcaption></figure><div class="prose"><p>El componente usa la máquina con <code>useMachine</code> de <code>@xstate/react</code>: <code>estado.matches("fallo")</code> decide qué botones mostrar y <code>estado.can({ type: "ENVIAR", lineas })</code> deshabilita «Crear pedido» cuando no hay líneas. La máquina se prueba sin React: <code>maquinaEnvio.test.js</code> la arranca con una API falsa que falla dos veces y comprueba que, después de dos <code>REINTENTAR</code>, llega a <code>creado</code> con tres intentos y <b>una sola clave</b>. Las máquinas de estado no son para todo: un interruptor de tema no necesita una. Valen la pena en procesos con pasos, esperas y errores (un pago, un asistente de varios pasos, una carga de archivos), y como patrón de arquitectura vuelven en el <a href="12-patrones.html">capítulo 12</a>.</p></div></section>
+<section><h2>El estado en la URL: filtros y páginas que se pueden compartir</h2><div class="prose"><p>Alguien de atención filtra los pedidos pagados que tienen «bloques» y quiere mandarle la lista a un compañero. Si los filtros viven en <code>useState</code>, el enlace que copia lleva a la lista sin filtrar, y la recarga los borra. Si viven en la URL, <code>/?estado=pagado&amp;q=bloques</code> <i>es</i> la lista: se comparte, se guarda en favoritos, sobrevive a la recarga, y los botones Atrás y Adelante del navegador recorren los filtros anteriores.</p></div><div class="analogia"><b>Imagínalo así</b><p>La dirección de una casa frente a las indicaciones para llegar. «Dobla en la segunda, después a la derecha» sirve solo si sales del mismo lugar que quien te las dio. Una dirección sirve desde cualquier parte. Un filtro guardado en el estado son indicaciones; en la URL, una dirección.</p></div><div class="prose"><p>El hook <code>useFiltrosEnUrl</code> del proyecto lo hace sin enrutador, con la <b>History API</b> del navegador. Lee los filtros de <code>window.location.search</code> con <code>useSyncExternalStore</code> (el hook de React para suscribirse a algo de afuera) y los escribe con <code>history.pushState</code> o <code>history.replaceState</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const [filtros, cambiar] = useFiltrosEnUrl();     // { estado: "pagado", q: "bloques" }</span>
+<span class="ln">cambiar({ estado: "entregado" });                  // pushState: una entrada nueva en el historial</span>
+<span class="ln">cambiar({ q: "reloj" }, { reemplazar: true });     // replaceState: reemplaza la entrada actual</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La diferencia entre los dos importa. Cambiar el estado es una decisión que la persona puede querer deshacer con Atrás: agrega una entrada al historial. Escribir en el buscador agrega una letra por tecla, y nadie quiere apretar Atrás cinco veces para borrar «reloj»: reemplaza la entrada actual. Y como los filtros que salen de la URL son parte de la clave de TanStack Query, <code>["pedidos", { estado: "pagado", q: "bloques" }]</code>, abrir el enlace compartido pide exactamente esa lista, y volver Atrás a un filtro ya visto la muestra desde la caché.</p><p>En una aplicación con enrutador, esto ya viene hecho: <code>useSearchParams</code> de React Router, los parámetros de búsqueda con tipos de TanStack Router, o bibliotecas como <code>nuqs</code>, que convierten cada parámetro en algo parecido a un <code>useState</code>. La regla de qué va en la URL es simple: lo que alguien querría compartir o recuperar al recargar (filtros, orden, página, la pestaña o el pedido abierto) va en la URL; lo efímero (si un menú está abierto, el texto a medio escribir de un formulario) no.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Una lista filtrada que se comparte</h3></div><p>Vas a filtrar el panel, copiar la dirección y abrirla en otra pestaña, y a recorrer los filtros con Atrás. Necesitas la API y el panel del capítulo corriendo, como en la práctica anterior (sin el retraso, si prefieres: <code>npm run api</code>).</p><ol class="steps"><li><span>Abre http://localhost:5173 y elige el estado «pagado». Mira la barra de direcciones.</span></li><li><span>Escribe <code>bloques</code> en el buscador y vuelve a mirar la barra de direcciones.</span></li><li><span>Copia la dirección y ábrela en una pestaña nueva.</span></li><li><span>En la primera pestaña, presiona Atrás una vez y mira el filtro y la dirección.</span></li></ol><p><b>Qué observar:</b> la dirección pasa a <code>http://localhost:5173/?estado=pagado</code> y luego a <code>?estado=pagado&amp;q=bloques</code>, y la lista queda en un solo pedido, el 59530. La pestaña nueva abre directamente esa misma lista. Al presionar Atrás no vuelves a <code>?estado=pagado&amp;q=bloque</code> ni a ninguna letra intermedia, sino a la dirección sin filtros, con los 40 pedidos: el texto reemplazó la entrada del historial y solo el cambio de estado agregó una. Si volviste antes de 30 segundos, la lista de 40 aparece sin petición nueva.</p></div><div class="caso"><b>Un caso real</b><p>En muchos equipos de atención al cliente, la herramienta interna más usada es justamente una lista de pedidos o de casos con filtros. Un patrón que se repite cuando esa herramienta crece sin orden es el de una sola tienda global (Redux, en la época en que era la opción por defecto) que guarda todo: las listas que llegan de la API, las banderas de carga de cada una, los filtros, el tema y el formulario abierto. Cada lista nueva suma un reductor con sus tres acciones (pedir, éxito, error), y nadie sabe cuándo una lista guardada está vieja. La migración típica, documentada en la guía de TanStack Query y en la de Redux Toolkit, es la de este capítulo: sacar el estado del servidor a una caché (TanStack Query o RTK Query), dejar en la tienda solo el estado de la interfaz, que suele quedar en una fracción de lo que era, y mover los filtros a la URL.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Separar el estado del servidor del estado de la interfaz, y darle a cada uno su herramienta.</b> El estado local vive en el componente con <code>useState</code>. Cuando dos componentes cercanos lo necesitan, se sube al ancestro común; cuando hay intermediarios que solo lo pasan o cada cambio dibuja demasiado, se saca a una tienda. Redux Toolkit ordena los cambios en acciones con nombre que pasan por un reductor puro, con un registro que se puede auditar; Zustand da la misma suscripción con selectores en una tienda pequeña sin ceremonia, y en las dos un componente se dibuja solo si cambia lo que selecciona. El estado del servidor es una caché: TanStack Query la maneja con claves, datos frescos y viejos, revalidación al montar y al volver el foco, invalidación después de las mutaciones y reintentos con espera creciente. Un proceso con pasos y errores se describe mejor como una máquina de estados, que hace imposibles las combinaciones absurdas. Y lo que alguien querría compartir o recuperar, como los filtros, va en la URL. En el capítulo siguiente, el cliente HTTP que está debajo de todas estas consultas, con cada código de estado de la API.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la lista de pedidos es estado del servidor y el carrito del pedido nuevo es estado de la interfaz?</summary><p>Porque el dueño de la lista es la API y el navegador solo tiene una copia que puede envejecer (otro agente puede cancelar un pedido); el carrito nace y vive en el navegador hasta que se envía.</p></details><details><summary>¿Qué dos problemas aparecen cuando subir el estado deja de alcanzar?</summary><p>Los intermediarios que reciben y pasan props que no usan, y los renders: cada cambio en el ancestro dibuja a todos sus hijos, aunque no usen el dato que cambió.</p></details><details><summary>Con Redux, escribir en la nota interna no dibuja el total. ¿Qué lo impide?</summary><p><code>useSelector</code> vuelve a correr el selector del total cuando la tienda cambia y compara el resultado con el anterior; como el total es el mismo, el componente no se dibuja.</p></details><details><summary>Con <code>staleTime</code> de 30 s, ¿qué pasa al volver a una lista vista hace 10 s, y qué pasa si se vio hace 2 minutos?</summary><p>A los 10 s está fresca: se muestra desde la caché y no se pide nada. A los 2 minutos está vieja: se muestra igual al instante y se revalida en segundo plano.</p></details><details><summary>¿Por qué después de cancelar un pedido se llama a <code>invalidateQueries({ queryKey: ["pedidos"] })</code>?</summary><p>Porque TanStack Query no sabe que la cancelación cambió las listas. Invalidar marca como viejas todas las consultas cuya clave empieza con «pedidos» y vuelve a pedir las que están en pantalla.</p></details><details><summary>En la máquina del envío, ¿por qué un doble clic en «Crear pedido» no manda dos pedidos?</summary><p>Porque el primer <code>ENVIAR</code> lleva la máquina a <code>enviando</code>, y en ese estado no hay ninguna transición para <code>ENVIAR</code>: el segundo evento se ignora.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la «compartición estructural» (<i>structural sharing</i>) que hace TanStack Query al recibir datos nuevos, y por qué ayuda a evitar renders?<small>Pista: busca «TanStack Query structural sharing replaceEqualDeep».</small></li><li>¿En qué se diferencian Jotai y Valtio de Zustand, aunque los tres sean del mismo colectivo?<small>Pista: busca «Jotai atoms vs Zustand store vs Valtio proxy».</small></li><li>¿Qué son los estados jerárquicos y paralelos de los <i>statecharts</i> de Harel, y qué problema de las máquinas planas resuelven?<small>Pista: busca «Harel statecharts 1987 hierarchy orthogonality state explosion».</small></li><li>¿Qué límites de largo tiene una URL en los navegadores y servidores, y qué conviene hacer si los filtros no caben?<small>Pista: busca «maximum URL length browsers servers».</small></li><li>¿Cómo funcionan las señales (<i>signals</i>) de Preact o de Angular como estado global, y en qué se parecen a una tienda con selectores?<small>Pista: busca «Preact signals global state» y compara con el capítulo 13 de Aplicaciones web.</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults" target="_blank" rel="noopener">Important Defaults <small>los valores por defecto de TanStack Query: staleTime, gcTime, reintentos y revalidación, en inglés</small></a><a class="vid" href="https://redux.js.org/tutorials/essentials/part-1-overview-concepts" target="_blank" rel="noopener">Redux Essentials <small>el tutorial oficial de Redux con Redux Toolkit, desde los conceptos, en inglés</small></a><a class="vid" href="https://zustand.docs.pmnd.rs/" target="_blank" rel="noopener">Zustand <small>la documentación de Zustand, con las guías de selectores y <code>useShallow</code>, en inglés</small></a><a class="vid" href="https://stately.ai/docs/xstate" target="_blank" rel="noopener">XState <small>la documentación de XState 5: máquinas, actores, guardas e invocaciones, en inglés</small></a><a class="vid" href="https://react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener">Sharing State Between Components <small>subir el estado al ancestro común, en la documentación de React, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const PROD={cafetera:{id:40,nombre:'Cafetera modelo A',c:2290},olla:{id:61,nombre:'Olla modelo E',c:6790}};
+  const HERR=['useState','Redux','Zustand'];
+  const PIEZAS=['Encabezado','Lineas','Total','Nota'];
+  // Los selectores de cada pieza: lo que lee de la tienda (Redux y Zustand) o de las props (useState).
+  const SEL={Encabezado:e=>e.lineas.reduce((s,l)=>s+l.cant,0),Lineas:e=>e.lineas,Total:e=>e.lineas.reduce((s,l)=>s+l.cant*l.c,0),Nota:e=>e.nota};
+  const CODIGO={
+    useState:'// el estado vive en el padre y baja por props\nfunction CarritoUseState() {\n  const [lineas, setLineas] = useState([]);\n  const [nota, setNota] = useState("");\n  return (<>\n    <Encabezado cantidad={cantidadTotal(lineas)} />\n    <Lineas lineas={lineas} alAgregar={(p) => setLineas((ls) => agregar(ls, p))} />\n    <Total centavos={totalCentavos(lineas)} />\n    <Nota nota={nota} alCambiar={setNota} />\n  </>);\n}',
+    Redux:'// una tienda, acciones con tipo y un reductor\nconst carrito = createSlice({\n  name: "carrito",\n  initialState: { lineas: [], nota: "" },\n  reducers: {\n    productoAgregado(estado, accion) { estado.lineas = agregar(estado.lineas, accion.payload); },\n    notaCambiada(estado, accion) { estado.nota = accion.payload; },\n  },\n});\n// cada pieza lee solo lo suyo\nfunction Total() {\n  const centavos = useSelector(selectTotal);\n  return <VistaTotal centavos={centavos} />;\n}',
+    Zustand:'// una tienda pequeña: estado y acciones juntos, sin proveedor\nconst useCarrito = create((set) => ({\n  lineas: [],\n  nota: "",\n  agregar: (p) => set((s) => ({ lineas: agregar(s.lineas, p) })),\n  cambiarNota: (nota) => set({ nota }),\n}));\n// cada pieza lee solo lo suyo\nfunction Total() {\n  const centavos = useCarrito((s) => totalCentavos(s.lineas));\n  return <VistaTotal centavos={centavos} />;\n}'
+  };
+  let estado, cuentas, calientes, log, ver='useState', ultima='';
+  function inicio(){ estado={lineas:[],nota:''}; cuentas={}; HERR.forEach(h=>{ cuentas[h]={}; PIEZAS.forEach(p=>cuentas[h][p]=0); }); calientes={}; log=[]; }
+  function agregar(ls,p){ const i=ls.findIndex(l=>l.id===p.id); return i<0?[...ls,{...p,cant:1}]:ls.map((l,j)=>j===i?{...l,cant:l.cant+1}:l); }
+  function aplicar(nuevo,accionRedux,llamadaZustand){
+    const viejo=estado; estado=nuevo; calientes={};
+    // useState en el padre: cualquier cambio dibuja el padre y, con él, las cuatro piezas.
+    calientes.useState=PIEZAS.slice(); PIEZAS.forEach(p=>cuentas.useState[p]++);
+    // Redux y Zustand: cada pieza se dibuja solo si su selector devuelve otra cosa (Object.is).
+    ['Redux','Zustand'].forEach(h=>{ calientes[h]=PIEZAS.filter(p=>!Object.is(SEL[p](viejo),SEL[p](nuevo))); calientes[h].forEach(p=>cuentas[h][p]++); });
+    log.unshift('useState: setLineas/setNota → se dibuja CarritoUseState y sus 4 hijos','Redux: dispatch({ type: "'+accionRedux+'" }) → reductor → '+(calientes.Redux.join(', ')||'nadie'),'Zustand: '+llamadaZustand+' → '+(calientes.Zustand.join(', ')||'nadie'));
+    log=log.slice(0,12);
+  }
+  function accion(a){
+    if(a==='cero'){ HERR.forEach(h=>PIEZAS.forEach(p=>cuentas[h][p]=0)); calientes={}; ultima='Contadores en cero.'; return; }
+    if(a==='cafetera'||a==='olla'){ const p=PROD[a]; aplicar({...estado,lineas:agregar(estado.lineas,p)},'carrito/productoAgregado','agregar('+p.nombre+')'); ultima='Agregaste '+p.nombre+'.'; }
+    if(a==='letra'){ const n=estado.nota+'x'; aplicar({...estado,nota:n},'carrito/notaCambiada','cambiarNota("'+n+'")'); ultima='Escribiste una letra en la nota interna.'; }
+    if(a==='vaciar'){ if(!estado.lineas.length && !estado.nota){ ultima='El carrito ya estaba vacío: ninguna tienda cambió, nadie se dibuja.'; calientes={}; return; }
+      aplicar({lineas:[],nota:''},'carrito/carritoVaciado','vaciar()'); ultima='Vaciaste el carrito.'; }
+  }
+  const dinero=c=>(c/100).toFixed(2).replace('.',',')+' USD';
+  function pintar(){
+    $('#e4a-cols').innerHTML=HERR.map(h=>{
+      const tot=PIEZAS.reduce((s,p)=>s+cuentas[h][p],0);
+      return '<div class="e4a-col"><h4>'+(h==='Redux'?'Redux Toolkit':h)+'</h4>'+PIEZAS.map(p=>'<div class="e4a-pz'+((calientes[h]||[]).includes(p)?' hot':'')+'"><span>'+p+'</span><b>'+cuentas[h][p]+'</b></div>').join('')+'<div class="e4a-tot">renders de las piezas: '+tot+'</div></div>';
+    }).join('');
+    $('#e4a-cod').textContent=CODIGO[ver];
+    $('#e4a-log').innerHTML=log.length?log.map(x=>'<div>'+x.replace(/</g,'&lt;')+'</div>').join(''):'Todavía no pasó nada.';
+    const cant=SEL.Encabezado(estado), total=SEL.Total(estado);
+    let txt=ultima+' Carrito: '+cant+' productos, '+dinero(total)+(estado.nota?', nota «'+estado.nota+'»':'')+'.';
+    if(calientes.useState&&calientes.useState.length){
+      const r=calientes.Redux.length;
+      txt+=' Con <code>useState</code> se dibujaron las 4 piezas; con Redux y Zustand, '+r+(r===1?' (solo '+calientes.Redux[0]+')':'')+'.';
+      if(ultima.startsWith('Escribiste')) txt+=' La nota no tiene nada que ver con el total, pero con el estado en el padre el total se vuelve a dibujar igual.';
+    }
+    $('#e4a-out').innerHTML=txt;
+  }
+  $('#e4a-acc').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; accion(b.dataset.a); pintar(); });
+  $('#e4a-ver').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; ver=b.dataset.v;
+    $('#e4a-ver').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); pintar(); });
+  inicio(); ultima='Prueba: agrega la Cafetera y la Olla, y escribe dos letras en la nota. Son los mismos pasos que las pruebas del proyecto.'; pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const TOTAL={todos:40,pagado:8};
+  const GC=300, DUR=0.4, RETRASOS=[1,2,4];
+  let t, cache, vista, red, staleTime, falla, ultima, cancelado;
+  function reiniciar(){ t=0; cache={}; vista=null; red=[]; cancelado=false; ultima='La caché está vacía. Elige «Ver todos».'; }
+  const clave=f=>'["pedidos",{"estado":"'+(f==='todos'?'':f)+'","q":""}]';
+  const fresca=q=>q.datos!==null && !q.invalida && (t-q.actualizada)<staleTime;
+  const total=f=>f==='pagado'?(cancelado?7:8):40;
+  function pedir(f,motivo){
+    const q=cache[f];
+    if(falla){
+      let tt=t; const intentos=[];
+      for(let i=0;i<=3;i++){ intentos.push(tt); if(i<3) tt+=DUR+RETRASOS[i]; }
+      intentos.forEach((x,i)=>red.push({t:x,txt:'GET /api/v1/pedidos'+(f==='todos'?'':'?estado='+f)+' → 503'+(i<3?'  (reintento en '+RETRASOS[i]+' s)':'  (se rinde)'),x:true}));
+      t=tt+DUR; q.error=true; q.observando=vista===f;
+      return 'Petición '+motivo+': falló 4 veces (1 intento y 3 reintentos, con esperas de 1, 2 y 4 s) y a los '+fmt(t-intentos[0])+' la consulta queda en error.'+(q.datos!==null?' Los datos viejos se siguen mostrando.':'');
+    }
+    red.push({t:t,txt:'GET /api/v1/pedidos'+(f==='todos'?'':'?estado='+f)+' → 200 ('+total(f)+' pedidos)  ['+motivo+']'});
+    t+=DUR; q.datos=total(f); q.actualizada=t; q.invalida=false; q.error=false;
+    return null;
+  }
+  function ver(f){
+    if(vista && vista!==f){ desobservar(vista); }
+    vista=f;
+    let q=cache[f];
+    if(!q){ q=cache[f]={datos:null,actualizada:null,invalida:false,error:false,inactivaDesde:null}; q.inactivaDesde=null;
+      const e=pedir(f,'primera vez'); return e||'No había nada en la caché para '+clave(f)+': pantalla «Cargando…» y una petición.'; }
+    q.inactivaDesde=null;
+    if(fresca(q)) return 'Los datos de '+clave(f)+' están <b>frescos</b> (tienen '+fmt(t-q.actualizada)+', menos que staleTime): se muestran de la caché y <b>no se pide nada</b>.';
+    const e=pedir(f,'revalidar al montar');
+    return e||'Los datos estaban <b>viejos</b>: se muestran al instante desde la caché y se revalidan detrás, sin «Cargando…».';
+  }
+  function desobservar(f){ if(cache[f]) cache[f].inactivaDesde=t; }
+  function avanzar(seg){ t+=seg; for(const f of Object.keys(cache)){ const q=cache[f]; if(q.inactivaDesde!==null && t-q.inactivaDesde>=GC){ delete cache[f]; } } }
+  function accion(a){
+    if(a==='todos'||a==='pagado'){ ultima=ver(a); return; }
+    if(a==='cerrar'){ if(!vista){ ultima='No hay ninguna lista montada.'; return; } desobservar(vista); ultima='La lista se desmontó: '+clave(vista)+' queda <b>inactiva</b> (sin observadores). Si nadie la usa en 5 minutos (gcTime), se borra.'; vista=null; return; }
+    if(a==='foco'){ if(!vista){ ultima='Volviste a la pestaña, pero no hay ninguna lista montada: nada que revalidar.'; return; }
+      const q=cache[vista]; if(fresca(q)){ ultima='Volviste a la pestaña: los datos están frescos, no se pide nada.'; return; }
+      ultima=pedir(vista,'foco de la ventana')||'Volviste a la pestaña con datos viejos: TanStack Query revalida la consulta visible (refetchOnWindowFocus).'; return; }
+    if(a==='cancelar'){ if(cancelado){ ultima='El 59530 ya está cancelado: la API responde 409 pedido-no-cancelable y no se invalida nada.'; return; }
+      red.push({t:t,txt:'POST /api/v1/pedidos/59530/cancelaciones → 201'}); t+=DUR; cancelado=true;
+      Object.values(cache).forEach(q=>q.invalida=true);
+      let txt='La mutación terminó e invalidó todo lo que empieza con ["pedidos"]: todas las entradas pasan a viejas.';
+      if(vista){ const e=pedir(vista,'invalidada'); txt+=e?' '+e:' Solo la lista visible se pide otra vez; las inactivas esperan a que alguien las vuelva a mirar.'; }
+      ultima=txt; return; }
+  }
+  const fmt=s=>(Math.round(s*10)/10).toFixed(1).replace('.',',')+' s';
+  function pintar(){
+    $('#e4b-t').textContent=fmt(t);
+    const fs=Object.keys(cache);
+    $('#e4b-cache').innerHTML=fs.length?fs.map(f=>{ const q=cache[f];
+      const est=q.error?'error':q.datos===null?'pidiendo':fresca(q)?'fresca':'vieja';
+      const nombre={error:'error',pidiendo:'pidiendo',fresca:'fresca',vieja:'vieja'}[est];
+      const obs=vista===f?'1 observador (en pantalla)':'inactiva, se borra en '+fmt(Math.max(0,GC-(t-q.inactivaDesde)));
+      const edad=q.actualizada===null?'—':fmt(t-q.actualizada);
+      const pct=q.actualizada===null||staleTime===0?0:Math.max(0,Math.min(100,100*(1-(t-q.actualizada)/staleTime)));
+      return '<div class="e4b-q"><code>'+clave(f)+'</code><span class="e4b-chip '+est+'">'+nombre+'</span>'+
+        '<div class="e4b-det">'+(q.datos===null?'sin datos':q.datos+' pedidos')+' · edad '+edad+(q.invalida?' · invalidada':'')+' · '+obs+'</div>'+
+        '<div class="e4b-barra" title="frescura"><i style="width:'+(q.invalida||q.error?0:pct)+'%"></i></div></div>';
+    }).join(''):'<div class="e4b-vacia">La caché está vacía.</div>';
+    $('#e4b-red').innerHTML=red.length?red.map(r=>'<div'+(r.x?' class="x"':'')+'>'+fmt(r.t)+'  '+r.txt.replace(/</g,'&lt;')+'</div>').join(''):'Sin peticiones todavía.';
+    $('#e4b-red').scrollTop=1e6;
+    $('#e4b-out').innerHTML=ultima+' <br>Peticiones en total: <b>'+red.length+'</b>.';
+  }
+  $('#e4b-acc').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; accion(b.dataset.a); pintar(); });
+  $('#e4b-tiempo').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return; const s=Number(b.dataset.s);
+    if(s===0){ reiniciar(); } else { avanzar(s); ultima='Pasaron '+(s>=60?(s/60)+' min':s+' s')+'. '+(Object.keys(cache).length?'Mira la frescura de cada entrada: pasar el tiempo no pide nada por sí solo; solo cambia qué pasará en el próximo montaje, foco o invalidación.':'')+''; }
+    pintar(); });
+  $('#e4b-stale').addEventListener('change',e=>{ staleTime=Number(e.target.value); ultima='staleTime = '+e.target.value+' s. Con 0, todo dato está viejo apenas llega.'; pintar(); });
+  $('#e4b-falla').addEventListener('change',e=>{ falla=e.target.checked; ultima=falla?'Ahora la API responde 503 a todo.':'La red volvió.'; pintar(); });
+  staleTime=30; falla=false; reiniciar(); pintar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Formularios · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="formularios">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 13</span><h1>Formularios y validación</h1><p class="lede">El equipo de atención de Tienda Ejemplo quiere cargar pedidos desde el panel, y el formulario es donde una aplicación se pone seria: la persona escribe, se equivoca, corrige, toca «Crear» dos veces y espera que nada se rompa. Este capítulo construye el formulario de pedido nuevo de Olga Montoya: campos controlados y no controlados, React Hook Form (y los formularios reactivos de Angular para comparar), un esquema de Zod como fuente única de las reglas, la validación repetida en el servidor y una prueba que impide que las dos se separen, los errores en el momento y el lugar correctos, un formulario de tres pasos, y las acciones del servidor y las actualizaciones optimistas, con el pedido 60234 apareciendo en la lista antes de que la API conteste.</p></header>
+<section><h2>Componentes controlados y no controlados</h2><div class="prose"><p>El panel de Olga Montoya ya lista y sigue pedidos con el cliente único del <a href="05-consumir-apis.html">capítulo 5</a>. Ahora el equipo de atención quiere crearlos: cuando una clienta llama porque la app no le deja comprar, la persona que atiende tiene que poder cargar el pedido por ella. El caso de prueba es el de siempre, el pedido nuevo de Renata Ortiz: una «Cafetera modelo A» y una «Olla modelo E», 90,80 USD, que la API numerará 60234. Antes de las reglas y los pasos, hay una decisión de base: quién es el dueño del valor de cada campo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en dos formas de tomar un pedido por teléfono. En la primera, la persona que atiende escribe en una planilla de papel y, al final, lee la hoja completa y la pasa al sistema: el papel guarda lo escrito y nadie lo mira hasta el final. En la segunda, repite en voz alta cada dato apenas lo oye, «cafetera, una unidad», y el cliente la corrige al instante si se equivocó. La primera es más rápida; la segunda permite corregir sobre la marcha. Así se diferencian un campo no controlado y uno controlado.</p></div><div class="prose"><p>Un <b>componente controlado</b> (<i>controlled component</i>) es un campo cuyo valor vive en el estado de React. El <code>&lt;input&gt;</code> muestra lo que dice el estado (<code>value={texto}</code>) y cada tecla pasa por un manejador que actualiza ese estado (<code>onChange</code>), lo que provoca un nuevo render. React es la única fuente de verdad: puede validar, transformar o bloquear lo que se escribe mientras se escribe. Un <b>componente no controlado</b> (<i>uncontrolled component</i>) deja el valor en el DOM, como un formulario HTML de siempre: React le da un valor inicial (<code>defaultValue</code>) y lo lee cuando lo necesita, por ejemplo al enviar, con una referencia (<code>useRef</code>). No hay un render por tecla.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// Controlado: el estado manda y se puede limpiar mientras se escribe.</span>
+<span class="ln">const [texto, setTexto] = useState("");</span>
+<span class="ln">const limpio = texto.replace(/\D/g, "");   // solo dígitos: el número de pedido</span>
+<span class="ln">&lt;input value={limpio} onChange={(e) =&gt; setTexto(e.target.value)} /&gt;</span>
+<span class="ln"></span>
+<span class="ln">// No controlado: el navegador guarda el valor; React lo lee al enviar.</span>
+<span class="ln">const campo = useRef(null);</span>
+<span class="ln">&lt;input ref={campo} defaultValue="" pattern="\d{5}" required /&gt;</span>
+<span class="ln">// al enviar: campo.current.value</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El proyecto tiene los dos buscadores de número de pedido en <code>cap06_formularios/src/componentes/Buscadores.jsx</code>. El controlado no deja escribir letras y habilita «Buscar» solo con cinco dígitos, porque lo calcula en cada render. El no controlado acepta cualquier tecla y deja la validación al navegador, con <code>pattern</code> y <code>required</code>, al enviar.</p></div><figure class="fig fig-comparacion" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="Controlado y no controlado, tecla por tecla. A la izquierda, controlado: la persona teclea 5, onChange llama a setTexto, el estado cambia, React vuelve a dibujar el componente y el input muestra el valor del estado; el ciclo se repite en cada tecla, cinco teclas, cinco renders. A la derecha, no controlado: las cinco teclas quedan en el DOM sin pasar por React, cero renders; al tocar Buscar, React lee ref.current.value. Debajo, una tabla: dónde vive el valor, cuándo se valida, renders por tecla y cuándo conviene cada uno.">
+<defs>
+<marker id="f06d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d1-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f06d1-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f06d1-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-b">CONTROLADO</text>
+<rect x="40" y="50" width="180" height="44" rx="8" class="c-apl"/>
+<text x="130" y="77" class="t t-xs t-mono k-apl" text-anchor="middle">tecla «5»</text>
+<rect x="250" y="50" width="190" height="44" rx="8" class="c-apl"/>
+<text x="345" y="77" class="t t-xs t-mono k-apl" text-anchor="middle">onChange → setTexto("5")</text>
+<rect x="250" y="150" width="190" height="44" rx="8" class="c-apl"/>
+<text x="345" y="177" class="t t-xs t-mono k-apl" text-anchor="middle">el estado cambia</text>
+<rect x="40" y="150" width="180" height="44" rx="8" class="c-apl"/>
+<text x="130" y="177" class="t t-xs t-mono k-apl" text-anchor="middle">render: value={texto}</text>
+<path d="M220 72L248 72" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d1-b)"/>
+<path d="M345 94L345 148" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d1-b)"/>
+<path d="M248 172L222 172" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d1-b)"/>
+<path d="M130 150L130 96" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d1-b)"/>
+<text x="40" y="222" class="t t-s t-b k-apl">5 teclas = 5 renders</text>
+<text x="500" y="26" class="t t-xs t-b">NO CONTROLADO</text>
+<rect x="510" y="50" width="170" height="44" rx="8" class="caja"/>
+<text x="595" y="77" class="t t-xs t-mono" text-anchor="middle">5 teclas</text>
+<path d="M680 72L718 72" class="ln" marker-end="url(#f06d1-a)"/>
+<rect x="720" y="50" width="160" height="44" rx="8" class="caja"/>
+<text x="800" y="77" class="t t-xs t-mono" text-anchor="middle">quedan en el DOM</text>
+<rect x="510" y="150" width="170" height="44" rx="8" class="c-tra"/>
+<text x="595" y="177" class="t t-xs t-mono k-tra" text-anchor="middle">toca «Buscar»</text>
+<path d="M680 172L718 172" class="ln" style="stroke:var(--accent)" marker-end="url(#f06d1-b)"/>
+<rect x="720" y="150" width="160" height="44" rx="8" class="c-tra"/>
+<text x="800" y="177" class="t t-xs t-mono k-tra" text-anchor="middle">ref.current.value</text>
+<text x="510" y="222" class="t t-s t-b k-tra">5 teclas = 0 renders; se lee al enviar</text>
+<path d="M20 272L880 272" class="ln" style="opacity:.5"/>
+<text x="30" y="262" class="t t-xs t-m"></text>
+<text x="250" y="262" class="t t-xs t-b">controlado</text>
+<text x="580" y="262" class="t t-xs t-b">no controlado</text>
+<path d="M20 304L880 304" class="ln" style="opacity:.5"/>
+<text x="30" y="294" class="t t-xs t-m">dónde vive el valor</text>
+<text x="250" y="294" class="t t-xs">estado de React</text>
+<text x="580" y="294" class="t t-xs">el DOM</text>
+<path d="M20 336L880 336" class="ln" style="opacity:.5"/>
+<text x="30" y="326" class="t t-xs t-m">cuándo se valida</text>
+<text x="250" y="326" class="t t-xs">en cada tecla, si se quiere</text>
+<text x="580" y="326" class="t t-xs">al enviar (o con el navegador)</text>
+<path d="M20 368L880 368" class="ln" style="opacity:.5"/>
+<text x="30" y="358" class="t t-xs t-m">renders por tecla</text>
+<text x="250" y="358" class="t t-xs">uno</text>
+<text x="580" y="358" class="t t-xs">ninguno</text>
+<path d="M20 400L880 400" class="ln" style="opacity:.5"/>
+<text x="30" y="390" class="t t-xs t-m">conviene para</text>
+<text x="250" y="390" class="t t-xs">formato en vivo, campos que dependen</text>
+<text x="580" y="390" class="t t-xs">formularios grandes, archivos</text>
+</svg></div><figcaption><b>Controlado y no controlado, tecla por tecla.</b> Dos columnas. A la izquierda, controlado: la persona teclea «5», el evento <code>onChange</code> llama a <code>setTexto("5")</code>, el estado cambia, React vuelve a dibujar el componente y el <code>&lt;input&gt;</code> muestra el valor del estado; el ciclo se repite en cada tecla (cinco teclas, cinco renders). A la derecha, no controlado: las cinco teclas quedan en el DOM sin pasar por React (cero renders); al tocar «Buscar», React lee <code>ref.current.value</code>. Debajo, una tabla corta: dónde vive el valor (estado de React o DOM), cuándo se valida (en cada tecla o al enviar), renders por tecla (uno o ninguno) y cuándo conviene (formato en vivo, campos que dependen de otros; formularios grandes, archivos).</figcaption></figure><div class="prose"><p>¿Cuál conviene? Los controlados son la forma idiomática de React y la que permite cosas como dar formato en vivo, habilitar un botón según otros campos o mostrar el total del pedido mientras se agregan líneas. Su costo es el render por tecla: en un formulario con cincuenta campos, cada letra puede volver a dibujar todo el formulario si el estado vive arriba. Los no controlados son más rápidos y obligatorios en un caso: <code>&lt;input type="file"&gt;</code>, cuyo valor solo puede leerse. La respuesta práctica de la mayoría de los equipos es no elegir a mano, sino usar una biblioteca que combine lo mejor de cada uno.</p></div></section>
+<section><h2>React Hook Form y los formularios de Angular</h2><div class="prose"><p><b>React Hook Form</b> es la biblioteca de formularios más usada en React, y su idea central es justamente esa combinación: registra los campos como <b>no controlados</b>, con referencias, para que escribir no provoque renders, y aun así le da al componente lo que necesita de uno controlado (los valores, los errores, si el formulario se está enviando) a través de su estado de formulario. El formulario de pedido nuevo del proyecto empieza así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const { register, control, handleSubmit, trigger, setError,</span>
+<span class="ln">  formState: { errors, isSubmitting } } = useForm({</span>
+<span class="ln">  // las reglas vienen del esquema (sección siguiente)</span>
+<span class="ln">  resolver: zodResolver(esquemaNuevoPedido),</span>
+<span class="ln">  defaultValues: {</span>
+<span class="ln">    clienteId: "", canal: "web", lineas: [{ productoId: "", cantidad: 1 }],</span>
+<span class="ln">  },</span>
+<span class="ln">  mode: "onTouched",   // cuándo mostrar errores (sección de los errores)</span>
+<span class="ln">});</span>
+<span class="ln">const { fields, append, remove } = useFieldArray({ control, name: "lineas" });</span>
+<span class="ln"></span>
+<span class="ln">&lt;select {...register("clienteId")}&gt;…&lt;/select&gt;</span>
+<span class="ln">&lt;input type="number" {...register(`lineas.${i}.cantidad`)} /&gt;</span>
+<span class="ln">&lt;form onSubmit={handleSubmit(alEnviar)} noValidate&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>register("clienteId")</code> devuelve las propiedades que el campo necesita (<code>name</code>, <code>ref</code>, <code>onChange</code>, <code>onBlur</code>) y se esparcen sobre el <code>&lt;select&gt;</code>. Los nombres con puntos (<code>lineas.0.cantidad</code>) describen datos anidados, y <b><code>useFieldArray</code></b> maneja las listas de largo variable, como las líneas del pedido: agregar, quitar y reordenar sin perder lo escrito. <code>handleSubmit</code> valida todo antes de llamar a <code>alEnviar</code> y, si algo falla, pone el foco en el primer campo con error. <code>noValidate</code> apaga los globos de validación del navegador para que los mensajes sean los del panel, todos con el mismo estilo; la validación nativa de HTML, con <code>required</code>, <code>min</code> o <code>pattern</code>, está en <a href="https://aaramirez.github.io/paginas-web/temario.html" target="_blank" rel="noopener">Páginas web</a>. Hay otras bibliotecas en el mismo espacio, como Formik, muy popular antes de que llegara React Hook Form, y TanStack Form, del mismo grupo que TanStack Query.</p><p>Angular resuelve el mismo problema dentro del framework, con el paquete <code>@angular/forms</code>, y ofrece dos estilos. Los <b>formularios basados en plantillas</b> (<i>template-driven forms</i>) declaran todo en el HTML con <code>ngModel</code>. Los <b>formularios reactivos</b> (<i>reactive forms</i>) declaran el modelo del formulario en la clase del componente, con <code>FormGroup</code>, <code>FormControl</code> y <code>FormArray</code>, y la plantilla solo se enlaza. Son el equivalente de <code>useForm</code> y <code>useFieldArray</code>, y el estilo que la mayoría de los equipos usa en formularios grandes. Angular trae además, en sus versiones recientes, formularios basados en señales (<i>Signal Forms</i>), con su propia guía. El proyecto incluye el mismo formulario de pedido con formularios reactivos, como código para leer, en <code>cap06_formularios/angular/nuevo-pedido.component.ts</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">form = this.fb.group({</span>
+<span class="ln">  clienteId: [null as number | null, [Validators.required]],</span>
+<span class="ln">  canal: ["web", [Validators.required, Validators.pattern(/^(web|app)$/)]],</span>
+<span class="ln">  lineas: this.fb.array([this.nuevaLinea()], [Validators.minLength(1)]),</span>
+<span class="ln">});</span>
+<span class="ln">nuevaLinea() {</span>
+<span class="ln">  return this.fb.group({</span>
+<span class="ln">    productoId: [null as number | null, Validators.required],</span>
+<span class="ln">    cantidad: [1, [Validators.required, Validators.min(1), Validators.max(20)]],</span>
+<span class="ln">  });</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La diferencia de fondo no es la sintaxis: en Angular las reglas son <b>validadores</b> pegados a cada control, y en el proyecto de React son un <b>esquema</b> aparte que el formulario consulta. Angular también admite validar con un esquema externo, pero lo idiomático es lo anterior. El resto del framework, con sus servicios, su inyección de dependencias y sus señales, está en el <a href="07-angular-vue-svelte.html">capítulo 7</a>.</p></div></section>
+<section><h2>Validar con esquemas: Zod</h2><div class="prose"><p>Las reglas del pedido nuevo son pocas: un cliente, un canal que sea <code>web</code> o <code>app</code>, al menos una línea, y en cada línea un producto y una cantidad entera de 1 a 20. Se podrían escribir como funciones sueltas en cada campo. Pero esas mismas reglas hacen falta en otros lugares: en el formulario de varios pasos, en las pruebas, en el resumen antes de enviar y, como verás en la sección siguiente, del lado del servidor. Un <b>esquema</b> (<i>schema</i>) las escribe una vez, como un valor de JavaScript que sabe comprobar si un dato tiene cierta forma. <b>Zod</b>, la biblioteca de esquemas que trae el proyecto en su versión 4, se presentó en <a href="https://aaramirez.github.io/typescript/12-punta-a-punta.html" target="_blank" rel="noopener">TypeScript, capítulo 12</a>, donde también deduce los tipos. Aquí se usa sin tipos, desde JavaScript, en <code>cap06_formularios/src/esquemas/pedido.js</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { z } from "zod";</span>
+<span class="ln"></span>
+<span class="ln">export const esquemaLinea = z.object({</span>
+<span class="ln">  productoId: z.coerce.number({ error: "Elige un producto." })</span>
+<span class="ln">    .int().positive("Elige un producto."),</span>
+<span class="ln">  cantidad: z.coerce.number({ error: "Escribe un número." })</span>
+<span class="ln">    .int("La cantidad es un número entero.")</span>
+<span class="ln">    .min(1, "La cantidad mínima es 1.")</span>
+<span class="ln">    .max(20, "La cantidad máxima es 20 por línea."),</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">export const esquemaNuevoPedido = z.object({</span>
+<span class="ln">  clienteId: z.coerce.number({ error: "Elige el cliente." })</span>
+<span class="ln">    .int().positive("Elige el cliente."),</span>
+<span class="ln">  canal: z.enum(["web", "app"], { error: "Elige el canal: web o app." }),</span>
+<span class="ln">  lineas: z.array(esquemaLinea).min(1, "Agrega al menos una línea."),</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Tres cosas del esquema conviene notar. Los <b>mensajes</b> están en el esquema, en el idioma de la persona y diciendo qué hacer («Elige el cliente»), no qué falló («required»). La <b>coerción</b> (<code>z.coerce.number</code>) convierte el texto que entrega todo campo de un formulario en número: un <code>&lt;select&gt;</code> devuelve <code>"1042"</code>, y el pedido que viaja a la API tiene que llevar <code>1042</code>. Y el resultado de validar no es solo sí o no: <code>esquemaNuevoPedido.safeParse(datos)</code> devuelve los datos ya convertidos o una lista de problemas, cada uno con su ruta (<code>["lineas", 0, "cantidad"]</code>) y su mensaje. El <b>resolutor</b> (<i>resolver</i>) de <code>@hookform/resolvers</code> es el puente: traduce esa lista al formato de errores de React Hook Form, campo por campo.</p><p>Zod no es la única opción. <b>Valibot</b> hace lo mismo con funciones pequeñas que se pueden descartar del paquete final, <b>Yup</b> es la biblioteca clásica que usaba Formik y <b>ArkType</b> usa una sintaxis parecida a la de los tipos de TypeScript. Zod, Valibot y ArkType implementan <b>Standard Schema</b>, una interfaz común que sus autores acordaron para que una herramienta como un resolutor de formularios acepte cualquier esquema sin un adaptador para cada uno.</p></div></section>
+<section><h2>Validar en el cliente y en el servidor, siempre en los dos</h2><div class="prose"><p>Con el esquema en el formulario, el panel no deja enviar un pedido con cantidad 25. Es tentador pensar que entonces el servidor ya no necesita revisarlo. Es un error, y de los graves: la validación del cliente <b>se puede saltar</b>. Cualquiera puede abrir las herramientas de desarrollador y quitar el <code>max</code>, editar la petición antes de reenviarla o escribirla con <code>curl</code>, sin abrir el panel. Otra app, la de mañana, puede usar la misma API sin tu esquema. El servidor no tiene forma de saber si la petición pasó por tu formulario.</p><p>Por eso cada validación tiene un trabajo distinto:</p><ul><li>La <b>validación del cliente</b> es para la persona: responde al instante, sin un viaje por la red, con el mensaje junto al campo. Es una comodidad.</li><li>La <b>validación del servidor</b> es para el sistema: es la única que garantiza que a la base no entre un pedido imposible. Es una barrera.</li><li>Y hay reglas que <b>solo el servidor puede comprobar</b>, porque dependen de datos que el navegador no tiene o que cambiaron después de cargar la página: si el cliente 9999 existe, si un producto se retiró del catálogo hace un minuto, si quedan unidades. El panel ofrece los productos en una lista, pero entre que la cargó y que Olga toca «Crear», alguien pudo retirar uno.</li></ul></div><figure class="fig fig-flujo" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:760px" role="img" aria-label="Validar en el cliente y en el servidor. Tres participantes: la persona, el formulario con el esquema de Zod y la API de pedidos con su propia validación. Uno, la persona escribe cantidad 25 y sale del campo; dos, el esquema marca la cantidad máxima es 20 por línea junto al campo y no viaja nada. Tres, con todo válido para el esquema, el formulario manda el POST con un producto retirado del catálogo; cuatro, la API responde 422 pedido-invalido con un detalle para lineas[1].productoId, producto-no-encontrado; cinco, el formulario lo traduce a lineas.1.productoId, pinta el error en ese campo y le pone el foco. Abajo, el atajo: alguien con curl o las herramientas de desarrollador salta el formulario y manda cantidad 25 directo a la API, que responde 422 igual. Regla: el cliente ayuda, el servidor decide.">
+<defs>
+<marker id="f06d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d2-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d2-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f06d2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f06d2-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="20" y="14" width="150" height="40" rx="8" class="caja"/>
+<text x="95.0" y="39" class="t t-s t-b" text-anchor="middle">persona</text>
+<path d="M95.0 54V380" class="vida"/>
+<rect x="280" y="14" width="210" height="40" rx="8" class="c-apl"/>
+<text x="385.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">formulario + Zod</text>
+<path d="M385.0 54V380" class="vida"/>
+<rect x="620" y="14" width="200" height="40" rx="8" class="d-sis"/>
+<text x="720.0" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M720.0 54V380" class="vida"/>
+<text x="20" y="78" class="t t-xs t-m">EL CLIENTE LO ATRAPA</text>
+<path d="M95 100L381 100" class="ln" marker-end="url(#f06d2-a)"/>
+<text x="105" y="94" class="t t-xs"><tspan style="font-family:var(--f-display)">①</tspan> cantidad 25 y sale del campo</text>
+<rect x="376" y="112" width="290" height="36" rx="6" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="386" y="135" class="t t-xs" style="fill:var(--warm)"><tspan style="font-family:var(--f-display)">②</tspan> «La cantidad máxima es 20 por línea.»</text>
+<path d="M500 160L716 160" class="ln ln-d" style="opacity:.35"/>
+<text x="560" y="176" class="t t-xs t-m">no viaja nada</text>
+<text x="20" y="210" class="t t-xs t-m">SOLO EL SERVIDOR LO SABE</text>
+<path d="M385 232L716 232" class="ln" marker-end="url(#f06d2-a)"/>
+<text x="392" y="226" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">③</tspan> POST /api/v1/pedidos (producto 999)</text>
+<rect x="712" y="240" width="16" height="30" rx="3" class="c-tra"/>
+<text x="736" y="260" class="t t-xs">¿existe el 999? no</text>
+<path d="M716 290L389 290" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d2-w)"/>
+<text x="392" y="284" class="t t-xs t-mono" style="fill:var(--warm)"><tspan style="font-family:var(--f-display)">④</tspan> 422 pedido-invalido · lineas[1].productoId</text>
+<text x="412" y="304" class="t t-xs t-mono" style="fill:var(--warm)">problema: producto-no-encontrado</text>
+<rect x="250" y="318" width="290" height="50" rx="6" class="c-apl"/>
+<text x="260" y="338" class="t t-xs t-mono k-apl"><tspan style="font-family:var(--f-display)">⑤</tspan> lineas[1] → lineas.1.productoId</text>
+<text x="278" y="356" class="t t-xs k-apl">error en su campo y foco ahí</text>
+<rect x="20" y="398" width="866" height="86" rx="8" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="36" y="420" class="t t-xs t-b" style="fill:var(--warm)">EL ATAJO</text>
+<path d="M60 444H716" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f06d2-w)"/>
+<text x="70" y="438" class="t t-xs t-mono" style="fill:var(--warm)">curl o DevTools: cantidad 25, sin pasar por el formulario</text>
+<text x="70" y="470" class="t t-xs t-mono" style="fill:var(--warm)">→ 422 · lineas[0].cantidad · fuera-de-rango: el servidor atrapa lo mismo.</text>
+<rect x="730" y="60" width="156" height="70" rx="8" class="caja"/>
+<text x="808" y="88" class="t t-s t-b" text-anchor="middle">el cliente ayuda,</text>
+<text x="808" y="110" class="t t-s t-b" text-anchor="middle">el servidor decide</text>
+</svg></div><figcaption><b>Validar en el cliente y en el servidor.</b> Tres participantes: la persona, el formulario con el esquema de Zod y la API de pedidos con su propia validación. Arriba, el camino del error que atrapa el cliente: ① la persona escribe cantidad 25 y sale del campo; ② el esquema marca «La cantidad máxima es 20 por línea» junto al campo, y no viaja nada (la línea hacia la API aparece apagada). En el medio, el camino del error que solo atrapa el servidor: ③ con todo válido para el esquema, el formulario manda el <code>POST</code> con un producto que se retiró del catálogo; ④ la API responde <code>422 pedido-invalido</code> con <code>detalles: [{"campo": "lineas[1].productoId", "problema": "producto-no-encontrado"}]</code>; ⑤ el formulario traduce <code>lineas[1].productoId</code> a <code>lineas.1.productoId</code>, pinta el error en ese campo y le pone el foco. Abajo, en naranja, el atajo: alguien con <code>curl</code> o las herramientas de desarrollador salta el formulario y manda cantidad 25 directo a la API, que responde <code>422</code> igual. A la derecha, la regla: el cliente ayuda, el servidor decide.</figcaption></figure><div class="prose"><p>Cuando el servidor rechaza, su respuesta tiene que volver a la interfaz igual de bien que un error del cliente. Los lineamientos de referencia ayudan: el <code>422</code> trae <code>detalles</code>, un problema por campo, con el nombre del campo y un código estable. El formulario convierte cada uno en un error de React Hook Form, en el mismo lugar donde habría aparecido el del esquema:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">if (e.estado === 422 &amp;&amp; e.detalles?.length) {</span>
+<span class="ln">  for (const d of e.detalles) {</span>
+<span class="ln">    // "lineas[1].productoId" → "lineas.1.productoId"</span>
+<span class="ln">    // "producto-no-encontrado" → «Ese producto ya no está en el catálogo.»</span>
+<span class="ln">    setError(campoDelServidor(d.campo), {</span>
+<span class="ln">      type: "servidor", message: mensajeDelProblema(d.problema),</span>
+<span class="ln">    });</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>¿Y cómo se garantiza que el cliente y el servidor sigan teniendo las mismas reglas? Cuando el servidor también está escrito en JavaScript (un backend en Node, o las funciones del servidor de Next.js que verás al final del capítulo), la respuesta es literal: <b>el mismo archivo</b> de esquema se importa en los dos lados, la idea que TypeScript, capítulo 12, lleva hasta los tipos. La API de Diego no comparte código con el panel: en <a href="https://aaramirez.github.io/backend/temario.html" target="_blank" rel="noopener">Backend y APIs</a> está escrita en Python, y aquí la simula un servidor en Node sin dependencias. Entonces la fuente única no puede ser un archivo; tiene que ser <b>un contrato que se prueba</b>. Eso hace <code>contrato.test.js</code>: pasa cada caso por el esquema de Zod y por la API simulada, y exige tres cosas. Que el cliente nunca rechace un pedido que el servidor aceptaría (sería una persona bloqueada sin motivo). Que el servidor rechace todo lo que rechaza el cliente (la validación del cliente se puede saltar). Y que solo difieran las reglas que el cliente no puede saber, marcadas como tales. Si mañana Diego sube el máximo a 50 unidades y nadie le avisa a Olga, la prueba falla antes de que un cliente se queje. Con una API descrita en OpenAPI, el mismo papel lo cumplen los esquemas generados desde el contrato (<a href="https://aaramirez.github.io/backend/15-openapi.html" target="_blank" rel="noopener">Backend y APIs, capítulo 15</a>).</p></div><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El formulario de nuevo pedido con validación en el cliente y en el servidor: rompe cada regla y mira quién la atrapa</h3></div><p class="hint">Un formulario de pedido con el cliente, el canal y una línea. Rompe una regla a mano o con los atajos (cantidad 0, cantidad 25, sin líneas, canal «tienda», un cliente que no existe, un producto retirado) y envía. Mira en dos columnas qué atrapa el esquema del cliente y qué atrapa el servidor, y la respuesta HTTP que vuelve. Apaga la validación del cliente, como si alguien mandara la petición con <code>curl</code> o con las herramientas de desarrollador, y mira cómo el servidor atrapa lo mismo. Las reglas son las del esquema y las de la API del proyecto.</p><style>
+[id="06-lab-1"] .c6a-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:10px}
+[id="06-lab-1"] .c6a-caja{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="06-lab-1"] .c6a-caja h4{margin:0 0 8px;font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="06-lab-1"] .c6a-campo{display:grid;gap:2px;margin:0 0 8px}
+[id="06-lab-1"] .c6a-campo label{font:600 .85rem var(--f-body)}
+[id="06-lab-1"] .c6a-campo select,[id="06-lab-1"] .c6a-campo input{font:inherit;padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);max-width:100%}
+[id="06-lab-1"] .c6a-campo [aria-invalid="true"]{border-color:var(--warm)}
+[id="06-lab-1"] .c6a-err{color:var(--warm);font:500 .8rem var(--f-body);margin:0}
+[id="06-lab-1"] .c6a-lista{margin:0;padding-left:18px;font:400 .85rem/1.5 var(--f-body)}
+[id="06-lab-1"] .c6a-lista li.si{color:var(--warm)} [id="06-lab-1"] .c6a-lista li.no{color:var(--muted)}
+[id="06-lab-1"] .c6a-http{font:400 .78rem/1.45 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);border-radius:8px;padding:8px;margin:6px 0 0}
+[id="06-lab-1"] .c6a-atajos button{font-size:.8rem}
+[id="06-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<div class="btns c6a-atajos" role="group" aria-label="Atajos para romper una regla" id="c6a-atajos">
+  <button type="button" data-a="bien">El pedido 60234, bien</button>
+  <button type="button" data-a="c0">Cantidad 0</button>
+  <button type="button" data-a="c25">Cantidad 25</button>
+  <button type="button" data-a="sin">Sin líneas</button>
+  <button type="button" data-a="canal">Canal «tienda»</button>
+  <button type="button" data-a="cli">Cliente que no existe</button>
+  <button type="button" data-a="prod">Producto retirado</button>
+</div>
+<p style="margin:8px 0"><label><input type="checkbox" id="c6a-cliente" checked> validación del cliente activa</label> <span class="hint">(apágala para simular <code>curl</code> o las herramientas de desarrollador)</span></p>
+<div class="c6a-grid">
+  <form class="c6a-caja" id="c6a-form" novalidate>
+    <h4>Pedido nuevo</h4>
+    <div class="c6a-campo"><label for="c6a-cli">Cliente</label>
+      <select id="c6a-cli"><option value="1042">Renata Ortiz (1042)</option><option value="2318">Martina García (2318)</option><option value="9999">9999 (se borró hace un minuto)</option><option value="">Elige…</option></select>
+      <p class="c6a-err" id="c6a-cli-e"></p></div>
+    <div class="c6a-campo"><label for="c6a-canal">Canal</label>
+      <select id="c6a-canal"><option>web</option><option>app</option><option>tienda</option></select>
+      <p class="c6a-err" id="c6a-canal-e"></p></div>
+    <div class="c6a-campo"><label for="c6a-lineas">Líneas</label>
+      <select id="c6a-lineas"><option value="2">2 líneas</option><option value="1">1 línea</option><option value="0">ninguna</option></select>
+      <p class="c6a-err" id="c6a-lineas-e"></p></div>
+    <div class="c6a-campo"><label for="c6a-prod">Producto de la línea 1</label>
+      <select id="c6a-prod"><option value="40">Cafetera modelo A (40)</option><option value="61">Olla modelo E (61)</option><option value="999">999 (retirado del catálogo)</option></select>
+      <p class="c6a-err" id="c6a-prod-e"></p></div>
+    <div class="c6a-campo"><label for="c6a-cant">Cantidad de la línea 1</label>
+      <input id="c6a-cant" type="number" value="1">
+      <p class="c6a-err" id="c6a-cant-e"></p></div>
+    <div class="btns"><button type="submit">Crear pedido</button></div>
+  </form>
+  <div class="c6a-caja"><h4>Quién atrapa cada regla</h4>
+    <p style="margin:0 0 4px;font:600 .85rem var(--f-body)">El esquema de Zod (cliente)</p><ul class="c6a-lista" id="c6a-zod"></ul>
+    <p style="margin:8px 0 4px;font:600 .85rem var(--f-body)">La API (servidor)</p><ul class="c6a-lista" id="c6a-api"></ul>
+    <div class="c6a-http" id="c6a-http">Toca «Crear pedido».</div>
+  </div>
+</div>
+<div class="readout texto" id="c6a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Salta el formulario y comprueba que el servidor atrapa lo mismo</h3></div><p>Vas a mandar a la API, sin pasar por el formulario, un pedido que rompe tres reglas, y después a correr la prueba de contrato entre el esquema y la API. En una terminal, desde <code>panel-ejemplo</code>, levanta la API con <code>npm run api</code>. En otra, también desde <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-Content cap06_formularios/pedido-malo.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl.exe -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -d "@cap06_formularios/pedido-malo.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap06_formularios/src/contrato.test.js</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>cat cap06_formularios/pedido-malo.json</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>curl -i -X POST http://localhost:8000/api/v1/pedidos -H "Content-Type: application/json" -d "@cap06_formularios/pedido-malo.json"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap06_formularios/src/contrato.test.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee el pedido malo y adivina cuántos problemas va a encontrar la API.</span></li><li><span>En la respuesta, cuenta los elementos de <code>detalles</code> y une cada <code>campo</code> con su <code>problema</code>.</span></li><li><span>En la salida de las pruebas, busca los dos casos que dicen «solo el servidor lo sabe». Al terminar, detén la API con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> el pedido trae el cliente 9999, el canal «tienda» y una cantidad de 25. La API responde <code>422</code> con <code>pedido-invalido</code> y tres detalles: <code>clienteId</code> con <code>cliente-no-encontrado</code>, <code>lineas[0].cantidad</code> con <code>fuera-de-rango</code> y <code>canal</code> con <code>valor-no-permitido</code>, más un <code>traceId</code>. Node escribe la primera línea como <code>422 Unprocessable Entity</code>, el nombre viejo del código; la semántica actual de HTTP (<a href="https://www.rfc-editor.org/rfc/rfc9110" target="_blank" rel="noopener">RFC 9110</a>) lo llama <i>Unprocessable Content</i>. La prueba de contrato levanta su propia API en un puerto libre y termina con <code>Tests 9 passed (9)</code>: ocho casos que el esquema y la API juzgan igual, salvo el cliente y el producto inexistentes, que solo marca la API, y una prueba de la coerción de texto a número.</p></div></section>
+<section><h2>Mostrar errores: cuándo y dónde</h2><div class="prose"><p>Un mensaje de error correcto en el momento equivocado es casi tan malo como no tener mensaje. Si el campo «Cantidad» grita «La cantidad mínima es 1» apenas Olga borra el 1 para escribir un 2, el formulario la está regañando por algo que estaba a punto de hacer bien. Si en cambio solo avisa al tocar «Crear», después de tres pasos, la manda de vuelta a buscar el error. React Hook Form llama <b>modos</b> a esas políticas:</p><ul><li><code>onSubmit</code> (el de omisión): valida solo al enviar. Silencioso, pero tardío.</li><li><code>onChange</code>: valida en cada tecla. Inmediato, pero regaña antes de tiempo.</li><li><code>onBlur</code>: valida al salir del campo.</li><li><code>onTouched</code>: valida al salir del campo la primera vez y, desde entonces, en cada cambio. Es el que usa el proyecto.</li></ul><p><code>onTouched</code> aplica una idea que circula entre diseñadores de interfaces como «premiar pronto, castigar tarde»: no se marca un error mientras la persona está escribiendo por primera vez, pero una vez marcado, se borra en cuanto lo corrige, sin esperar a que salga del campo. Después del primer intento de enviar, <code>reValidateMode</code>, que por omisión es <code>onChange</code>, mantiene ese comportamiento en todo el formulario.</p></div><figure class="fig fig-comparacion" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Cuándo aparece el error, según el modo. Una línea de tiempo con seis momentos en el campo Cantidad: entra al campo, borra el 1, escribe 25, sale del campo, corrige a 2 y toca Crear. Cuatro filas, una por modo, con un punto naranja donde se ve el error y uno verde donde desaparece. onChange: error ya al borrar, sigue con 25, se va al escribir 2. onSubmit: ningún error en todo el recorrido; si hubiera dejado el 25, lo vería recién al tocar Crear. onBlur: error al salir con 25, y no se va al escribir 2 hasta volver a salir. onTouched, resaltada: error al salir con 25 y se va en cuanto escribe 2. Debajo, dónde: el mensaje junto al campo, con aria-invalid y aria-describedby, y el foco en el primer campo con error al enviar.">
+<defs>
+<marker id="f06d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d3-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f06d3-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f06d3-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<text x="200" y="30" class="t t-xs t-m" text-anchor="middle">entra al campo</text>
+<path d="M200 40L200 270" class="ln" style="opacity:.3"/>
+<text x="325" y="30" class="t t-xs t-m" text-anchor="middle">borra el 1</text>
+<path d="M325 40L325 270" class="ln" style="opacity:.3"/>
+<text x="450" y="30" class="t t-xs t-m" text-anchor="middle">escribe 25</text>
+<path d="M450 40L450 270" class="ln" style="opacity:.3"/>
+<text x="575" y="30" class="t t-xs t-m" text-anchor="middle">sale del campo</text>
+<path d="M575 40L575 270" class="ln" style="opacity:.3"/>
+<text x="700" y="30" class="t t-xs t-m" text-anchor="middle">corrige a 2</text>
+<path d="M700 40L700 270" class="ln" style="opacity:.3"/>
+<text x="825" y="30" class="t t-xs t-m" text-anchor="middle">toca «Crear»</text>
+<path d="M825 40L825 270" class="ln" style="opacity:.3"/>
+<text x="34" y="74" class="t t-s t-b t-mono">onChange</text>
+<circle cx="200" cy="70" r="4" class="caja"/>
+<circle cx="325" cy="70" r="8" style="fill:var(--warm)"/>
+<circle cx="450" cy="70" r="8" style="fill:var(--warm)"/>
+<circle cx="575" cy="70" r="8" style="fill:var(--warm)"/>
+<circle cx="700" cy="70" r="8" style="fill:var(--good)"/>
+<circle cx="825" cy="70" r="4" class="caja"/>
+<text x="34" y="126" class="t t-s t-b t-mono">onSubmit</text>
+<circle cx="200" cy="122" r="4" class="caja"/>
+<circle cx="325" cy="122" r="4" class="caja"/>
+<circle cx="450" cy="122" r="4" class="caja"/>
+<circle cx="575" cy="122" r="4" class="caja"/>
+<circle cx="700" cy="122" r="4" class="caja"/>
+<circle cx="825" cy="122" r="8" style="fill:none;stroke:var(--warm);stroke-width:2;stroke-dasharray:3 2"/>
+<text x="811" y="126" class="t t-xs" text-anchor="end" style="fill:var(--warm)">solo si quedaba 25</text>
+<text x="34" y="178" class="t t-s t-b t-mono">onBlur</text>
+<circle cx="200" cy="174" r="4" class="caja"/>
+<circle cx="325" cy="174" r="4" class="caja"/>
+<circle cx="450" cy="174" r="4" class="caja"/>
+<circle cx="575" cy="174" r="8" style="fill:var(--warm)"/>
+<circle cx="700" cy="174" r="8" style="fill:var(--warm)"/>
+<circle cx="825" cy="174" r="8" style="fill:var(--good)"/>
+<rect x="20" y="204" width="866" height="42" rx="8" class="caja" style="stroke:var(--accent);fill:var(--accent-soft)"/>
+<text x="34" y="230" class="t t-s t-b t-mono">onTouched</text>
+<circle cx="200" cy="226" r="4" class="caja"/>
+<circle cx="325" cy="226" r="4" class="caja"/>
+<circle cx="450" cy="226" r="4" class="caja"/>
+<circle cx="575" cy="226" r="8" style="fill:var(--warm)"/>
+<circle cx="700" cy="226" r="8" style="fill:var(--good)"/>
+<circle cx="825" cy="226" r="4" class="caja"/>
+<text x="200" y="290" class="t t-xs t-m">● naranja: se ve el error   ● verde: el error desaparece   ◌ con 25, aparecería recién al enviar</text>
+<rect x="20" y="306" width="866" height="78" rx="8" class="caja"/>
+<text x="36" y="330" class="t t-xs t-m">DÓNDE</text>
+<text x="36" y="352" class="t t-xs">Junto al campo, en texto (no solo en color): aria-invalid="true" y aria-describedby con el id del mensaje.</text>
+<text x="36" y="372" class="t t-xs">Al enviar con errores, el foco va al primer campo que falla; un 503 o un 409 van en un aviso con role="alert".</text>
+</svg></div><figcaption><b>Cuándo aparece el error, según el modo.</b> Una línea de tiempo con seis momentos en el campo «Cantidad»: entra al campo, borra el 1 (queda vacío), escribe 25, sale del campo, corrige a 2 y toca «Crear». Cuatro filas, una por modo, con un punto naranja donde se ve el error y uno verde donde desaparece. <code>onChange</code>: error ya al borrar (regaña antes de tiempo), sigue con 25, se va al escribir 2. <code>onSubmit</code>: ningún error en todo el recorrido (si hubiera dejado el 25, lo vería recién al tocar «Crear», marcado con un círculo punteado). <code>onBlur</code>: error al salir con 25, y no se va al escribir 2 hasta volver a salir, al tocar «Crear». <code>onTouched</code>, resaltada: error al salir con 25 y se va en cuanto escribe 2. Debajo, «dónde»: el mensaje junto al campo, con <code>aria-invalid</code> y <code>aria-describedby</code>, y el foco en el primer campo con error al enviar.</figcaption></figure><div class="prose"><p>El <b>dónde</b> importa tanto como el cuándo. El mensaje va pegado al campo, debajo, en texto y no solo en color (una persona daltónica no distingue un borde rojo de uno gris). Y tiene que estar conectado para quien usa un lector de pantalla: el campo lleva <code>aria-invalid="true"</code> y <code>aria-describedby</code> con el <code>id</code> del mensaje, así al enfocarlo se oye la etiqueta y el problema. El componente <code>Campo</code> del formulario hace esa conexión una vez para todos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function Campo({ id, etiqueta, error, children }) {</span>
+<span class="ln">  const a11y = {</span>
+<span class="ln">    id,</span>
+<span class="ln">    "aria-invalid": error ? "true" : "false",</span>
+<span class="ln">    "aria-describedby": error ? `${id}-error` : undefined,</span>
+<span class="ln">  };</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;div className="campo"&gt;</span>
+<span class="ln">      &lt;label htmlFor={id}&gt;{etiqueta}&lt;/label&gt;</span>
+<span class="ln">      {children(a11y)}</span>
+<span class="ln">      {error &amp;&amp; &lt;p id={`${id}-error`} className="error-campo"&gt;{error.message}&lt;/p&gt;}</span>
+<span class="ln">    &lt;/div&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Al enviar con errores, el foco va al primer campo que falla (React Hook Form lo hace solo con <code>shouldFocusError</code>), y un error que no es de un campo, como un <code>503</code> o un <code>409</code>, va en un aviso arriba o abajo del formulario con <code>role="alert"</code>, con el <code>traceId</code> si el problema es del servidor. La guía de Nielsen Norman Group sobre errores en formularios, en «Para saber más», resume las mismas reglas con ejemplos. Los avisos para lectores de pantalla y el manejo del foco tienen su capítulo, el <a href="09-accesibilidad.html">9</a>.</p></div></section>
+<section><h2>Formularios largos y de varios pasos</h2><div class="prose"><p>Un pedido con cliente, canal, varias líneas y una revisión final cabe en una pantalla, pero en un celular se vuelve una columna interminable, y la persona pierde de vista dónde está. Un <b>formulario de varios pasos</b> (<i>multi-step form</i> o <i>wizard</i>) parte el trabajo en pantallas cortas con un indicador de progreso. El del proyecto tiene tres: «Cliente y canal», «Productos» y «Revisar y crear».</p><p>La decisión técnica más importante es que <b>los tres pasos son un solo formulario</b>. No son tres formularios que se pasan datos: es un <code>useForm</code> con todos los campos, y cada paso solo muestra los suyos. Así, volver atrás no pierde nada, el esquema valida el pedido completo al final y los errores del servidor pueden aparecer en cualquier paso. Para avanzar, el botón «Siguiente» valida solo los campos del paso actual con <code>trigger</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export const CAMPOS_POR_PASO = [["clienteId", "canal"], ["lineas"], []];</span>
+<span class="ln"></span>
+<span class="ln">async function siguiente() {</span>
+<span class="ln">  const ok = await trigger(CAMPOS_POR_PASO[paso], { shouldFocus: true });</span>
+<span class="ln">  if (ok) setPaso(paso + 1);   // si no, el foco ya está en el error</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Un formulario, tres pasos. Arriba, una sola caja, useForm: un estado para todo el pedido, con los campos agrupados en tres colores: clienteId y canal; lineas; nada que llenar en la revisión. Debajo, los tres pasos como pantallas en fila, unidas por flechas Siguiente que pasan por trigger con los campos del paso: si falla, vuelve al mismo paso con el foco en el error. Desde Revisar y crear sale el POST a la API. Una flecha naranja vuelve desde la respuesta 422 con lineas[1].productoId hasta el paso 2. Al pie: un solo formulario, validar por paso al avanzar, validar todo al enviar.">
+<defs>
+<marker id="f06d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f06d4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f06d4-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="20" y="14" width="866" height="70" rx="8" class="c-tra"/>
+<text x="36" y="38" class="t t-s t-b k-tra">useForm: un estado para todo el pedido</text>
+<rect x="36" y="48" width="230" height="26" rx="5" class="caja"/>
+<text x="151" y="66" class="t t-xs t-mono" text-anchor="middle">clienteId · canal</text>
+<rect x="286" y="48" width="230" height="26" rx="5" class="caja"/>
+<text x="401" y="66" class="t t-xs t-mono" text-anchor="middle">lineas[ ]</text>
+<rect x="536" y="48" width="230" height="26" rx="5" class="caja" style="opacity:.6"/>
+<text x="651" y="66" class="t t-xs t-mono t-m" text-anchor="middle">(nada que llenar)</text>
+<rect x="36" y="130" width="210" height="120" rx="8" class="c-apl"/>
+<text x="141" y="156" class="t t-s t-b k-apl" text-anchor="middle">1. Cliente y canal</text>
+<rect x="316" y="130" width="210" height="120" rx="8" class="c-apl"/>
+<text x="421" y="156" class="t t-s t-b k-apl" text-anchor="middle">2. Productos</text>
+<rect x="596" y="130" width="210" height="120" rx="8" class="c-apl"/>
+<text x="701" y="156" class="t t-s t-b k-apl" text-anchor="middle">3. Revisar y crear</text>
+<text x="141" y="190" class="t t-xs t-mono k-apl" text-anchor="middle">Cliente [Renata ▾]</text>
+<text x="141" y="212" class="t t-xs t-mono k-apl" text-anchor="middle">Canal [web ▾]</text>
+<text x="421" y="190" class="t t-xs t-mono k-apl" text-anchor="middle">Cafetera modelo A × 1</text>
+<text x="421" y="212" class="t t-xs t-mono k-apl" text-anchor="middle">Olla modelo E × 1</text>
+<text x="701" y="190" class="t t-xs t-mono k-apl" text-anchor="middle">Total estimado 90.80</text>
+<text x="701" y="212" class="t t-xs t-mono k-apl" text-anchor="middle">[Crear pedido]</text>
+<path d="M281 166L301 186L281 206L261 186Z" class="caja"/>
+<path d="M246 186L260 186" class="ln" marker-end="url(#f06d4-a)"/>
+<path d="M302 186L314 186" class="ln" style="stroke:var(--good)" marker-end="url(#f06d4-g)"/>
+<text x="281" y="158" class="t t-xs t-mono" text-anchor="middle">trigger</text>
+<path d="M281 206C281 236 206 240 196 252" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f06d4-w)"/>
+<path d="M561 166L581 186L561 206L541 186Z" class="caja"/>
+<path d="M526 186L540 186" class="ln" marker-end="url(#f06d4-a)"/>
+<path d="M582 186L594 186" class="ln" style="stroke:var(--good)" marker-end="url(#f06d4-g)"/>
+<text x="561" y="158" class="t t-xs t-mono" text-anchor="middle">trigger</text>
+<path d="M561 206C561 236 486 240 476 252" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f06d4-w)"/>
+<text x="180" y="276" class="t t-xs" style="fill:var(--warm)">si falla: mismo paso, foco en el error</text>
+<path d="M701 250L701 300" class="ln" marker-end="url(#f06d4-a)"/>
+<rect x="631" y="302" width="140" height="34" rx="8" class="d-sis"/>
+<text x="701" y="324" class="t t-xs t-mono k-sis" text-anchor="middle">POST → 422</text>
+<path d="M631 320C540 320 470 300 421 254" class="ln" style="stroke:var(--warm);stroke-width:1.8;fill:none" marker-end="url(#f06d4-w)"/>
+<text x="330" y="350" class="t t-xs t-mono" style="fill:var(--warm)">lineas[1].productoId: vuelve al paso 2</text>
+<rect x="20" y="366" width="866" height="40" rx="8" class="caja"/>
+<text x="453" y="391" class="t t-s t-b" text-anchor="middle">Un solo formulario · validar por paso al avanzar · validar todo al enviar</text>
+</svg></div><figcaption><b>Un formulario, tres pasos.</b> Arriba, una sola caja grande, «useForm: un estado para todo el pedido», con los campos agrupados en tres colores: <code>clienteId</code> y <code>canal</code>; <code>lineas[]</code>; nada que llenar en la revisión. Debajo, los tres pasos como pantallas en fila, unidas por flechas «Siguiente» que pasan por un rombo «trigger(campos del paso)»: si falla, la flecha vuelve al mismo paso con el foco en el error. Desde «Revisar y crear» sale el <code>POST</code> a la API. Una flecha naranja vuelve desde la respuesta <code>422</code> con <code>lineas[1].productoId</code> hasta el paso 2, con el texto «el error del servidor te devuelve al paso de ese campo». Al pie, tres reglas: un solo formulario, validar por paso al avanzar, validar todo al enviar.</figcaption></figure><div class="prose"><p>Tres detalles más hacen que un formulario largo no castigue a quien lo llena. El indicador de pasos usa una lista con <code>aria-current="step"</code> en el actual, y el título dice «paso 2 de 3», para que se sepa cuánto falta. Si el servidor devuelve un error de un campo de otro paso, el formulario vuelve a ese paso y le pone el foco: la prueba «un 422 del servidor vuelve a su paso y a su campo» lo comprueba. Y un formulario muy largo puede guardar un borrador en <code>sessionStorage</code> cada pocos segundos, para que una recarga accidental no borre diez minutos de trabajo; el del pedido es corto y no lo necesita.</p></div></section>
+<section><h2>Acciones del servidor y actualizaciones optimistas</h2><div class="prose"><p>React 19, publicado el 5 de diciembre de 2024, convirtió en parte de la biblioteca una idea que antes resolvía cada equipo: las <b>acciones</b> (<i>Actions</i>), funciones asíncronas que se pasan directo a un formulario (<code>&lt;form action={crearPedido}&gt;</code>) y que React ejecuta dentro de una transición, con el estado de «enviando» y los errores manejados por él. Vienen con tres hooks: <b><code>useActionState</code></b>, que guarda el resultado de la última acción; <b><code>useFormStatus</code></b>, que le dice a un botón si su formulario se está enviando; y <b><code>useOptimistic</code></b>, que muestra un estado provisional mientras la acción termina.</p><p>Un paso más allá están las <b>funciones del servidor</b> (<i>Server Functions</i>), que React llamaba <i>Server Actions</i> hasta septiembre de 2024: funciones marcadas con la directiva <code>"use server"</code> que viven en el servidor y que un formulario llama como si fueran locales; el <i>metaframework</i> (Next.js, por ejemplo) arma la petición por debajo. Como la función corre en el servidor, puede usar el mismo esquema de Zod que el formulario, y la fuente única pasa a ser un archivo de verdad. También funcionan sin JavaScript en el navegador, con el envío clásico de HTML. Dónde corre cada parte de una aplicación así está en <a href="https://aaramirez.github.io/aplicaciones-web/14-de-vuelta-al-servidor.html" target="_blank" rel="noopener">Aplicaciones web</a>, y Next.js, en el <a href="03-react-a-fondo.html">capítulo 3</a>. El panel de Olga es una aplicación que corre en el navegador contra una API REST ajena, así que usa el camino de este capítulo: un <code>fetch</code> con el cliente único.</p><p>Lo que sí usa es la otra mitad de la idea: la <b>actualización optimista</b> (<i>optimistic update</i>). En lugar de esperar la respuesta del servidor para mostrar el pedido nuevo en «Pedidos recientes», el panel lo agrega al instante, marcado como provisional («enviando…»), y espera. Si el servidor confirma, cambia la fila provisional por el pedido real, el 60234. Si falla, la quita y explica por qué. Se apuesta a que casi todas las peticiones salen bien, y así la interfaz se siente inmediata aunque la red tarde. Con TanStack Query, la mutación lo hace en tres momentos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">return useMutation({</span>
+<span class="ln">  mutationFn: ({ pedido, clave }) =&gt;</span>
+<span class="ln">    api.crear(pedido, clave).then((r) =&gt; r.data),</span>
+<span class="ln">  onMutate: async ({ pedido }) =&gt; {</span>
+<span class="ln">    // que una lectura vieja no pise la fila provisional</span>
+<span class="ln">    await qc.cancelQueries({ queryKey: CLAVE_RECIENTES });</span>
+<span class="ln">    const antes = qc.getQueryData(CLAVE_RECIENTES);   // la foto, para volver</span>
+<span class="ln">    const provisional = { pedidoId: "nuevo", estado: "enviando…",</span>
+<span class="ln">      total: totalLocal(pedido), provisional: true };</span>
+<span class="ln">    qc.setQueryData(CLAVE_RECIENTES, (lista = []) =&gt; [provisional, ...lista]);</span>
+<span class="ln">    return { antes };</span>
+<span class="ln">  },</span>
+<span class="ln">  // si falla, se revierte a la foto</span>
+<span class="ln">  onError: (_e, _v, ctx) =&gt; qc.setQueryData(CLAVE_RECIENTES, ctx?.antes),</span>
+<span class="ln">  // si sale bien, la fila provisional pasa a ser el pedido real</span>
+<span class="ln">  onSuccess: (creado) =&gt; qc.setQueryData(CLAVE_RECIENTES,</span>
+<span class="ln">    (l = []) =&gt; l.map((p) =&gt; (p.provisional ? creado : p))),</span>
+<span class="ln">  // y al final, la verdad del servidor</span>
+<span class="ln">  onSettled: () =&gt; qc.invalidateQueries({ queryKey: CLAVE_RECIENTES }),</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:760px" role="img" aria-label="Una actualización optimista que sale bien y una que se revierte. Tres participantes: el formulario, la caché de TanStack Query con la lista Pedidos recientes y la API. Arriba, con la red lenta: uno, Olga toca Crear y onMutate guarda la foto de la lista y agrega la fila provisional Pedido nuevo, enviando, 90.80 USD; la persona la ve en 0 milisegundos. Dos, el POST viaja con su Idempotency-Key y tarda 3 segundos. Tres, la API responde 201 con el pedido 60234 y onSuccess cambia la fila provisional por la real. Cuatro, onSettled vuelve a pedir la lista. Abajo, con la API caída: la misma fila aparece al instante, el cliente reintenta con la misma clave con tres esperas de 2 segundos y, al rendirse, onError restaura la foto: la fila desaparece y el formulario muestra el error con el traceId. A la derecha, qué no se hace optimista: un pago o algo que no se puede deshacer.">
+<defs>
+<marker id="f06d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="f06d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--good)"/></marker><marker id="f06d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker><marker id="f06d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="f06d5-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker>
+</defs>
+<rect x="20" y="14" width="170" height="40" rx="8" class="c-apl"/>
+<text x="105.0" y="39" class="t t-s t-b k-apl" text-anchor="middle">formulario</text>
+<path d="M105.0 54V470" class="vida"/>
+<rect x="280" y="14" width="220" height="40" rx="8" class="c-tra"/>
+<text x="390.0" y="39" class="t t-s t-b k-tra" text-anchor="middle">caché: recientes</text>
+<path d="M390.0 54V470" class="vida"/>
+<rect x="590" y="14" width="170" height="40" rx="8" class="d-sis"/>
+<text x="675.0" y="39" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M675.0 54V470" class="vida"/>
+<text x="20" y="76" class="t t-xs t-m">RED LENTA (3 s)</text>
+<path d="M105 96L386 96" class="ln" marker-end="url(#f06d5-a)"/>
+<text x="112" y="90" class="t t-xs"><tspan style="font-family:var(--f-display)">①</tspan> onMutate: foto + fila provisional</text>
+<rect x="396" y="82" width="190" height="26" rx="5" class="caja" style="fill:var(--accent-soft)"/>
+<text x="404" y="100" class="t t-xs t-mono">nuevo (enviando…) · 90.80</text>
+<path d="M105 128L671 128" class="ln" marker-end="url(#f06d5-a)"/>
+<text x="112" y="122" class="t t-xs t-mono"><tspan style="font-family:var(--f-display)">②</tspan> POST · Idempotency-Key · tarda 3 s</text>
+<path d="M671 166L394 166" class="ln" style="stroke:var(--good)" marker-end="url(#f06d5-g)"/>
+<text x="470" y="160" class="t t-xs t-mono" style="fill:var(--good)"><tspan style="font-family:var(--f-display)">③</tspan> 201 · 60234</text>
+<rect x="396" y="176" width="190" height="26" rx="5" class="caja" style="stroke:var(--good);fill:var(--good-soft)"/>
+<text x="404" y="194" class="t t-xs t-mono" style="fill:var(--good)">60234 · creado · 90.80</text>
+<path d="M394 222L671 222" class="ln ln-d" marker-end="url(#f06d5-a)"/>
+<text x="470" y="216" class="t t-xs"><tspan style="font-family:var(--f-display)">④</tspan> onSettled: GET la lista</text>
+<path d="M20 248L880 248" class="ln" style="opacity:.4"/>
+<text x="20" y="272" class="t t-xs" style="fill:var(--warm)">API CAÍDA (503 y Retry-After: 2)</text>
+<path d="M105 292L386 292" class="ln" marker-end="url(#f06d5-a)"/>
+<text x="112" y="286" class="t t-xs">onMutate: la misma fila</text>
+<rect x="396" y="278" width="190" height="26" rx="5" class="caja" style="fill:var(--accent-soft)"/>
+<text x="404" y="296" class="t t-xs t-mono">nuevo (enviando…) · 90.80</text>
+<path d="M105 324L671 324" class="ln" marker-end="url(#f06d5-a)"/>
+<path d="M671 334L109 334" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d5-w)"/>
+<path d="M105 350L671 350" class="ln ln-d" marker-end="url(#f06d5-a)"/>
+<path d="M671 360L109 360" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d5-w)"/>
+<path d="M105 376L671 376" class="ln ln-d" marker-end="url(#f06d5-a)"/>
+<path d="M671 386L109 386" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d5-w)"/>
+<path d="M105 402L671 402" class="ln ln-d" marker-end="url(#f06d5-a)"/>
+<path d="M671 412L109 412" class="ln" style="stroke:var(--warm)" marker-end="url(#f06d5-w)"/>
+<text x="680" y="338" class="t t-xs t-mono" style="fill:var(--warm)">503 ×4</text>
+<text x="680" y="356" class="t t-xs t-m">esperas de 2 s</text>
+<rect x="396" y="424" width="190" height="26" rx="5" class="caja" style="stroke:var(--warm);fill:var(--warm-soft)"/>
+<text x="404" y="442" class="t t-xs t-mono" style="fill:var(--warm);text-decoration:line-through">fila provisional</text>
+<text x="30" y="446" class="t t-xs" style="fill:var(--warm)">onError: vuelve la foto</text>
+<text x="30" y="464" class="t t-xs" style="fill:var(--warm)">«Algo falló…» + traceId</text>
+<rect x="770" y="60" width="116" height="150" rx="8" class="caja"/>
+<text x="780" y="82" class="t t-xs t-m">NO OPTIMISTA</text>
+<text x="780" y="108" class="t t-xs">un pago</text>
+<text x="780" y="128" class="t t-xs">una transferencia</text>
+<text x="780" y="148" class="t t-xs">borrar para</text>
+<text x="780" y="164" class="t t-xs">siempre</text>
+<text x="780" y="192" class="t t-xs t-m">sí: notas, favoritos</text>
+</svg></div><figcaption><b>Una actualización optimista que sale bien y una que se revierte.</b> Tres participantes: el formulario, la caché de TanStack Query con la lista «Pedidos recientes» y la API. Arriba, con la red lenta: ① Olga toca «Crear» y <code>onMutate</code> guarda la foto de la lista y agrega la fila provisional «Pedido nuevo (enviando…) · 90.80 USD» en gris; la persona la ve en 0 ms. ② El <code>POST</code> viaja con su <code>Idempotency-Key</code> y tarda 3 s. ③ La API responde <code>201</code> con el pedido 60234; <code>onSuccess</code> cambia la fila provisional por la real. ④ <code>onSettled</code> vuelve a pedir la lista. Abajo, con la API caída: la misma fila aparece al instante; el cliente reintenta con la misma clave (tres esperas de 2 s); al rendirse, <code>onError</code> restaura la foto (la fila provisional se tacha y desaparece) y el formulario muestra «Algo falló de nuestro lado» con el <code>traceId</code>. A la derecha, qué no se hace optimista: un pago o algo que no se puede deshacer.</figcaption></figure><div class="prose"><p>No todo merece ser optimista. Funciona bien para lo que casi siempre sale bien y es fácil de deshacer a la vista: marcar un favorito, agregar un comentario, crear un pedido que todavía no cobra nada. No conviene para lo que tiene consecuencias que la persona no debe creer cumplidas antes de tiempo: un pago, una transferencia, borrar algo para siempre. Y una actualización optimista sin idempotencia es una trampa: si el panel reintenta el <code>POST</code> mientras la fila provisional está a la vista, sin clave podría terminar creando dos pedidos detrás de una sola fila. Por eso el formulario genera la clave una vez por pedido intentado, la guarda en un <code>useRef</code> y la cambia solo cuando el servidor confirmó; si la persona vuelve a tocar «Crear» después de un error, es la misma intención y viaja la misma clave.</p></div><div class="lab" id="06-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Actualización optimista: crea un pedido con la red lenta o caída y mira cómo se revierte</h3></div><p class="hint">Crea el pedido 60234 de Renata y elige la red: normal (0,3 s), lenta (3 s, como <code>RETRASO_MS=3000</code>) o caída (cuatro intentos con <code>Retry-After: 2</code>, como <code>FALLAR=100</code>). Compara la actualización optimista con la pesimista, que espera la respuesta para mostrar algo. Mueve el tiempo o tócalo con «Reproducir» y mira la lista «Pedidos recientes», el botón, el aviso y la línea de tiempo de las peticiones: cuándo ve la persona su pedido, cuánto tiempo mira algo que todavía no es verdad y cuándo se revierte. Simulado, con los tiempos de la API del proyecto.</p><style>
+[id="06-lab-2"] .c6b-fila{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
+[id="06-lab-2"] .c6b-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin:10px 0}
+[id="06-lab-2"] .c6b-caja{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="06-lab-2"] .c6b-caja h4{margin:0 0 8px;font:600 .78rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="06-lab-2"] .c6b-lista{list-style:none;margin:0;padding:0;font:400 .88rem/1.4 var(--f-body)}
+[id="06-lab-2"] .c6b-lista li{border-bottom:1px solid var(--line);padding:5px 2px}
+[id="06-lab-2"] .c6b-lista li.prov{color:var(--muted);font-style:italic;background:var(--accent-soft)}
+[id="06-lab-2"] .c6b-lista li.nuevo{background:var(--good-soft)}
+[id="06-lab-2"] .c6b-lista li.ido{color:var(--warm);text-decoration:line-through;background:var(--warm-soft)}
+[id="06-lab-2"] .c6b-boton{display:inline-block;border:1.5px solid var(--line);border-radius:6px;padding:3px 12px;font:600 .85rem var(--f-body);margin-bottom:8px}
+[id="06-lab-2"] .c6b-boton.ocupado{color:var(--muted)}
+[id="06-lab-2"] .c6b-aviso{font:400 .85rem/1.45 var(--f-body);margin:6px 0 0;min-height:1.4em}
+[id="06-lab-2"] .c6b-aviso.mal{color:var(--warm)} [id="06-lab-2"] .c6b-aviso.bien{color:var(--good)}
+[id="06-lab-2"] .c6b-svg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="06-lab-2"] .c6b-svg text{font:500 11px var(--f-mono);fill:var(--ink)}
+[id="06-lab-2"] .c6b-svg .m{fill:var(--muted)}
+[id="06-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<div class="c6b-fila">
+  <div class="btns" role="group" aria-label="La red" id="c6b-red">
+    <button type="button" data-r="normal" aria-pressed="false">Red normal (0,3 s)</button>
+    <button type="button" data-r="lenta" aria-pressed="true">Red lenta (3 s)</button>
+    <button type="button" data-r="caida" aria-pressed="false">API caída</button>
+  </div>
+  <div class="btns" role="group" aria-label="Cómo actualizar la lista" id="c6b-modo">
+    <button type="button" data-m="opt" aria-pressed="true">Optimista</button>
+    <button type="button" data-m="pes" aria-pressed="false">Pesimista</button>
+  </div>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="c6b-t">Tiempo desde «Crear pedido»</label><input type="range" id="c6b-t" min="0" max="8" step="0.1" value="1"><output id="c6b-tv">1,0 s</output></div>
+</div>
+<div class="btns"><button type="button" id="c6b-play">Reproducir</button></div>
+<div class="c6b-grid">
+  <div class="c6b-caja"><h4>El formulario</h4><span class="c6b-boton" id="c6b-boton">Crear pedido</span><p class="c6b-aviso" id="c6b-aviso"></p></div>
+  <div class="c6b-caja"><h4>Pedidos recientes</h4><ul class="c6b-lista" id="c6b-lista"></ul></div>
+</div>
+<svg class="c6b-svg" id="c6b-svg" viewBox="0 0 640 120" role="img" aria-label="Línea de tiempo de las peticiones del formulario a la API"></svg>
+<div class="readout texto" id="c6b-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira la fila provisional, y cómo se revierte cuando la API cae</h3></div><p>Vas a crear pedidos desde el formulario con la API lenta y después con la API caída. En una terminal, desde <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:RETRASO_MS="3000"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>RETRASO_MS=3000 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En otra, desde <code>panel-ejemplo</code>, escribe <code>npx vite cap06_formularios --config vite.config.js</code>, abre <code>http://localhost:5173</code> y espera a que cargue el catálogo.</p><ol class="steps"><li><span>Llena el formulario con el pedido de Renata (Renata Ortiz, web, una «Cafetera modelo A» y una «Olla modelo E») y toca «Crear pedido». Mira «Pedidos recientes».</span></li><li><span>Sin cerrar la página, detén la API con Ctrl+C y vuelve a levantarla caída: en PowerShell, <code>Remove-Item Env:RETRASO_MS</code>, <code>$env:FALLAR="100"</code> y <code>npm run api</code>; en macOS y Linux, <code>FALLAR=100 npm run api</code>.</span></li><li><span>Crea otro pedido igual, con la pestaña <b>Consola</b> de las herramientas de desarrollador abierta.</span></li><li><span>Detén todo con Ctrl+C. Para terminar, corre las pruebas del capítulo con <code>npx vitest run cap06_formularios</code> y, en PowerShell, borra la variable con <code>Remove-Item Env:FALLAR</code>.</span></li></ol><p><b>Qué observar:</b> con la API lenta, la fila «Pedido nuevo (enviando…) · 90.80 USD» aparece en cuanto tocas «Crear», en gris y cursiva, y unos tres segundos después se convierte en «Pedido 60234 · creado · 90.80 USD», mientras el formulario dice «Pedido 60234 creado por 90.80 USD.» y vuelve al paso 1. Con la API caída, la fila provisional aparece igual, pero se queda unos seis segundos: el cliente reintenta el <code>POST</code> con la misma clave de idempotencia tres veces, esperando los 2 s que pide <code>Retry-After</code> (la consola anota cada reintento con su <code>503</code>). Al rendirse, la fila desaparece y el formulario muestra «Algo falló de nuestro lado. No es tu culpa. Si llamas a soporte, dicta este código:» con el <code>traceId</code>. Los datos del formulario siguen ahí para volver a intentar. Al reiniciar la API, el pedido 60234 de la primera parte desaparece: los datos viven en memoria. Las pruebas terminan con <code>Test Files 3 passed (3)</code> y <code>Tests 15 passed (15)</code>.</p></div><div class="ml"><b>En la práctica</b><p>Las tiendas en línea cuidan sus formularios como cuidan sus precios, porque cada campo de más o cada error mal explicado es una venta que no se cierra. Cuando un equipo rehace el formulario que usa su centro de atención para cargar pedidos telefónicos, las piezas que aparecen son las de este capítulo: un solo esquema con los mensajes en el idioma del equipo, la misma validación repetida en la API, los errores del servidor devueltos a su campo con un código estable y un <code>traceId</code> para soporte, y una clave de idempotencia por pedido para que un doble clic durante una llamada no genere dos despachos. La parte optimista se reserva para lo reversible, como agregar una nota al pedido; el cobro espera siempre la confirmación de la pasarela, con el <code>202</code> y el seguimiento del capítulo anterior. Las bibliotecas cambian (React Hook Form o TanStack Form, Zod o Valibot), pero la división del trabajo entre el cliente que ayuda y el servidor que decide se repite en todos lados.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Un esquema de validación como fuente única, usado en el cliente y en el servidor.</b> Un campo controlado deja el valor en el estado de React y permite reaccionar a cada tecla; uno no controlado lo deja en el DOM y lo lee al enviar. React Hook Form registra los campos sin renders por tecla y entrega los valores, los errores y el estado del envío; Angular hace lo mismo con sus formularios reactivos. Las reglas viven en un esquema de Zod, con los mensajes en palabras de la persona y la conversión de texto a número, y un resolutor las conecta con el formulario. El cliente valida para ayudar y el servidor valida para decidir, porque el cliente se puede saltar y hay reglas que solo el servidor conoce; sus errores <code>422</code> vuelven al campo correcto, y una prueba de contrato impide que las dos validaciones se separen. Los errores aparecen al salir del campo y se van en cuanto se corrigen, pegados al campo y conectados con <code>aria-describedby</code>. Un formulario largo se parte en pasos de un solo formulario que valida por paso. Y la actualización optimista muestra el pedido al instante y lo revierte si falla, siempre con una clave de idempotencia por intención. En el capítulo siguiente, el mismo filtro de pedidos en Angular, Vue y Svelte.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre un campo controlado y uno no controlado?</summary><p>En el controlado, el valor vive en el estado de React y cada tecla provoca un render; en el no controlado, vive en el DOM y React lo lee cuando lo necesita, con una referencia.</p></details><details><summary>¿Por qué React Hook Form registra los campos como no controlados?</summary><p>Para que escribir no provoque un render del formulario en cada tecla, y aun así entregar los valores, los errores y el estado del envío cuando hacen falta.</p></details><details><summary>Si el formulario ya valida la cantidad con Zod, ¿por qué la API la vuelve a validar?</summary><p>Porque la validación del cliente se puede saltar (las herramientas de desarrollador, <code>curl</code>, otra app), y el servidor es el único que garantiza que no entre un pedido imposible.</p></details><details><summary>Da un ejemplo de regla que solo el servidor puede comprobar.</summary><p>Que el cliente o el producto existan: el producto pudo retirarse del catálogo entre que el panel cargó la lista y que se tocó «Crear».</p></details><details><summary>¿Qué hace el modo <code>onTouched</code> de React Hook Form?</summary><p>Valida al salir del campo la primera vez y, desde entonces, en cada cambio: no regaña mientras se escribe, pero borra el error en cuanto se corrige.</p></details><details><summary>¿Por qué una actualización optimista necesita una clave de idempotencia?</summary><p>Porque el cliente puede reintentar el <code>POST</code> mientras la fila provisional está a la vista; sin clave, podría crear dos pedidos detrás de una sola fila.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la <b>API de validación de restricciones</b> del navegador (<i>Constraint Validation API</i>) y para qué sirve <code>setCustomValidity</code>?<small>Pista: busca «Constraint validation API MDN».</small></li><li>¿Qué valores acepta el atributo <code>autocomplete</code> de un campo y cómo ayudan a llenar formularios en el celular?<small>Pista: busca «autocomplete attribute tokens HTML».</small></li><li>¿Cómo se valida en el cliente algo que depende del servidor, como «¿este número de pedido existe?», sin mandar una petición por cada tecla?<small>Pista: busca «async validation debounce react hook form».</small></li><li>¿Qué es un ataque de <b>falsificación de peticiones entre sitios</b> (CSRF) y cómo se protegen de él las funciones del servidor de Next.js?<small>Pista: busca «Next.js server actions CSRF origin header».</small></li><li>¿Qué es la <b>mejora progresiva</b> (<i>progressive enhancement</i>) y por qué un formulario con una función del servidor puede funcionar sin JavaScript?<small>Pista: busca «progressive enhancement forms server actions».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://react-hook-form.com/docs/useform" target="_blank" rel="noopener">useForm <small>la referencia de React Hook Form, con los modos de validación y el resolutor, en inglés</small></a><a class="vid" href="https://zod.dev" target="_blank" rel="noopener">Zod <small>la documentación de Zod 4: esquemas, coerción, mensajes y <code>safeParse</code>, en inglés</small></a><a class="vid" href="https://angular.dev/guide/forms/reactive-forms" target="_blank" rel="noopener">Reactive forms <small>la guía oficial de los formularios reactivos de Angular, en inglés</small></a><a class="vid" href="https://react.dev/reference/react/useOptimistic" target="_blank" rel="noopener">useOptimistic <small>el hook de React 19 para los estados provisionales, con ejemplos de acciones, en inglés</small></a><a class="vid" href="https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates" target="_blank" rel="noopener">Optimistic Updates <small>la receta de TanStack Query con <code>onMutate</code>, <code>onError</code> y <code>onSettled</code>, en inglés</small></a><a class="vid" href="https://www.nngroup.com/articles/errors-forms-design-guidelines/" target="_blank" rel="noopener">10 Design Guidelines for Reporting Errors in Forms <small>cuándo y dónde mostrar un error, de Nielsen Norman Group, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="06-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const CLIENTES=[1042,2318], PRODUCTOS=[1,5,17,23,40,61,88,104,140,175], PRECIOS={40:22.9,61:67.9};
+  const TRAZA='59f1fba4cbb00649';
+  const MENS={'cliente-no-encontrado':'Ese cliente no existe.','sin-lineas':'Agrega al menos una línea.','producto-no-encontrado':'Ese producto ya no está en el catálogo.','fuera-de-rango':'La cantidad va de 1 a 20.','valor-no-permitido':'Ese valor no está permitido.'};
+  function leer(){
+    const n=Number($('#c6a-lineas').value), cant=$('#c6a-cant').value;
+    const lineas=[];
+    if(n>=1)lineas.push({productoId:Number($('#c6a-prod').value),cantidad:cant===''?'':Number(cant)});
+    if(n>=2)lineas.push({productoId:61,cantidad:1});
+    return {clienteId:$('#c6a-cli').value===''?'':Number($('#c6a-cli').value),canal:$('#c6a-canal').value,lineas:lineas};
+  }
+  // Las reglas del esquema de Zod del proyecto (esquemas/pedido.js).
+  function zod(p){
+    const e=[];
+    if(!(Number.isInteger(p.clienteId)&&p.clienteId>0))e.push(['clienteId','Elige el cliente.']);
+    if(!['web','app'].includes(p.canal))e.push(['canal','Elige el canal: web o app.']);
+    if(p.lineas.length===0)e.push(['lineas','Agrega al menos una línea.']);
+    p.lineas.forEach((l,i)=>{
+      const c=l.cantidad;
+      if(c===''||Number.isNaN(c))e.push(['lineas['+i+'].cantidad','La cantidad mínima es 1.']);
+      else if(!Number.isInteger(c))e.push(['lineas['+i+'].cantidad','La cantidad es un número entero.']);
+      else if(c<1)e.push(['lineas['+i+'].cantidad','La cantidad mínima es 1.']);
+      else if(c>20)e.push(['lineas['+i+'].cantidad','La cantidad máxima es 20 por línea.']);
+    });
+    return e;
+  }
+  // Las reglas de la API simulada (api/servidor.mjs, validarNuevo), en su orden.
+  function api(p){
+    const d=[];
+    if(!CLIENTES.includes(p.clienteId))d.push(['clienteId','cliente-no-encontrado']);
+    if(p.lineas.length===0)d.push(['lineas','sin-lineas']);
+    else p.lineas.forEach((l,i)=>{
+      if(!PRODUCTOS.includes(l.productoId))d.push(['lineas['+i+'].productoId','producto-no-encontrado']);
+      if(!Number.isInteger(l.cantidad)||l.cantidad<1||l.cantidad>20)d.push(['lineas['+i+'].cantidad','fuera-de-rango']);
+    });
+    if(!['web','app'].includes(p.canal))d.push(['canal','valor-no-permitido']);
+    return d;
+  }
+  const CAMPO={clienteId:'c6a-cli',canal:'c6a-canal',lineas:'c6a-lineas','lineas[0].productoId':'c6a-prod','lineas[0].cantidad':'c6a-cant'};
+  function limpiar(){Object.values(CAMPO).forEach(id=>{$('#'+id).setAttribute('aria-invalid','false');$('#'+id).removeAttribute('aria-describedby');$('#'+id+'-e').textContent='';});}
+  function marcar(campo,msg){const id=CAMPO[campo];if(!id)return;$('#'+id).setAttribute('aria-invalid','true');$('#'+id).setAttribute('aria-describedby',id+'-e');$('#'+id+'-e').textContent=msg;}
+  function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+  function enviar(){
+    limpiar();
+    const p=leer(), activa=$('#c6a-cliente').checked, ez=zod(p), ea=api(p);
+    $('#c6a-zod').innerHTML=ez.length?ez.map(x=>'<li class="si">'+esc(x[0])+': '+esc(x[1])+'</li>').join(''):'<li class="no">nada: para el esquema, el pedido está bien</li>';
+    if(!activa&&ez.length)$('#c6a-zod').innerHTML+='<li class="no">(apagado: no se revisó antes de enviar)</li>';
+    let http,txt;
+    if(activa&&ez.length){
+      ez.forEach(x=>marcar(x[0],x[1]));
+      $('#c6a-api').innerHTML='<li class="no">no recibió nada: la petición no salió</li>';
+      http='(sin petición) El formulario marcó '+ez.length+' campo'+(ez.length>1?'s':'')+' y puso el foco en el primero.';
+      const f=CAMPO[ez[0][0]];if(f)$('#'+f).focus();
+      txt='<b>Lo atrapó el cliente.</b> El esquema de Zod encontró '+ez.length+' problema'+(ez.length>1?'s':'')+' sin viajar por la red: respuesta inmediata, junto al campo. La API habría encontrado '+(ea.length?ea.length:'0')+'.';
+    }else{
+      const cuerpo=JSON.stringify(p);
+      $('#c6a-api').innerHTML=ea.length?ea.map(x=>'<li class="si">'+esc(x[0])+': '+esc(x[1])+'</li>').join(''):'<li class="no">nada: el pedido cumple las reglas</li>';
+      if(ea.length){
+        ea.forEach(x=>marcar(x[0],MENS[x[1]]));
+        http='POST /api/v1/pedidos\n'+cuerpo+'\n\n422 Unprocessable Content\n'+JSON.stringify({error:{codigo:'pedido-invalido',mensaje:'El pedido no cumple las reglas.',detalles:ea.map(x=>({campo:x[0],problema:x[1]}))},traceId:TRAZA},null,1);
+        const soloServ=ea.filter(x=>!ez.some(z=>z[0]===x[0]));
+        txt=!activa?'<b>Lo atrapó el servidor.</b> Sin la validación del cliente, la petición viajó igual, y la API la rechazó con 422 y un detalle por campo. Por eso el servidor valida siempre: el cliente se puede saltar.':'<b>Solo el servidor lo sabía.</b> Para el esquema todo estaba bien, pero la API sabe que '+(soloServ.map(x=>x[0]==='clienteId'?'el cliente 9999 ya no existe':'el producto 999 se retiró del catálogo').join(' y '))+'. El formulario traduce el 422 y pinta el error en su campo, como si lo hubiera encontrado él.';
+      }else{
+        const total=p.lineas.reduce((s,l)=>s+Math.round(PRECIOS[l.productoId]*100)*l.cantidad,0)/100;
+        http='POST /api/v1/pedidos\n'+cuerpo+'\n\n201 Created\nLocation: /api/v1/pedidos/60234\n{"data": {"pedidoId": 60234, "estado": "creado", "total": {"monto": "'+total.toFixed(2)+'", "moneda": "USD"}, …}}';
+        txt='<b>Nadie lo atrapó:</b> el pedido cumple todas las reglas. El cliente lo dejó pasar y la API lo creó: el 60234'+(total===90.8?', por 90,80 USD.':'.');
+      }
+    }
+    $('#c6a-http').textContent=http;
+    $('#c6a-out').innerHTML=txt;
+  }
+  const ATAJOS={
+    bien:{cli:'1042',canal:'web',lineas:'2',prod:'40',cant:'1'},
+    c0:{cli:'1042',canal:'web',lineas:'2',prod:'40',cant:'0'},
+    c25:{cli:'1042',canal:'web',lineas:'2',prod:'40',cant:'25'},
+    sin:{cli:'1042',canal:'web',lineas:'0',prod:'40',cant:'1'},
+    canal:{cli:'1042',canal:'tienda',lineas:'2',prod:'40',cant:'1'},
+    cli:{cli:'9999',canal:'web',lineas:'2',prod:'40',cant:'1'},
+    prod:{cli:'1042',canal:'web',lineas:'2',prod:'999',cant:'1'}
+  };
+  $('#c6a-atajos').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;const a=ATAJOS[b.dataset.a];
+    $('#c6a-cli').value=a.cli;$('#c6a-canal').value=a.canal;$('#c6a-lineas').value=a.lineas;$('#c6a-prod').value=a.prod;$('#c6a-cant').value=a.cant;
+    enviar();
+  });
+  $('#c6a-form').addEventListener('submit',e=>{e.preventDefault();enviar();});
+  $('#c6a-cliente').addEventListener('change',enviar);
+  enviar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="06-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const NS='http://www.w3.org/2000/svg';
+  const BASE=[['59530','pagado','48,90'],['59521','entregado','173,70'],['59540','cancelado','119,60']];
+  const TRAZA='e2a51c07d93f4b18';
+  // Cada red: los intentos [inicio, fin, resultado] y cuándo se resuelve. La caída imita FALLAR=100:
+  // cuatro intentos con 503 y Retry-After: 2, y el cliente se rinde a los 6 s.
+  const REDES={
+    normal:{intentos:[[0,0.3,'201']],fin:0.3,ok:true},
+    lenta:{intentos:[[0,3,'201']],fin:3,ok:true},
+    caida:{intentos:[[0,0,'503'],[2,2,'503'],[4,4,'503'],[6,6,'503']],fin:6,ok:false}
+  };
+  const X0=40,X1=620,TMAX=8, x=t=>X0+(X1-X0)*t/TMAX;
+  let red='lenta',modo='opt',reloj=null;
+  const fmt=n=>String(Math.round(n*10)/10).replace('.',',');
+  function el(tag,a,txt){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;return e;}
+  function pintar(){
+    const t=Number($('#c6b-t').value), r=REDES[red], hecho=t>=r.fin;
+    $('#c6b-tv').textContent=fmt(t)+' s';
+    // lista
+    let filas=BASE.map(b=>'<li>Pedido '+b[0]+' · '+b[1]+' · '+b[2]+' USD</li>');
+    if(modo==='opt'){
+      if(!hecho)filas.unshift('<li class="prov">Pedido nuevo (enviando…) · 90,80 USD</li>');
+      else if(r.ok)filas.unshift('<li class="nuevo">Pedido 60234 · creado · 90,80 USD</li>');
+      else if(t<r.fin+0.6)filas.unshift('<li class="ido">Pedido nuevo (enviando…) · 90,80 USD</li>');
+    }else if(hecho&&r.ok)filas.unshift('<li class="nuevo">Pedido 60234 · creado · 90,80 USD</li>');
+    $('#c6b-lista').innerHTML=filas.join('');
+    // formulario
+    const b=$('#c6b-boton');b.textContent=hecho?'Crear pedido':'Creando…';b.classList.toggle('ocupado',!hecho);
+    const av=$('#c6b-aviso');
+    if(!hecho){
+      const n=r.intentos.filter(i=>i[0]<=t).length;
+      av.className='c6b-aviso';av.textContent=n>1?'(el cliente reintenta con la misma clave: intento '+n+' de 4)':(modo==='pes'?'Esperando al servidor…':'');
+    }else if(r.ok){av.className='c6b-aviso bien';av.textContent='Pedido 60234 creado por 90.80 USD.';}
+    else{av.className='c6b-aviso mal';av.textContent='Algo falló de nuestro lado. No es tu culpa. Si llamas a soporte, dicta este código: '+TRAZA+'.';}
+    // línea de tiempo
+    const svg=$('#c6b-svg');svg.innerHTML='';
+    svg.appendChild(el('text',{x:4,y:34},'panel'));svg.appendChild(el('text',{x:4,y:84},'API'));
+    svg.appendChild(el('line',{x1:X0,y1:30,x2:X1,y2:30,style:'stroke:var(--line);stroke-width:1.5'}));
+    svg.appendChild(el('line',{x1:X0,y1:80,x2:X1,y2:80,style:'stroke:var(--line);stroke-width:1.5'}));
+    for(let s=0;s<=TMAX;s+=2)svg.appendChild(el('text',{x:x(s),y:112,'text-anchor':'middle',class:'m'},s+' s'));
+    r.intentos.forEach(([a,f,res],i)=>{
+      if(a>t)return;
+      const fin=Math.min(f,t), col=res==='201'?'var(--good)':'var(--warm)';
+      svg.appendChild(el('line',{x1:x(a),y1:32,x2:x(a)+4,y2:78,style:'stroke:var(--ink);stroke-width:1.4'}));
+      if(t>=f){svg.appendChild(el('line',{x1:x(f)+4,y1:78,x2:x(f)+8,y2:32,style:'stroke:'+col+';stroke-width:1.6'}));svg.appendChild(el('text',{x:x(f)+10,y:68,style:'fill:'+col},res));}
+      if(i===0)svg.appendChild(el('text',{x:x(a)+2,y:22,class:'m'},'POST + Idempotency-Key'));
+    });
+    if(modo==='opt'){svg.appendChild(el('rect',{x:x(0),y:35,width:Math.max(2,x(Math.min(t,r.fin))-x(0)),height:6,rx:3,style:'fill:var(--accent-soft);stroke:var(--accent)'}));}
+    svg.appendChild(el('line',{x1:x(t),y1:8,x2:x(t),y2:96,style:'stroke:var(--ink);opacity:.55'}));
+    // lectura
+    let txt;
+    const ve=modo==='opt'?'0 s (al instante, como provisional)':(r.ok?fmt(r.fin)+' s':'nunca');
+    if(modo==='opt'&&r.ok)txt='La persona vio su pedido a los '+ve+' y lo miró como provisional durante '+fmt(r.fin)+' s, hasta que el servidor respondió 201 y la fila pasó a ser el 60234. '+(red==='lenta'?'Con 3 s de espera, la interfaz se sintió inmediata.':'Con una red rápida, la diferencia casi no se nota.');
+    else if(modo==='opt')txt='La fila provisional apareció al instante y se quedó '+fmt(r.fin)+' s mientras el cliente reintentaba el POST con la MISMA clave (cuatro intentos, Retry-After: 2). Al rendirse, onError restauró la lista: la fila se tacha y desaparece, y el formulario explica qué pasó. Por eso no se hace optimista un pago.';
+    else if(r.ok)txt='Pesimista: la persona mira «Creando…» durante '+fmt(r.fin)+' s y solo entonces ve su pedido. Nada provisional, nada que revertir, pero la espera se siente entera.';
+    else txt='Pesimista con la API caída: '+fmt(r.fin)+' s de «Creando…» y después el error. No hubo nada que revertir, pero la persona esperó lo mismo.';
+    $('#c6b-out').innerHTML='<b>Ve su pedido a los:</b> '+ve+'. '+txt;
+  }
+  function grupo(id,attr,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;raiz.querySelectorAll(id+' button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b.dataset[attr]);pintar();});}
+  grupo('#c6b-red','r',v=>red=v);
+  grupo('#c6b-modo','m',v=>modo=v);
+  function parar(){if(reloj){clearInterval(reloj);reloj=null;$('#c6b-play').textContent='Reproducir';}}
+  $('#c6b-t').addEventListener('input',()=>{parar();pintar();});
+  $('#c6b-play').addEventListener('click',()=>{
+    if(reloj){parar();return;}
+    const r=$('#c6b-t');if(Number(r.value)>=TMAX)r.value=0;
+    $('#c6b-play').textContent='Pausa';
+    reloj=setInterval(()=>{const v=Math.min(TMAX,Math.round((Number(r.value)+0.1)*10)/10);r.value=v;pintar();if(v>=TMAX)parar();},100);
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

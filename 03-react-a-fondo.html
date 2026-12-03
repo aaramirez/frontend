@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>React a fondo · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="react-a-fondo">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 13</span><h1>React a fondo: hooks, efectos y contexto</h1><p class="lede">Olga Montoya ya partió el panel de pedidos en componentes. Ahora el panel tiene que reaccionar: filtrar mientras alguien de atención escribe, abrir el detalle del pedido 59521 de Renata, recordar el tema elegido. Para eso React ofrece los hooks, y con ellos llegan las preguntas que todo el que empieza se hace: por qué el estado no cambia en la línea siguiente, por qué un componente se dibujó cuatro veces, por qué un efecto pide la lista sin parar. Este capítulo responde cada una con el panel delante, un contador de renders y un mini React propio en los laboratorios, y termina con lo nuevo: Suspense, las transiciones, el compilador de React y los frameworks que se arman encima.</p></header>
+<section><h2><code>useState</code> y por qué el estado no cambia al instante</h2><div class="prose"><p>En el <a href="02-componentes.html">capítulo 2</a>, Olga Montoya armó el panel de pedidos de Tienda Ejemplo como un árbol de componentes que reciben props. Un árbol así dibuja siempre lo mismo. El panel real tiene que cambiar: el equipo de atención escribe en el buscador, elige un estado, abre un pedido. Cada uno de esos datos que cambian con el tiempo y que la pantalla tiene que reflejar es <b>estado</b> (<i>state</i>), y en React se guarda con un <b>hook</b> (<i>hook</i>, gancho), una función que empieza con <code>use</code> y que le da a un componente algo que una función común no tiene: memoria entre una llamada y la siguiente. La idea de los hooks, de 2019, y por qué reemplazaron a las clases se cuenta en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12</a>; aquí se usan a fondo.</p><p>El más básico es <code>useState</code>. Devuelve un par: el valor actual y una función para pedir uno nuevo.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const [cantidad, setCantidad] = useState(0);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La palabra importante es <i>pedir</i>. <code>setCantidad(1)</code> no cambia <code>cantidad</code>: le dice a React «en el próximo render, <code>cantidad</code> vale 1». Y ese próximo render no ocurre en la línea siguiente, sino después de que termina el manejador del evento.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una foto de una pizarra. Cuando el componente se dibuja, React le entrega una foto del estado tomada en ese instante. Puedes escribir en la pizarra («que la cantidad sea 1») todas las veces que quieras, pero la foto que tienes en la mano no cambia. Solo en el render siguiente recibes una foto nueva, con lo que quedó escrito.</p></div><div class="prose"><p>La documentación de React llama a esto <i>el estado como una foto</i> (<i>state as a snapshot</i>). Se ve en <code>cap03_react_a_fondo/src/errores/SumarTres.jsx</code>, un botón que intenta sumar tres Parlantes modelo D de una vez:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">function sumarMal() {</span>
+<span class="ln">  setCantidad(cantidad + 1); // 0 + 1</span>
+<span class="ln">  setCantidad(cantidad + 1); // 0 + 1 otra vez: en esta foto, cantidad sigue siendo 0</span>
+<span class="ln">  setCantidad(cantidad + 1); // 0 + 1</span>
+<span class="ln">}</span>
+<span class="ln">function sumarBien() {</span>
+<span class="ln">  setCantidad((c) =&gt; c + 1); // función actualizadora: recibe el valor pendiente</span>
+<span class="ln">  setCantidad((c) =&gt; c + 1);</span>
+<span class="ln">  setCantidad((c) =&gt; c + 1);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>sumarMal</code> deja la cantidad en 1, no en 3: las tres llamadas leen la misma foto, donde <code>cantidad</code> es 0, y las tres piden «reemplázalo por 1». <code>sumarBien</code> le pasa a <code>setCantidad</code> una <b>función actualizadora</b> (<i>updater function</i>), que React pone en una cola y aplica en orden sobre el valor pendiente: 0 → 1 → 2 → 3. La regla práctica: si el nuevo valor depende del anterior, usa la función.</p></div><figure class="fig fig-esquema" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="El estado es una foto. A la izquierda, el render 1 con la foto cantidad igual a 0. El manejador del clic llama tres veces a setCantidad. Arriba, con cantidad + 1: las tres llamadas leen la misma foto y piden reemplazar por 0 + 1, así que la cola de React tiene tres reemplazos por 1 y el render 2 muestra 1. Abajo, con la función actualizadora c => c + 1: la cola tiene tres funciones; React las aplica en orden sobre el valor pendiente, 0 a 1, 1 a 2, 2 a 3, y el render 2 muestra 3. Las tres llamadas producen un solo render nuevo, porque React agrupa las actualizaciones de un mismo evento.">
+<defs>
+<marker id="f03d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="130" width="150" height="110" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="95" y="156" class="t t-b" text-anchor="middle">render 1</text>
+<text x="95" y="180" class="t t-xs t-m" text-anchor="middle">LA FOTO</text>
+<text x="95" y="206" class="t t-mono t-b" text-anchor="middle">cantidad = 0</text>
+<text x="95" y="226" class="t t-s t-m" text-anchor="middle">clic en «Sumar 3»</text>
+<path d="M170 170C200 170 200 80 226 80" class="ln" style="fill:none" marker-end="url(#f03d2-a)"/>
+<path d="M170 200C200 200 200 290 226 290" class="ln" style="fill:none" marker-end="url(#f03d2-a)"/>
+<rect x="228" y="28" width="250" height="104" rx="10" class="caja"/>
+<text x="240" y="50" class="t t-xs t-m">CON EL VALOR DE LA FOTO</text>
+<text x="240" y="74" class="t t-s t-mono">setCantidad(cantidad + 1)</text>
+<text x="240" y="94" class="t t-s t-mono">setCantidad(cantidad + 1)</text>
+<text x="240" y="114" class="t t-s t-mono">setCantidad(cantidad + 1)</text>
+<path d="M478 80H504" class="ln" marker-end="url(#f03d2-a)"/>
+<rect x="506" y="28" width="210" height="104" rx="10" class="caja"/>
+<text x="518" y="50" class="t t-xs t-m">LA COLA DE REACT</text>
+<text x="518" y="74" class="t t-s t-mono">reemplazar por 0 + 1 = 1</text>
+<text x="518" y="94" class="t t-s t-mono">reemplazar por 0 + 1 = 1</text>
+<text x="518" y="114" class="t t-s t-mono">reemplazar por 0 + 1 = 1</text>
+<path d="M716 80H742" class="ln" marker-end="url(#f03d2-a)"/>
+<rect x="744" y="44" width="138" height="72" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="813" y="70" class="t t-b" text-anchor="middle">render 2</text>
+<text x="813" y="96" class="t t-mono t-b" text-anchor="middle" style="fill:var(--warm)">cantidad = 1</text>
+<rect x="228" y="238" width="250" height="104" rx="10" class="caja"/>
+<text x="240" y="260" class="t t-xs t-m">CON UNA FUNCIÓN ACTUALIZADORA</text>
+<text x="240" y="284" class="t t-s t-mono">setCantidad(c =&gt; c + 1)</text>
+<text x="240" y="304" class="t t-s t-mono">setCantidad(c =&gt; c + 1)</text>
+<text x="240" y="324" class="t t-s t-mono">setCantidad(c =&gt; c + 1)</text>
+<path d="M478 290H504" class="ln" marker-end="url(#f03d2-a)"/>
+<rect x="506" y="238" width="210" height="104" rx="10" class="caja"/>
+<text x="518" y="260" class="t t-xs t-m">LA COLA DE REACT</text>
+<text x="518" y="284" class="t t-s t-mono">c =&gt; c + 1   (0 → 1)</text>
+<text x="518" y="304" class="t t-s t-mono">c =&gt; c + 1   (1 → 2)</text>
+<text x="518" y="324" class="t t-s t-mono">c =&gt; c + 1   (2 → 3)</text>
+<path d="M716 290H742" class="ln" marker-end="url(#f03d2-a)"/>
+<rect x="744" y="254" width="138" height="72" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="813" y="280" class="t t-b" text-anchor="middle">render 2</text>
+<text x="813" y="306" class="t t-mono t-b" text-anchor="middle" style="fill:var(--good)">cantidad = 3</text>
+<text x="450" y="182" class="t t-s t-m" text-anchor="middle">Las tres llamadas son del mismo evento: React las agrupa (batching)</text>
+<text x="450" y="200" class="t t-s t-m" text-anchor="middle">y hace un solo render nuevo. Durante el render 1, cantidad vale 0 hasta el final.</text>
+</svg></div><figcaption><b>El estado es una foto.</b> A la izquierda, el render 1 con la foto <code>cantidad = 0</code>. Arriba, las tres llamadas con <code>cantidad + 1</code> leen esa misma foto: la cola de React recibe tres veces «reemplazar por 1» y el render 2 muestra 1, en naranja. Abajo, con <code>c =&gt; c + 1</code>, la cola recibe tres funciones que React aplica en cadena (0 → 1, 1 → 2, 2 → 3) y el render 2 muestra 3, en verde. Al centro, la nota que explica por qué hay un solo render 2: las tres llamadas son del mismo evento y React las agrupa.</figcaption></figure><div class="prose"><p>Hay un segundo detalle en la figura: tres llamadas a <code>setCantidad</code> producen <b>un solo</b> render nuevo, no tres. React agrupa las actualizaciones que ocurren en el mismo evento; a eso se le llama <b>agrupamiento</b> (<i>batching</i>). Desde React 18 (marzo de 2022) el agrupamiento es automático también dentro de promesas, temporizadores y respuestas de <code>fetch</code>, no solo en los manejadores de eventos. Por eso, cuando la lista de pedidos llega de la API y el hook hace <code>setPedidos(data)</code> y luego <code>setCargando(false)</code>, el panel se dibuja una sola vez.</p><p>Dos reglas más completan <code>useState</code>:</p><ul><li><b>El estado se reemplaza, no se modifica.</b> Si el estado es un arreglo o un objeto, se crea uno nuevo (<code>[...lineas, nueva]</code>, <code>{ ...pedido, estado: "cancelado" }</code>). React compara el valor viejo con el nuevo con <code>Object.is</code>: si le pasas el mismo arreglo después de hacerle <code>push</code>, para React no cambió nada y no vuelve a dibujar. El <a href="04-estado.html">capítulo 4</a> tiene una prueba roja que lo muestra.</li><li><b>El valor inicial se usa una sola vez.</b> <code>useState(valorInicial)</code> solo mira su argumento en el primer render. Si calcularlo cuesta (leer <code>localStorage</code>, por ejemplo), se pasa una función: <code>useState(() =&gt; leerGuardado())</code>, el <b>inicializador perezoso</b> (<i>lazy initializer</i>), que React llama solo al montar. El hook <code>useLocalStorage</code> del proyecto lo hace así.</li></ul><p>Por último, las <b>reglas de los hooks</b> (<i>Rules of Hooks</i>): se llaman siempre en el nivel superior del componente o de otro hook, nunca dentro de un <code>if</code>, un bucle o una función anidada. La razón es mecánica: React no sabe los nombres de tus variables, sabe que el primer <code>useState</code> de este componente es el primero, el segundo es el segundo, y así. Si un <code>if</code> salta uno, todos los que siguen reciben el estado equivocado. El paquete <code>eslint-plugin-react-hooks</code> revisa esta regla mientras escribes.</p></div></section>
+<section><h2>Qué provoca un nuevo render</h2><div class="prose"><p><b>Renderizar</b> (<i>render</i>), en React, no significa pintar la pantalla. Significa que React llama a la función de tu componente para obtener el JSX nuevo. Que eso termine cambiando algo en la pantalla es un paso aparte. El ciclo completo tiene cuatro fases:</p><ol class="steps"><li><span><b>Disparo.</b> Algo pide un render: el montaje inicial o un cambio de estado.</span></li><li><span><b>Render.</b> React llama a los componentes afectados y obtiene un árbol nuevo. Esta fase debe ser <b>pura</b> (<i>pure</i>): mismas props y mismo estado, mismo resultado, sin tocar nada de afuera.</span></li><li><span><b>Confirmación</b> (<i>commit</i>). React compara el árbol nuevo con el anterior y aplica en el DOM solo las diferencias. Cómo compara, la <b>reconciliación</b> (<i>reconciliation</i>), se explica por dentro en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 12</a>.</span></li><li><span><b>Efectos.</b> Después de que el navegador pinta, corren los efectos cuyas dependencias cambiaron.</span></li></ol></div><figure class="fig fig-flujo" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="El ciclo de un render en React. Tres disparadores a la izquierda: un set de estado propio, el padre que se dibujó y un contexto que cambió. Llevan a cuatro fases en fila: 1, render: React llama a la función del componente y obtiene JSX nuevo, sin tocar la pantalla, y debe ser puro; 2, confirmación o commit: compara con el árbol anterior y aplica en el DOM solo las diferencias; 3, el navegador pinta; 4, efectos: corren los useEffect cuyas dependencias cambiaron, después de la limpieza del anterior. Una flecha naranja vuelve desde los efectos y los eventos al disparador: si un efecto llama a set, empieza otro ciclo. Abajo, el ejemplo del panel: elegir el pedido 59521 hace setSeleccionado, se dibujan Panel y la fila elegida, el DOM cambia una clase y aparece el detalle, y el efecto del detalle no corre porque no tiene dependencias que cambiaran.">
+<defs>
+<marker id="f03d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f03d1-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="28" class="t t-xs t-m">DISPARADORES</text>
+<rect x="20" y="40" width="150" height="40" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="95" y="58" class="t t-s t-b" text-anchor="middle">un set de estado</text>
+<text x="95" y="72" class="t t-xs t-m" text-anchor="middle">PROPIO</text>
+<rect x="20" y="92" width="150" height="40" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="95" y="110" class="t t-s t-b" text-anchor="middle">el padre se dibujó</text>
+<text x="95" y="124" class="t t-xs t-m" text-anchor="middle">SALVO MEMO SIN CAMBIOS</text>
+<rect x="20" y="144" width="150" height="40" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="95" y="162" class="t t-s t-b" text-anchor="middle">cambió un contexto</text>
+<text x="95" y="176" class="t t-xs t-m" text-anchor="middle">QUE EL COMPONENTE LEE</text>
+<path d="M170 60H190V112H210" class="ln" style="fill:none"/>
+<path d="M170 164H190V112" class="ln" style="fill:none"/>
+<path d="M170 112H214" class="ln" marker-end="url(#f03d1-a)"/>
+<rect x="216" y="56" width="150" height="112" rx="10" class="caja"/>
+<text x="291" y="80" class="t t-b" text-anchor="middle">① render</text>
+<text x="228" y="102" class="t t-s">React llama a la</text>
+<text x="228" y="118" class="t t-s">función y obtiene</text>
+<text x="228" y="134" class="t t-s">JSX nuevo. No toca</text>
+<text x="228" y="150" class="t t-s">la pantalla: es puro.</text>
+<path d="M366 112H384" class="ln" marker-end="url(#f03d1-a)"/>
+<rect x="386" y="56" width="160" height="112" rx="10" class="caja"/>
+<text x="466" y="80" class="t t-b" text-anchor="middle">② confirmación</text>
+<text x="398" y="102" class="t t-s">(commit) compara con</text>
+<text x="398" y="118" class="t t-s">el árbol anterior y</text>
+<text x="398" y="134" class="t t-s">aplica en el DOM solo</text>
+<text x="398" y="150" class="t t-s">las diferencias.</text>
+<path d="M546 112H564" class="ln" marker-end="url(#f03d1-a)"/>
+<rect x="566" y="56" width="130" height="112" rx="10" class="caja"/>
+<text x="631" y="80" class="t t-b" text-anchor="middle">③ pintado</text>
+<text x="578" y="102" class="t t-s">El navegador</text>
+<text x="578" y="118" class="t t-s">calcula el diseño</text>
+<text x="578" y="134" class="t t-s">y pinta. La persona</text>
+<text x="578" y="150" class="t t-s">ve el cambio.</text>
+<path d="M696 112H714" class="ln" marker-end="url(#f03d1-a)"/>
+<rect x="716" y="56" width="166" height="112" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="799" y="80" class="t t-b" text-anchor="middle">④ efectos</text>
+<text x="728" y="102" class="t t-s">Corre la limpieza del</text>
+<text x="728" y="118" class="t t-s">efecto anterior y luego</text>
+<text x="728" y="134" class="t t-s">cada useEffect cuyas</text>
+<text x="728" y="150" class="t t-s">dependencias cambiaron.</text>
+<path d="M799 168V214H95V188" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f03d1-w)"/>
+<text x="450" y="206" class="t t-s" text-anchor="middle" style="fill:var(--warm)">un efecto o un evento llama a set → empieza otro ciclo (si el efecto lo hace siempre: bucle infinito)</text>
+<rect x="20" y="246" width="862" height="136" rx="10" class="c-enl"/>
+<text x="36" y="270" class="t t-xs k-enl">EN EL PANEL: ELEGIR EL PEDIDO 59521</text>
+<text x="36" y="296" class="t t-s t-mono">setSeleccionado(59521)</text>
+<text x="236" y="296" class="t t-s">→ ① se dibujan Panel, sus hijos sin memo y la fila 59521 (su prop elegido cambió);</text>
+<text x="236" y="314" class="t t-s">     las otras 39 filas, con memo y props iguales, se saltan.</text>
+<text x="236" y="336" class="t t-s">→ ② el DOM cambia la clase de una fila y agrega la sección del detalle.</text>
+<text x="236" y="358" class="t t-s">→ ④ los efectos de Buscador (foco) y de usePedidos ([estado]) no corren: sus dependencias no cambiaron.</text>
+</svg></div><figcaption><b>El ciclo de un render.</b> A la izquierda, los tres disparadores: un <code>set</code> de estado propio, el padre que se dibujó y un contexto que cambió. Llevan a las cuatro fases en fila: ① render (React llama a la función, sin tocar la pantalla), ② confirmación (aplica en el DOM solo las diferencias), ③ pintado del navegador y ④ efectos, en verde. Una flecha naranja vuelve de los efectos al principio: si un efecto llama a <code>set</code>, empieza otro ciclo. Abajo, el caso del panel: elegir el pedido 59521 dibuja Panel y la fila elegida, cambia una clase en el DOM y no corre ningún efecto, porque ninguna dependencia cambió.</figcaption></figure><div class="prose"><p>¿Qué dispara un render? Solo tres cosas:</p><ul><li><b>Su propio estado cambió.</b> Un <code>set</code> con un valor distinto (según <code>Object.is</code>) del que había. Si es el mismo, React se salta el render.</li><li><b>Su padre se dibujó.</b> Cuando un componente se dibuja, React vuelve a dibujar <b>todos</b> sus hijos, cambien o no sus props. Este es el punto que más sorprende: las props no son las que disparan el render, es el padre.</li><li><b>Un contexto que lee cambió.</b> Lo verás en la sección de contexto.</li></ul><p>En el panel, cada tecla en el buscador cambia el estado <code>texto</code> de <code>Panel</code>, y Panel se dibuja con <code>Encabezado</code>, <code>FiltroEstado</code>, <code>Buscador</code> y <code>ListaPedidos</code>, aunque <code>FiltroEstado</code> no tenga nada que ver con el texto. ¿Es grave? Casi nunca: dibujar es llamar a una función y comparar árboles pequeños, y la confirmación solo toca el DOM donde algo cambió. El problema aparece con componentes caros (una lista de miles de filas, un gráfico) o que se dibujan muchísimas veces. Para eso están las herramientas de la sección siguiente, y el <a href="10-rendimiento.html">capítulo 10</a> enseña a medir antes de optimizar.</p><p>Un aviso para cuando mires los números en desarrollo. El modo estricto, <code>&lt;StrictMode&gt;</code>, dibuja cada componente <b>dos veces</b> y monta los efectos dos veces (montar, limpiar, montar) para delatar código impuro y efectos sin limpieza. Solo pasa en desarrollo. El proyecto del capítulo lo saca a propósito en <code>main.jsx</code>, con un comentario, para que el contador de renders muestre números simples; en un proyecto real, déjalo puesto.</p></div></section>
+<section><h2><code>useEffect</code>: sincronizar con el mundo exterior, y cuándo no hace falta</h2><div class="prose"><p>Un componente es una función pura que devuelve JSX. Pero el panel tiene que hacer cosas que no son devolver JSX: pedir los pedidos a la API, poner el foco en el buscador al abrirse, guardar el tema en <code>localStorage</code>. Esas cosas son <b>efectos secundarios</b> (<i>side effects</i>), y React tiene un lugar para ellos: <code>useEffect</code>, que corre código <b>después</b> de la confirmación, cuando la pantalla ya está al día.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un termostato. Tú le dices la temperatura que quieres (el estado) y él se encarga de mantener la casa sincronizada con ese número: prende la calefacción, la apaga, la vuelve a prender. Si cambias el número, ajusta. Y cuando te vas de la casa, la apaga. Un efecto es eso: mantener algo de afuera sincronizado con el estado del componente, y deshacerlo cuando ya no hace falta.</p></div><div class="prose"><p>El efecto del panel está dentro del hook <code>usePedidos</code> (<code>src/hooks/usePedidos.js</code>):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">useEffect(() =&gt; {</span>
+<span class="ln">  const control = new AbortController();</span>
+<span class="ln">  setCargando(true);</span>
+<span class="ln">  pedirPedidos({ estado, signal: control.signal })</span>
+<span class="ln">    .then((data) =&gt; setPedidos(data))</span>
+<span class="ln">    .catch((e) =&gt; { if (e.name !== "AbortError") setError(e.message); })</span>
+<span class="ln">    .finally(() =&gt; { if (!control.signal.aborted) setCargando(false); });</span>
+<span class="ln">  return () =&gt; control.abort(); // limpieza</span>
+<span class="ln">}, [estado]); // dependencias</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Tres piezas:</p><ul><li><b>El cuerpo</b> hace el trabajo: pedir <code>GET /api/v1/pedidos?estado=…</code> y guardar el resultado.</li><li><b>El arreglo de dependencias</b> (<i>dependency array</i>) dice cuándo volver a correrlo: después del primer render y cada vez que <code>estado</code> cambie (comparado con <code>Object.is</code>). Sin arreglo, corre después de <b>cada</b> render. Con <code>[]</code>, solo al montar.</li><li><b>La función de limpieza</b> (<i>cleanup</i>), la que devuelve el efecto, deshace lo que hizo. React la llama antes de volver a correr el efecto y al desmontar el componente. Aquí cancela la petición vieja con un <code>AbortController</code>: si alguien elige «pagado» y enseguida «entregado», la respuesta de «pagado» que llega tarde no pisa a la de «entregado».</li></ul><p>Esa última situación tiene nombre: una <b>condición de carrera</b> (<i>race condition</i>), dos operaciones en vuelo cuyo resultado depende de cuál termina primero. Sin limpieza, el panel puede quedar con el filtro en «entregado» y la lista de «pagado». Los errores con efectos casi siempre son de tres tipos, y el laboratorio los provoca todos:</p></div><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un efecto con dependencias mal puestas: el bucle infinito y cómo arreglarlo</h3></div><p class="hint">Elige cómo está escrito el efecto del panel (sin arreglo de dependencias, con un objeto que se crea en cada render, con <code>[]</code> o con <code>[estado]</code>) y si tiene limpieza. Luego abre el panel, elige «pagado» o elige «pagado» y enseguida «entregado». Mira la línea de tiempo con cada render, cada vez que corre el efecto y cada respuesta, y lo que ve la persona. Corre en un mini React propio del curso, con una red simulada.</p><style>
+[id="03-lab-2"] .r3b-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="03-lab-2"] pre.r3b-cod{margin:0;background:var(--paper);border-radius:8px;padding:8px 10px;font:500 .78rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+[id="03-lab-2"] pre.r3b-cod mark{background:var(--warm-soft);color:var(--ink);border-radius:3px;padding:0 2px}
+[id="03-lab-2"] pre.r3b-cod mark.ok{background:var(--good-soft)}
+[id="03-lab-2"] .r3b-chk{display:flex;gap:8px;align-items:flex-start;font:500 .86rem var(--f-body);margin:8px 0 0}
+[id="03-lab-2"] .r3b-chk input{margin-top:3px;accent-color:var(--accent)}
+[id="03-lab-2"] .r3b-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="03-lab-2"] .r3b-cols{grid-template-columns:1fr}}
+[id="03-lab-2"] ol.r3b-linea{margin:0;padding:0 0 0 36px;font:500 .78rem/1.5 var(--f-mono);max-height:300px;overflow:auto;background:var(--card);border:1.5px solid var(--line);border-radius:8px}
+[id="03-lab-2"] ol.r3b-linea li{padding:1px 6px}
+[id="03-lab-2"] ol.r3b-linea li.r{color:var(--accent)}
+[id="03-lab-2"] ol.r3b-linea li.f{color:var(--muted)}
+[id="03-lab-2"] ol.r3b-linea li.m{color:var(--warm);font-weight:600}
+[id="03-lab-2"] .r3b-pantalla{border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;font:500 .84rem var(--f-body)}
+[id="03-lab-2"] .r3b-pantalla b{font-family:var(--f-mono)}
+[id="03-lab-2"] .r3b-pantalla .mal{color:var(--warm);font-weight:700}
+[id="03-lab-2"] .r3b-pantalla .bien{color:var(--good);font-weight:700}
+[id="03-lab-2"] .readout.r3b-txt{display:block;font-family:var(--f-body);line-height:1.55}
+</style>
+<p class="hint">El mismo componente <code>Panel</code> con cuatro formas de escribir su efecto. Corre en un <b>mini React escrito para este curso</b> (no es React) con una red simulada: cada respuesta tarda 900 ms, salvo la de «entregado», que tarda 300 ms. Los totales son los de la API del proyecto: 40 pedidos, 8 pagados y 14 entregados. El bucle se corta a los 25 renders para no colgar tu navegador.</p>
+<span class="r3b-rot">El efecto</span>
+<div class="btns" id="r3b-var" role="group" aria-label="Forma del efecto">
+  <button type="button" data-v="sin" aria-pressed="false">sin arreglo de dependencias</button>
+  <button type="button" data-v="objeto" aria-pressed="false">[filtros], un objeto nuevo</button>
+  <button type="button" data-v="vacio" aria-pressed="false">[] vacío</button>
+  <button type="button" data-v="bien" aria-pressed="true">[estado]</button>
+</div>
+<label class="r3b-chk"><input type="checkbox" id="r3b-limpia" checked> <span>Con limpieza: <code>return () =&gt; control.abort()</code> (la respuesta vieja se descarta)</span></label>
+<pre class="r3b-cod" id="r3b-cod"></pre>
+<span class="r3b-rot">Qué hace la persona</span>
+<div class="btns" id="r3b-acc" role="group" aria-label="Acciones">
+  <button type="button" data-a="montar" class="primary">Abrir el panel</button>
+  <button type="button" data-a="pagado">Elegir «pagado»</button>
+  <button type="button" data-a="rapido">Elegir «pagado» y enseguida «entregado»</button>
+</div>
+<div class="r3b-cols">
+  <div><span class="r3b-rot">Línea de tiempo (simulada)</span><ol class="r3b-linea" id="r3b-linea" aria-label="Línea de tiempo"></ol></div>
+  <div><span class="r3b-rot">Lo que ve la persona</span><div class="r3b-pantalla" id="r3b-pant"></div></div>
+</div>
+<div class="readout r3b-txt" id="r3b-out" aria-live="polite"></div></div><div class="prose"><p>El bucle infinito tiene dos formas. Sin arreglo, el efecto corre después de cada render; la respuesta llama a <code>setPedidos</code> con un arreglo nuevo, eso provoca un render, el render corre el efecto, el efecto pide otra vez. Con <code>[filtros]</code>, donde <code>filtros = { estado }</code> se crea en cada render, pasa lo mismo de forma más sutil: <code>Object.is</code> compara referencias, y un objeto nuevo nunca es igual al anterior. La solución es depender de valores primitivos (<code>[estado]</code>) o crear el objeto dentro del efecto. El tercer error, <code>[]</code> cuando el efecto usa <code>estado</code>, no cuelga nada, pero deja datos viejos: el panel nunca vuelve a pedir. La regla <code>exhaustive-deps</code> del linter lo avisa: <i>React Hook useEffect has a missing dependency: 'estado'</i>.</p><h3>Cuándo no hace falta</h3><p>El error más común con <code>useEffect</code> no es ponerlo mal: es ponerlo donde no va. La guía oficial de React tiene un artículo entero con ese título, <i>You Might Not Need an Effect</i>, y su idea cabe en una frase: <b>los efectos son para sincronizarse con sistemas externos</b>; si no hay nada externo, no hace falta un efecto.</p><p>El caso típico en el panel es el filtro por texto. La versión con efecto copia el resultado a otro estado:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const [visibles, setVisibles] = useState(pedidos);      // estado redundante</span>
+<span class="ln">useEffect(() =&gt; {</span>
+<span class="ln">  setVisibles(filtrarPorTexto(pedidos, texto));        // un segundo render</span>
+<span class="ln">}, [pedidos, texto]);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La versión derivada lo calcula en el mismo render:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const visibles = filtrarPorTexto(pedidos, texto);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Las dos muestran lo mismo. Pero la primera dibuja <b>dos veces por tecla</b>: una con el texto nuevo y la lista vieja, y otra cuando el efecto actualiza <code>visibles</code>. Durante un instante, la pantalla muestra una lista que no corresponde al texto. La prueba <code>estado.test.jsx</code> lo mide con el <code>&lt;Profiler&gt;</code> de React: escribir «reloj» (cinco teclas) cuesta 10 confirmaciones con efecto y 5 derivando.</p></div><figure class="fig fig-esquema" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:760px" role="img" aria-label="¿Necesitas un efecto? Árbol de decisión. Empieza con: quiero que algo pase. Primera pregunta: ¿se puede calcular con las props o el estado? Si sí, en verde: calcúlalo durante el render, por ejemplo los pedidos visibles filtrados por texto; si es caro, useMemo. Si no, segunda pregunta: ¿pasa porque la persona hizo algo, un clic o un envío? Si sí, en verde: va en el manejador del evento, por ejemplo cancelar el pedido al tocar el botón. Si no, tercera pregunta: ¿hay que mantener el componente sincronizado con algo de afuera de React, la red, un temporizador, el DOM o una suscripción? Si sí, en azul: useEffect con sus dependencias y su limpieza, por ejemplo usePedidos con estado y AbortController. Si no, en naranja: probablemente no necesitas un efecto. A la derecha, tres errores comunes en naranja: copiar props a otro estado con un efecto; reiniciar estado cuando cambia una prop, que se hace con key; y encadenar efectos que se disparan unos a otros.">
+<defs>
+<marker id="f03d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="150" y="14" width="240" height="36" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="270" y="37" class="t t-s t-b" text-anchor="middle">quiero que algo pase</text>
+<path d="M270 50V70" class="ln" marker-end="url(#f03d3-a)"/>
+<rect x="110" y="72" width="320" height="38" rx="8" class="caja"/>
+<text x="270" y="96" class="t t-s t-b" text-anchor="middle">¿se calcula con las props o el estado?</text>
+<path d="M110 91H60V136" class="ln" marker-end="url(#f03d3-a)"/>
+<text x="84" y="85" class="t t-s t-m" text-anchor="middle">sí</text>
+<rect x="14" y="138" width="200" height="72" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="26" y="158" class="t t-s t-b">calcúlalo en el render</text>
+<text x="26" y="176" class="t t-s">visibles = filtrar(pedidos,</text>
+<text x="26" y="192" class="t t-s">texto); si es caro, useMemo</text>
+<path d="M270 110V150" class="ln" marker-end="url(#f03d3-a)"/>
+<text x="282" y="134" class="t t-s t-m">no</text>
+<rect x="232" y="152" width="300" height="38" rx="8" class="caja"/>
+<text x="382" y="176" class="t t-s t-b" text-anchor="middle">¿pasa porque la persona hizo algo?</text>
+<path d="M382 190V212H330V232" class="ln" style="fill:none" marker-end="url(#f03d3-a)"/>
+<text x="356" y="206" class="t t-s t-m" text-anchor="middle">sí</text>
+<rect x="232" y="234" width="200" height="56" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="244" y="256" class="t t-s t-b">va en el manejador</text>
+<text x="244" y="274" class="t t-s">onClick: cancelar el pedido</text>
+<path d="M532 171H560V232" class="ln" style="fill:none" marker-end="url(#f03d3-a)"/>
+<text x="546" y="164" class="t t-s t-m" text-anchor="middle">no</text>
+<rect x="452" y="234" width="250" height="56" rx="8" class="caja"/>
+<text x="577" y="256" class="t t-s t-b" text-anchor="middle">¿hay que sincronizarse con</text>
+<text x="577" y="274" class="t t-s t-b" text-anchor="middle">algo de afuera de React?</text>
+<path d="M520 290V330" class="ln" marker-end="url(#f03d3-a)"/>
+<text x="532" y="314" class="t t-s t-m">sí</text>
+<rect x="396" y="332" width="248" height="94" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="408" y="354" class="t t-s t-b">useEffect con dependencias</text>
+<text x="408" y="372" class="t t-s">y limpieza: la red, un</text>
+<text x="408" y="390" class="t t-s">temporizador, el DOM</text>
+<text x="408" y="410" class="t t-s t-mono">usePedidos(estado)</text>
+<path d="M650 290V330" class="ln" marker-end="url(#f03d3-a)"/>
+<text x="662" y="314" class="t t-s t-m">no</text>
+<rect x="654" y="332" width="200" height="56" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="666" y="354" class="t t-s t-b" style="fill:var(--warm)">probablemente no</text>
+<text x="666" y="372" class="t t-s t-b" style="fill:var(--warm)">necesitas un efecto</text>
+<rect x="580" y="14" width="306" height="196" rx="10" class="caja"/>
+<text x="594" y="38" class="t t-xs t-m">TRES EFECTOS QUE SOBRAN</text>
+<text x="594" y="64" class="t t-s t-b" style="fill:var(--warm)">✗ copiar props a otro estado</text>
+<text x="606" y="82" class="t t-s">useEffect(() =&gt; setVisibles(…))</text>
+<text x="606" y="98" class="t t-s">→ dos renders; deriva en el render</text>
+<text x="594" y="124" class="t t-s t-b" style="fill:var(--warm)">✗ reiniciar estado si cambia una prop</text>
+<text x="606" y="142" class="t t-s">→ usa key={pedidoId} en el hijo</text>
+<text x="594" y="168" class="t t-s t-b" style="fill:var(--warm)">✗ efectos que disparan efectos</text>
+<text x="606" y="186" class="t t-s">→ junta la lógica en el manejador</text>
+</svg></div><figcaption><b>¿Necesitas un efecto?</b> Un árbol de decisión que empieza con «quiero que algo pase». Si se puede calcular con las props o el estado, se calcula en el render (en verde, el filtro por texto; con <code>useMemo</code> si es caro). Si pasa porque la persona hizo algo, va en el manejador del evento (en verde, cancelar el pedido en el <code>onClick</code>). Solo si hay que sincronizarse con algo de afuera de React (la red, un temporizador, el DOM) toca <code>useEffect</code> con dependencias y limpieza (en azul, <code>usePedidos</code>). Si no es ninguna de las tres, en naranja: probablemente no necesitas un efecto. A la derecha, tres efectos que sobran: copiar props a otro estado, reiniciar estado cuando cambia una prop (se hace con <code>key</code>) y efectos que disparan efectos.</figcaption></figure><div class="prose"><p>Pedir datos con un efecto, como <code>usePedidos</code>, es correcto y enseña el mecanismo, pero en una aplicación grande se repite la misma lógica (cargando, error, cancelar, caché, reintentar); para eso el <a href="04-estado.html">capítulo 4</a> usa TanStack Query.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Las pruebas del capítulo y la prueba que falla a propósito</h3></div><p>Vas a bajar el proyecto del curso, instalar sus dependencias una sola vez y correr las pruebas del capítulo: la foto de <code>useState</code>, los renders del efecto frente a la versión derivada, el hook <code>usePedidos</code> con una API falsa y el panel completo. Necesitas Node 22.18 o más nuevo. Si ya tienes <code>panel-ejemplo</code> instalado de un capítulo anterior, empieza por la línea de <code>npx vitest</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap03_react_a_fondo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap03_react_a_fondo/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run cap03_react_a_fondo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap03_react_a_fondo/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee el resumen de la primera corrida de Vitest.</span></li><li><span>Abre <code>cap03_react_a_fondo/src/estado.test.jsx</code> y busca los números 10 y 5.</span></li><li><span>Lee el mensaje de error de la segunda corrida, la prueba roja.</span></li></ol><p><b>Qué observar:</b> la primera corrida termina con <code>Test Files  3 passed (3)</code> y <code>Tests  10 passed (10)</code>; ninguna necesita la API, porque las pruebas cambian <code>fetch</code> por uno falso. Los números 10 y 5 son las confirmaciones al escribir «reloj» con un efecto y derivando. La prueba roja, <code>rojo_sumar_tres.test.jsx</code>, espera que tres <code>setCantidad(cantidad + 1)</code> dejen la cantidad en 3 y falla con <code>Expected element to have text content: 3</code> y <code>Received: 1</code>: es la foto de <code>useState</code>, atrapada por una prueba.</p></div></section>
+<section><h2><code>useRef</code>, <code>useMemo</code> y <code>useCallback</code></h2><div class="prose"><p>Tres hooks completan la caja de herramientas. Los tres guardan algo entre renders, y los tres se confunden entre sí.</p><p><b><code>useRef</code></b> guarda un valor que <b>no</b> provoca renders al cambiar. Devuelve un objeto <code>{ current }</code> que es el mismo en todos los renders del componente. Tiene dos usos:</p><ul><li><b>Apuntar a un elemento del DOM.</b> En <code>Buscador.jsx</code>, <code>const entrada = useRef(null)</code> y <code>&lt;input ref={entrada}&gt;</code> dejan en <code>entrada.current</code> el <code>&lt;input&gt;</code> real, y un efecto le pone el foco al montar: <code>entrada.current.focus()</code>. Es el puente con las APIs del DOM que React no maneja (el foco, medir un tamaño, un reproductor de video).</li><li><b>Guardar algo que no se dibuja</b>: el identificador de un temporizador, la respuesta anterior, un contador interno.</li></ul><p>La diferencia con el estado es esa: cambiar <code>ref.current</code> no avisa a nadie. Por eso un ref no se lee ni se escribe <b>durante</b> el render (el resultado del render dejaría de depender solo de props y estado); se usa en manejadores y efectos.</p><p><b><code>useMemo</code></b> guarda el <b>resultado de un cálculo</b> y lo recalcula solo si cambian sus dependencias. <b><code>useCallback</code></b> guarda <b>una función</b> y devuelve la misma mientras no cambien sus dependencias; es <code>useMemo</code> especializado (<code>useCallback(fn, deps)</code> equivale a <code>useMemo(() =&gt; fn, deps)</code>). La palabra técnica es <b>memorización</b> (<i>memoization</i>): recordar un resultado para no rehacerlo.</p><p>¿Para qué sirve que una función sea «la misma»? Para que funcione <b><code>memo</code></b>, la tercera pieza. <code>memo(Componente)</code> le dice a React: «si mi padre se dibuja pero mis props son las mismas, sáltame». En el panel, <code>FilaPedido</code> está envuelta en <code>memo</code>. Cuando alguien elige el pedido 59521, Panel se dibuja y le pasa a cada fila tres props: <code>pedido</code>, <code>elegido</code> y <code>alElegir</code>. Si <code>alElegir</code> fuera una función nueva en cada render, <code>memo</code> vería props distintas en las 40 filas y no podría saltarse ninguna. Con <code>useCallback</code>, la función es la misma, y solo se dibujan las filas cuyo <code>elegido</code> cambió:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const alElegir = useCallback(</span>
+<span class="ln">  (id) =&gt; setSeleccionado((actual) =&gt; (actual === id ? null : id)),</span>
+<span class="ln">  [], // no depende de nada: usa la función actualizadora</span>
+<span class="ln">);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>memo</code> compara las props una por una con <code>Object.is</code>: una comparación <b>superficial</b> (<i>shallow</i>). Un objeto o un arreglo creado en el render (<code>style={{ color: "red" }}</code>, <code>pedidos.filter(…)</code>) es nuevo cada vez y rompe la comparación; por eso el panel envuelve <code>filtrarPorTexto</code> en <code>useMemo</code>, para que <code>visibles</code> sea el mismo arreglo mientras no cambien los pedidos ni el texto.</p></div><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Visualizador de renders: interactúa con el panel y mira cuántas veces se dibuja cada componente y por qué</h3></div><p class="hint">Haz una acción en el panel (escribir en el buscador, cambiar el filtro, elegir un pedido, cambiar el tema o volver a elegir el mismo filtro) y mira el árbol de componentes: cuáles se dibujaron, cuántas veces y por qué. Activa y desactiva <code>memo</code> en las filas, <code>useCallback</code> en <code>alElegir</code> y que las filas lean el tema del contexto, y compara. Corre en un mini React propio del curso, con seis pedidos.</p><style>
+[id="03-lab-1"] .r3a-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+@media (max-width:760px){[id="03-lab-1"] .r3a-grid{grid-template-columns:1fr}}
+[id="03-lab-1"] .r3a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="03-lab-1"] .r3a-chk{display:flex;gap:8px;align-items:flex-start;font:500 .86rem var(--f-body);margin:4px 0}
+[id="03-lab-1"] .r3a-chk input{margin-top:3px;accent-color:var(--accent)}
+[id="03-lab-1"] .r3a-arbol{list-style:none;margin:0;padding:0;font:500 .8rem/1.35 var(--f-mono)}
+[id="03-lab-1"] .r3a-arbol ul{list-style:none;margin:0;padding:0 0 0 16px;border-left:1.5px solid var(--line)}
+[id="03-lab-1"] .r3a-arbol li{margin:3px 0}
+[id="03-lab-1"] .r3a-arbol ul.r3a-filas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+[id="03-lab-1"] .r3a-n{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;border:1.5px solid var(--line);background:var(--card);border-radius:7px;padding:3px 8px;max-width:100%}
+[id="03-lab-1"] .r3a-n b{font-size:.86rem}
+[id="03-lab-1"] .r3a-n small{font:500 .7rem var(--f-body);color:var(--muted)}
+[id="03-lab-1"] .r3a-n.hot{border-color:var(--accent);background:var(--accent-soft)}
+[id="03-lab-1"] .r3a-n.hot small{color:var(--ink)}
+[id="03-lab-1"] .r3a-n.ctx{border-color:var(--warm);background:var(--warm-soft)}
+[id="03-lab-1"] .r3a-n.nuevo{border-style:dashed;border-color:var(--good);background:var(--good-soft)}
+[id="03-lab-1"] .r3a-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font:500 .74rem var(--f-body);color:var(--muted);margin-top:8px}
+[id="03-lab-1"] .r3a-ley span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid var(--line)}
+[id="03-lab-1"] .r3a-ley .l-hot::before{background:var(--accent-soft);border-color:var(--accent)}
+[id="03-lab-1"] .r3a-ley .l-ctx::before{background:var(--warm-soft);border-color:var(--warm)}
+[id="03-lab-1"] .r3a-ley .l-nuevo::before{background:var(--good-soft);border-color:var(--good);border-style:dashed}
+[id="03-lab-1"] .readout.r3a-txt{display:block;font-family:var(--f-body);line-height:1.55}
+[id="03-lab-1"] .r3a-estado{font:500 .78rem var(--f-mono);color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+</style>
+<p class="hint">Un <b>mini React escrito para este curso</b> (no es React): imita los renders, el estado, <code>memo</code>, <code>useCallback</code> y el contexto con el panel de pedidos en pequeño (seis pedidos). Haz una acción y mira qué componentes se dibujaron y por qué. Los números son renders confirmados desde el montaje o desde el último «Poner en cero».</p>
+<div class="r3a-grid">
+  <div>
+    <span class="r3a-rot">Acciones</span>
+    <div class="btns" id="r3a-acc" role="group" aria-label="Acciones sobre el panel">
+      <button type="button" data-a="letra">Escribe una letra de «reloj»</button>
+      <button type="button" data-a="estado">Cambia el filtro de estado</button>
+      <button type="button" data-a="elegir">Elige un pedido</button>
+      <button type="button" data-a="tema">Cambia el tema (contexto)</button>
+      <button type="button" data-a="igual">Elige «todos» otra vez (mismo valor)</button>
+    </div>
+    <span class="r3a-rot">Cómo está escrito el panel</span>
+    <label class="r3a-chk"><input type="checkbox" id="r3a-memo" checked> <span><code>FilaPedido</code> envuelta en <code>memo</code></span></label>
+    <label class="r3a-chk"><input type="checkbox" id="r3a-cb" checked> <span><code>alElegir</code> con <code>useCallback</code> (la misma función en cada render)</span></label>
+    <label class="r3a-chk"><input type="checkbox" id="r3a-ctx"> <span>Cada fila lee el tema con <code>useContext</code></span></label>
+    <div class="btns" style="margin-top:8px"><button type="button" id="r3a-cero">Poner en cero</button></div>
+    <div class="r3a-estado" id="r3a-estado"></div>
+  </div>
+  <div>
+    <span class="r3a-rot">El árbol de componentes</span>
+    <ul class="r3a-arbol" id="r3a-arbol" aria-label="Árbol de componentes con sus renders"></ul>
+    <div class="r3a-ley"><span class="l-hot">se dibujó en esta acción</span><span class="l-ctx">se dibujó por el contexto</span><span class="l-nuevo">se montó</span><span>sin color: React se lo saltó</span></div>
+  </div>
+</div>
+<div class="readout r3a-txt" id="r3a-out" aria-live="polite"></div></div><div class="prose"><p>¿Se envuelve todo en <code>memo</code>, <code>useMemo</code> y <code>useCallback</code>? No. Memorizar también cuesta, complica el código y se rompe con una sola prop que sea un objeto nuevo. La documentación de React los recomienda ante un problema medido, no por las dudas, y el compilador (más abajo) los vuelve cada vez menos necesarios a mano.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El contador de renders del panel</h3></div><p>Vas a levantar la API simulada y el panel del capítulo, y a mirar el contador de renders mientras usas el panel. Necesitas dos terminales en la carpeta <code>panel-ejemplo</code>. En la primera, la API:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>En la segunda, el servidor de desarrollo del capítulo:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite cap03_react_a_fondo --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre http://localhost:5173 en el navegador. A la derecha está el recuadro «Renders».</span></li><li><span>Presiona «Poner en cero», escribe <code>reloj</code> en el buscador y anota los números.</span></li><li><span>Presiona «Poner en cero» y cambia el tema con el botón «Tema: claro».</span></li><li><span>Presiona «Poner en cero» y elige el pedido 59521 en la tabla.</span></li><li><span>Abre las DevTools (F12) en la pestaña Red (<i>Network</i>), recarga la página y elige el pedido 59530: mira qué se pide y cuándo.</span></li></ol><p><b>Qué observar:</b> al escribir <code>reloj</code>, Panel y sus cuatro hijos sin <code>memo</code> suman 10 renders cada uno (dos por tecla: uno urgente con el texto y otro con la lista, por <code>useDeferredValue</code>), quedan 21 filas y <b>FilaPedido no se dibuja ni una vez</b>: las filas que siguen tienen las mismas props y las que no coinciden se desmontan. Al cambiar el tema, Panel, Encabezado, FiltroEstado, Buscador y ListaPedidos se dibujan una vez y ninguna fila: el contexto llegó a Panel y a Encabezado, y <code>memo</code> frenó a las filas. Al elegir un pedido, FilaPedido sube en 1. En la pestaña Red, después de recargar, elegir el 59530 pide dos cosas: el archivo <code>DetallePedido.jsx</code>, que no se había descargado (es la carga diferida de la sección de Suspense), y <code>GET /api/v1/pedidos/59530</code>.</p></div></section>
+<section><h2>Contexto: datos para todo un subárbol</h2><div class="prose"><p>El panel tiene un tema claro u oscuro. Lo necesitan el encabezado (para el botón) y el contenedor del panel (para la clase). Con props, el tema tendría que bajar desde arriba, pasando por componentes que no lo usan y solo lo pasan de mano en mano; a eso se le llama <b>perforación de props</b> (<i>prop drilling</i>).</p></div><div class="analogia"><b>Imagínalo así</b><p>El altavoz de un edificio. En lugar de que el portero suba piso por piso a avisar «se corta el agua a las tres», lo dice por el altavoz y lo escucha quien está en su departamento. Nadie en el medio tiene que repetir el mensaje. El contexto es el altavoz: un componente arriba anuncia un valor y cualquier componente de abajo lo escucha directamente.</p></div><div class="prose"><p>Un <b>contexto</b> (<i>context</i>) tiene tres partes: se crea con <code>createContext</code>, un <b>proveedor</b> (<i>provider</i>) pone el valor para todo su subárbol y cada componente que lo necesita lo lee con <code>useContext</code>. En <code>TemaContexto.jsx</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const TemaContexto = createContext({ tema: "claro", alternar: () =&gt; {} });</span>
+<span class="ln"></span>
+<span class="ln">export function ProveedorTema({ children }) {</span>
+<span class="ln">  const [tema, setTema] = useLocalStorage("panel-tema", "claro");</span>
+<span class="ln">  const valor = useMemo(</span>
+<span class="ln">    () =&gt; ({ tema, alternar: () =&gt; setTema((t) =&gt; (t === "claro" ? "oscuro" : "claro")) }),</span>
+<span class="ln">    [tema, setTema],</span>
+<span class="ln">  );</span>
+<span class="ln">  return &lt;TemaContexto value={valor}&gt;{children}&lt;/TemaContexto&gt;;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">export const useTema = () =&gt; useContext(TemaContexto);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Desde React 19, el contexto mismo hace de proveedor (<code>&lt;TemaContexto value={…}&gt;</code>); antes se escribía <code>&lt;TemaContexto.Provider value={…}&gt;</code>, que sigue funcionando. <code>Encabezado</code> llama a <code>useTema()</code> y obtiene el tema y la función para cambiarlo, sin que <code>Panel</code> se los pase.</p></div><figure class="fig fig-esquema" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Contexto: datos para todo un subárbol. A la izquierda, sin contexto: el tema baja de App a Panel, de Panel a ListaPedidos y de ListaPedidos a cada FilaPedido como prop, aunque Panel y ListaPedidos no lo usen; a eso se le llama prop drilling. A la derecha, con contexto: ProveedorTema envuelve el árbol con value igual a tema y alternar; Encabezado llama a useTema y lo lee directo, sin que los del medio lo pasen. Cuando el valor cambia, React vuelve a dibujar a los componentes que leen ese contexto, en naranja, aunque estén dentro de un memo; las filas que no lo leen y tienen memo se saltan. Abajo, una regla: el valor del proveedor se envuelve en useMemo para que sea el mismo objeto mientras el tema no cambie.">
+<defs>
+<marker id="f03d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f03d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-m">SIN CONTEXTO: LA PROP PASA DE MANO EN MANO</text>
+<rect x="110" y="40" width="120" height="34" rx="8" class="caja"/><text x="170" y="62" class="t t-s t-b" text-anchor="middle">App (tema)</text>
+<path d="M170 74V96" class="ln" marker-end="url(#f03d4-a)"/><text x="180" y="90" class="t t-xs t-m">TEMA</text>
+<rect x="110" y="98" width="120" height="34" rx="8" class="caja"/><text x="170" y="120" class="t t-s" text-anchor="middle">Panel</text>
+<path d="M140 132V154" class="ln" marker-end="url(#f03d4-a)"/><text x="80" y="148" class="t t-xs t-m">TEMA</text>
+<path d="M200 132V154" class="ln" marker-end="url(#f03d4-a)"/><text x="210" y="148" class="t t-xs t-m">TEMA</text>
+<rect x="40" y="156" width="130" height="34" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="105" y="178" class="t t-s t-b" text-anchor="middle">Encabezado</text>
+<rect x="180" y="156" width="130" height="34" rx="8" class="caja"/><text x="245" y="178" class="t t-s" text-anchor="middle">ListaPedidos</text>
+<path d="M245 190V212" class="ln" marker-end="url(#f03d4-a)"/><text x="255" y="206" class="t t-xs t-m">TEMA</text>
+<rect x="180" y="214" width="130" height="34" rx="8" class="caja"/><text x="245" y="236" class="t t-s" text-anchor="middle">FilaPedido × 40</text>
+<text x="20" y="276" class="t t-s t-m">Panel y ListaPedidos no usan el tema,</text>
+<text x="20" y="292" class="t t-s t-m">pero tienen que recibirlo y pasarlo</text>
+<text x="20" y="308" class="t t-s t-m">(prop drilling).</text>
+<path d="M370 20V320" class="ln ln-d"/>
+<text x="400" y="26" class="t t-xs t-m">CON CONTEXTO: QUIEN LO NECESITA, LO LEE</text>
+<rect x="400" y="40" width="470" height="270" rx="12" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="416" y="62" class="t t-s t-b t-mono">&lt;ProveedorTema value={{ tema, alternar }}&gt;</text>
+<rect x="560" y="80" width="140" height="34" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="630" y="102" class="t t-s t-b" text-anchor="middle">Panel · useTema</text>
+<path d="M600 114V136" class="ln" marker-end="url(#f03d4-a)"/>
+<path d="M680 114V136" class="ln" marker-end="url(#f03d4-a)"/>
+<rect x="420" y="138" width="200" height="34" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="520" y="160" class="t t-s t-b" text-anchor="middle">Encabezado · useTema</text>
+<rect x="640" y="138" width="140" height="34" rx="8" class="caja"/><text x="710" y="160" class="t t-s" text-anchor="middle">ListaPedidos</text>
+<path d="M710 172V194" class="ln" marker-end="url(#f03d4-a)"/>
+<rect x="600" y="196" width="250" height="34" rx="8" class="caja" style="stroke-dasharray:5 3"/><text x="725" y="218" class="t t-s" text-anchor="middle">memo(FilaPedido) × 40: se saltan</text>
+<path d="M440 82C430 110 430 120 446 136" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f03d4-w)"/>
+<path d="M500 72C520 76 540 84 558 92" class="ln" style="stroke:var(--warm);fill:none" marker-end="url(#f03d4-w)"/>
+<text x="416" y="256" class="t t-s">Cambia el tema → React dibuja a quienes leen el contexto (naranja),</text>
+<text x="416" y="274" class="t t-s">aunque estén dentro de un memo. Si una fila llamara a useTema,</text>
+<text x="416" y="292" class="t t-s">las 40 se volverían a dibujar.</text>
+<rect x="20" y="336" width="850" height="48" rx="10" class="caja"/>
+<text x="36" y="356" class="t t-s"><tspan class="t-b">Regla:</tspan> el value del proveedor se envuelve en useMemo. Un objeto nuevo en cada render del proveedor</text>
+<text x="36" y="374" class="t t-s">obligaría a todos los consumidores a dibujarse aunque el tema no haya cambiado.</text>
+</svg></div><figcaption><b>Contexto: datos para todo un subárbol.</b> A la izquierda, sin contexto, el tema baja de App a Panel, a ListaPedidos y a cada FilaPedido como prop, aunque Panel y ListaPedidos no lo usen. A la derecha, con contexto, <code>ProveedorTema</code> envuelve el árbol y Panel y Encabezado (en naranja) lo leen con <code>useTema</code>, sin intermediarios. Las filas, con <code>memo</code> y sin leer el tema, se saltan. Abajo, la regla del <code>useMemo</code> en el valor del proveedor.</figcaption></figure><div class="prose"><p>Dos reglas para que el contexto no se vuelva un problema de renders:</p><ul><li><b>Cuando el valor cambia, se dibujan todos los que lo leen</b>, aunque estén dentro de un <code>memo</code>. Un contexto atraviesa <code>memo</code>. Si cada fila llamara a <code>useTema()</code>, cambiar el tema dibujaría las 40 filas. El laboratorio tiene esa opción.</li><li><b>El valor del proveedor se memoriza.</b> Si <code>ProveedorTema</code> creara el objeto <code>{ tema, alternar }</code> en cada render, sería un valor nuevo cada vez y todos los consumidores se dibujarían aunque el tema no hubiera cambiado. Por eso el <code>useMemo</code>.</li></ul><p>El contexto es para datos que cambian poco y que necesita mucha gente: el tema, el idioma, quién inició sesión. No es una herramienta de estado global para datos que cambian a cada rato (un carrito, una lista que se edita): cada cambio dibuja a todos los consumidores y no hay forma de que uno lea solo una parte. Para eso existen las tiendas como Zustand y Redux, en el <a href="04-estado.html">capítulo 4</a>.</p></div></section>
+<section><h2>Hooks propios</h2><div class="prose"><p><code>usePedidos</code> no es un hook de React: lo escribió Olga. Un <b>hook propio</b> (<i>custom hook</i>) es una función común cuyo nombre empieza con <code>use</code> y que llama a otros hooks. Sirve para sacar lógica con estado de un componente y reutilizarla en otros, sin envoltorios ni componentes extra. El panel tiene dos:</p><ul><li><b><code>usePedidos(estado)</code></b> junta tres estados (los pedidos, si está cargando, el error) y el efecto que los llena. El componente solo escribe <code>const { pedidos, cargando, error } = usePedidos(estado)</code>.</li><li><b><code>useLocalStorage(clave, inicial)</code></b> es un <code>useState</code> que además guarda su valor en <code>localStorage</code>. <code>ProveedorTema</code> lo usa para que el tema sobreviva a la recarga.</li></ul><p>Dos cosas que conviene saber. <b>Cada llamada tiene su propio estado</b>: si dos componentes llaman a <code>usePedidos("pagado")</code>, cada uno pide y guarda su lista; un hook propio comparte la <i>lógica</i>, no los <i>datos</i>. Y el prefijo <code>use</code> no es estético: le dice a React y al linter que la función sigue las reglas de los hooks.</p><p>Un hook propio también se prueba solo, sin pantalla. <code>usePedidos.test.jsx</code> usa <code>renderHook</code> de Testing Library con un <code>fetch</code> falso y comprueba tres cosas: que pide la URL correcta, que al cambiar el estado la limpieza cancela la petición vieja (<code>signal.aborted</code> en <code>true</code>) y que convierte un <code>503</code> de la API en un mensaje. Las pruebas de interfaz a fondo son el tema del <a href="11-pruebas.html">capítulo 11</a>, y los hooks propios como patrón de arquitectura (junto a las <i>render props</i> y los componentes de orden superior) vuelven en el <a href="12-patrones.html">capítulo 12</a>.</p></div></section>
+<section><h2>Suspense, transiciones y el compilador de React</h2><div class="prose"><p>Las herramientas de esta sección resuelven dos problemas que los hooks básicos dejan abiertos: esperar algo (código o datos) sin escribir a mano cada «cargando…», y mantener la interfaz ágil mientras se hace un trabajo pesado.</p><h3>Suspense: esperar sin congelar el resto</h3><p><b>Suspense</b> (<i>suspensión</i>) es un componente que muestra un <b>respaldo</b> (<i>fallback</i>) mientras algo de su interior no está listo. En el panel envuelve el detalle del pedido:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const DetallePedido = lazy(() =&gt; import("./DetallePedido.jsx"));</span>
+<span class="ln">// …</span>
+<span class="ln">&lt;Suspense fallback={&lt;p role="status"&gt;Cargando el detalle…&lt;/p&gt;}&gt;</span>
+<span class="ln">  &lt;DetallePedido pedidoId={seleccionado} /&gt;</span>
+<span class="ln">&lt;/Suspense&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Esperan dos cosas. La primera es <b>código</b>: <code>lazy</code> hace que <code>DetallePedido.jsx</code> se descargue la primera vez que se muestra, no al abrir el panel; es la <b>carga diferida</b> (<i>lazy loading</i>), y <code>npx vite build cap03_react_a_fondo --config vite.config.js</code> lo confirma con un archivo aparte para el detalle (en esta máquina, <code>DetallePedido-….js</code> de 0,77 kB frente a 226,26 kB del resto). La segunda son <b>datos</b>: dentro del detalle, <code>use(leerPedido(pedidoId))</code> lee una promesa. <code>use</code> llegó con React 19 (diciembre de 2024): si la promesa no se resolvió, el componente se <i>suspende</i> y React muestra el respaldo del <code>Suspense</code> más cercano; cuando se resuelve, dibuja el detalle en su lugar. Mientras tanto, la lista y los filtros siguen funcionando.</p><p>Una condición: la promesa tiene que ser la misma entre renders. Si el componente creara una nueva en cada render, <code>use</code> nunca terminaría de esperar. Por eso <code>DetallePedido.jsx</code> guarda las promesas en un <code>Map</code> por pedido. En una aplicación real, esa caché la da una biblioteca de datos o el framework.</p><h3>Transiciones: lo urgente primero</h3><p>Escribir en un campo es <b>urgente</b>: la persona espera ver su letra al instante. Filtrar una lista de miles de filas no lo es: puede llegar un momento después. Desde React 18, se puede marcar una actualización como <b>transición</b> (<i>transition</i>), de prioridad baja, que React puede interrumpir si llega algo urgente:</p><ul><li><b><code>startTransition(() =&gt; setFiltro(x))</code></b> o el hook <code>useTransition</code>, que además da <code>isPending</code>, marcan un <code>set</code> como no urgente.</li><li><b><code>useDeferredValue(valor)</code></b> devuelve una copia del valor que «se queda atrás»: primero se dibuja con el valor viejo y, cuando hay tiempo, con el nuevo.</li></ul><p>El panel usa la segunda: <code>const textoDiferido = useDeferredValue(texto)</code>. El <code>&lt;input&gt;</code> muestra <code>texto</code> al instante y la lista se filtra con <code>textoDiferido</code>. Si llega otra tecla mientras la lista se está dibujando, React descarta ese render a medias y empieza con el texto nuevo. Por eso, en la práctica, cada tecla cuesta dos renders de Panel: uno urgente y uno diferido. Mientras <code>texto !== textoDiferido</code>, el panel atenúa la lista con una clase, una forma barata de decir «actualizando».</p></div><figure class="fig fig-comparacion" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Suspense y transiciones. Arriba, dos líneas de tiempo para escribir reloj en el buscador del panel. Sin prioridades: cada tecla espera a que se filtre la lista, y si la lista es pesada el campo de texto se traba. Con useDeferredValue o startTransition: cada tecla actualiza el campo al instante, como urgente, y el render de la lista corre después con prioridad baja; si llega otra tecla, React descarta ese render a medias y empieza con el texto nuevo. Abajo, Suspense: el árbol del panel con un borde Suspense alrededor de DetallePedido. Mientras la promesa del pedido no se resuelve, DetallePedido se suspende y React muestra el respaldo Cargando el detalle; el resto del panel sigue usable. Cuando la promesa se resuelve, React dibuja el detalle en el lugar del respaldo.">
+<defs>
+<marker id="f03d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="26" class="t t-xs t-m">TRANSICIONES: ESCRIBIR «RELOJ» CON UNA LISTA PESADA</text>
+<text x="20" y="58" class="t t-s t-b">sin prioridades</text>
+<rect x="160" y="42" width="40" height="24" rx="4" class="caja"/><text x="180" y="59" class="t t-s t-mono" text-anchor="middle">r</text>
+<rect x="200" y="42" width="120" height="24" rx="4" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="260" y="59" class="t t-s" text-anchor="middle">filtrar la lista</text>
+<rect x="320" y="42" width="40" height="24" rx="4" class="caja"/><text x="340" y="59" class="t t-s t-mono" text-anchor="middle">e</text>
+<rect x="360" y="42" width="120" height="24" rx="4" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="420" y="59" class="t t-s" text-anchor="middle">filtrar la lista</text>
+<rect x="480" y="42" width="40" height="24" rx="4" class="caja"/><text x="500" y="59" class="t t-s t-mono" text-anchor="middle">l</text>
+<rect x="520" y="42" width="120" height="24" rx="4" style="fill:var(--warm-soft);stroke:var(--warm)"/><text x="580" y="59" class="t t-s" text-anchor="middle">filtrar la lista</text>
+<text x="660" y="59" class="t t-s" style="fill:var(--warm)">el campo se traba</text>
+<text x="20" y="104" class="t t-s t-b">useDeferredValue</text>
+<text x="20" y="120" class="t t-s t-b">o startTransition</text>
+<rect x="160" y="96" width="40" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/><text x="180" y="113" class="t t-s t-mono" text-anchor="middle">r</text>
+<rect x="200" y="96" width="85" height="24" rx="4" class="caja" style="stroke-dasharray:4 3"/><text x="242" y="113" class="t t-xs t-m" text-anchor="middle">DESCARTADO</text>
+<rect x="285" y="96" width="40" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/><text x="305" y="113" class="t t-s t-mono" text-anchor="middle">e</text>
+<rect x="325" y="96" width="85" height="24" rx="4" class="caja" style="stroke-dasharray:4 3"/><text x="367" y="113" class="t t-xs t-m" text-anchor="middle">DESCARTADO</text>
+<rect x="410" y="96" width="40" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/><text x="430" y="113" class="t t-s t-mono" text-anchor="middle">l</text>
+<rect x="450" y="96" width="40" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/><text x="470" y="113" class="t t-s t-mono" text-anchor="middle">o</text>
+<rect x="490" y="96" width="40" height="24" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/><text x="510" y="113" class="t t-s t-mono" text-anchor="middle">j</text>
+<rect x="530" y="96" width="130" height="24" rx="4" style="fill:var(--accent-soft);stroke:var(--accent)"/><text x="595" y="113" class="t t-s" text-anchor="middle">filtrar «reloj»</text>
+<text x="672" y="113" class="t t-s" style="fill:var(--good)">el campo responde siempre</text>
+<path d="M160 140H880" class="ln" marker-end="url(#f03d5-a)"/><text x="880" y="156" class="t t-xs t-m" text-anchor="end">TIEMPO</text>
+<text x="160" y="172" class="t t-s t-m">verde: urgente (el texto del campo) · azul: no urgente (la lista), se puede interrumpir y descartar</text>
+<path d="M20 192H880" class="ln ln-d"/>
+<text x="20" y="218" class="t t-xs t-m">SUSPENSE: ESPERAR LOS DATOS SIN CONGELAR EL RESTO</text>
+<rect x="20" y="232" width="160" height="34" rx="8" class="caja"/><text x="100" y="254" class="t t-s t-b" text-anchor="middle">Panel</text>
+<path d="M60 266V286" class="ln" marker-end="url(#f03d5-a)"/>
+<path d="M140 266V286" class="ln" marker-end="url(#f03d5-a)"/>
+<rect x="20" y="288" width="90" height="34" rx="8" class="caja"/><text x="65" y="310" class="t t-s" text-anchor="middle">Lista</text>
+<rect x="120" y="288" width="210" height="110" rx="10" style="fill:none;stroke:var(--accent);stroke-dasharray:6 4"/>
+<text x="132" y="306" class="t t-xs" style="fill:var(--accent)">&lt;SUSPENSE FALLBACK&gt;</text>
+<rect x="134" y="316" width="182" height="34" rx="8" class="caja"/><text x="225" y="338" class="t t-s" text-anchor="middle">DetallePedido</text>
+<text x="134" y="372" class="t t-s t-mono">use(leerPedido(59521))</text>
+<text x="134" y="390" class="t t-s t-m">se suspende mientras espera</text>
+<path d="M330 342H368" class="ln" marker-end="url(#f03d5-a)"/>
+<rect x="370" y="236" width="230" height="74" rx="10" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="386" y="258" class="t t-xs t-m">PROMESA PENDIENTE</text>
+<text x="386" y="280" class="t t-s">se ve el respaldo:</text>
+<text x="386" y="298" class="t t-s t-b">«Cargando el detalle…»</text>
+<rect x="370" y="324" width="230" height="74" rx="10" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="386" y="346" class="t t-xs t-m">PROMESA RESUELTA</text>
+<text x="386" y="368" class="t t-s">React dibuja el detalle</text>
+<text x="386" y="386" class="t t-s t-b">Pedido 59521 · 173,70 USD</text>
+<text x="630" y="258" class="t t-s">La lista y los filtros siguen</text>
+<text x="630" y="276" class="t t-s">funcionando: solo la parte</text>
+<text x="630" y="294" class="t t-s">dentro del borde espera.</text>
+<text x="630" y="330" class="t t-s">El mismo borde sirve para el</text>
+<text x="630" y="348" class="t t-s">código: lazy(() =&gt; import(…))</text>
+<text x="630" y="366" class="t t-s">descarga DetallePedido la primera</text>
+<text x="630" y="384" class="t t-s">vez que se muestra.</text>
+</svg></div><figcaption><b>Suspense y transiciones.</b> Arriba, dos líneas de tiempo para escribir «reloj» con una lista pesada. Sin prioridades, cada tecla espera a que se filtre la lista y el campo se traba (naranja). Con <code>useDeferredValue</code> o <code>startTransition</code>, cada tecla se dibuja al instante (verde) y el filtrado se hace con prioridad baja (azul); los renders a medias se descartan. Abajo, el árbol del panel con un borde <code>Suspense</code> punteado alrededor de <code>DetallePedido</code>: mientras la promesa está pendiente se ve «Cargando el detalle…»; cuando se resuelve, el pedido 59521 con sus 173,70 USD. El resto del panel no espera.</figcaption></figure><div class="prose"><p>Las versiones más recientes siguieron por ese camino. React 19.2 (octubre de 2025) agregó <code>&lt;Activity&gt;</code>, que esconde una parte de la interfaz sin desmontarla y conserva su estado, y <code>useEffectEvent</code>, para separar del efecto la parte que reacciona a un evento. React 19.3 (septiembre de 2026), la versión del proyecto, dejó estables <code>&lt;ViewTransition&gt;</code>, que anima los cambios marcados como transición con la API de transiciones de vista del navegador, y las <i>Fragment refs</i>.</p><h3>El compilador de React</h3><p>¿Y si una herramienta pusiera <code>memo</code>, <code>useMemo</code> y <code>useCallback</code> por ti? Eso hace el <b>compilador de React</b> (<i>React Compiler</i>): analiza los componentes al compilar y agrega la memorización que hace falta, incluso donde a mano no se puede, como después de un <code>return</code> condicional. La versión 1.0 salió el 7 de octubre de 2025, según el blog oficial, tras un trabajo que empezó con Prepack en 2017. Es un complemento de Babel (<code>babel-plugin-react-compiler</code>, 1.0.0 en npm al escribir esto), sirve para React y React Native, y Vite, Next.js y Expo lo ofrecen en sus plantillas. También revisa las reglas de React, que llegan como reglas de lint en <code>eslint-plugin-react-hooks</code>.</p><p>El compilador no cambia lo que enseña este capítulo: supone componentes puros que siguen las reglas de los hooks (si no, se salta ese componente) y no arregla la lógica, así que un efecto mal escrito sigue siendo un bucle. Lo que cambia es que casi no se escriben <code>useMemo</code> y <code>useCallback</code> a mano. El proyecto no lo activa, para que veas cada herramienta por separado.</p></div></section>
+<section><h2>Next.js y los <i>metaframeworks</i>. Dónde se renderiza (SSR, SSG, islas) está en Aplicaciones web</h2><div class="prose"><p>React es una biblioteca para dibujar interfaces. No trae enrutador, ni forma de pedir datos en el servidor, ni empaquetador, ni decide dónde se genera el HTML. Un <b>metaframework</b> (<i>meta-framework</i>) es un framework que se arma encima de React y resuelve todo eso de una vez. La documentación de React ya no recomienda empezar una aplicación con React solo, sino con uno de estos (<i>Creating a React App</i>, en react.dev):</p><ul><li><b>Next.js</b>, mantenido por Vercel, con su <i>App Router</i> (versión 16.5 en npm al escribir este capítulo).</li><li><b>React Router</b> en su modo framework, mantenido por Shopify, que absorbió a Remix.</li><li><b>Expo</b>, para aplicaciones nativas y web con React Native.</li><li><b>TanStack Start</b>, todavía en beta, construido sobre TanStack Router.</li></ul><p>La misma página aclara que no exigen un servidor: todos pueden generar una SPA o un sitio estático y activar el render en el servidor ruta por ruta. Qué significa generar el HTML en el servidor (SSR), de antemano (SSG), con islas o con <i>Server Components</i>, y qué cuesta la hidratación, se explica en <a href="https://aaramirez.github.io/aplicaciones-web/14-de-vuelta-al-servidor.html" target="_blank" rel="noopener">Aplicaciones web, cap. 14</a>. El panel de Tienda Ejemplo es una herramienta interna detrás de un inicio de sesión, sin necesidad de buscadores, y por eso el curso lo arma como una SPA con Vite: todo lo de este capítulo vale igual dentro de Next.js, donde los hooks solo corren en los componentes de cliente (los que empiezan con la directiva <code>"use client"</code>).</p></div><div class="ml"><b>En la práctica</b><p>«Cuándo no hace falta» es la postura del equipo de React desde su documentación nueva de 2023 (<i>You Might Not Need an Effect</i>): muchos errores con efectos, como renders dobles, datos viejos por un instante o cadenas de efectos, desaparecen al calcular en el render y mover la lógica a los manejadores. Olga lo convierte en una regla de revisión de código: cada <code>useEffect</code> nuevo tiene que nombrar el sistema externo con el que se sincroniza (la API, <code>localStorage</code>, el foco del DOM). Si no puede nombrarlo, sobra.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Derivar en lugar de sincronizar: calcular del estado lo que se pueda y usar efectos solo para el exterior.</b> El estado es una foto: <code>set</code> pide un render nuevo y no cambia la variable del render actual, y si el valor nuevo depende del anterior se usa la función actualizadora. Un componente se vuelve a dibujar por tres razones (su estado, su padre, un contexto que lee), y renderizar no es pintar: la confirmación toca el DOM solo donde algo cambió. <code>useEffect</code> mantiene algo de afuera sincronizado con el estado, con dependencias exactas y limpieza; todo lo que se puede calcular de props y estado se calcula en el render. <code>useRef</code> guarda sin provocar renders, <code>useMemo</code> y <code>useCallback</code> guardan resultados y funciones para que <code>memo</code> pueda saltarse componentes, y el compilador de React ya las escribe por ti. El contexto lleva datos que cambian poco a todo un subárbol; los hooks propios reutilizan lógica, no datos. Suspense espera código y datos sin congelar el resto, las transiciones separan lo urgente de lo que puede esperar, y los metaframeworks como Next.js le agregan a React enrutador, datos y servidor. El capítulo siguiente ordena el estado según quién es su dueño.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué tres <code>setCantidad(cantidad + 1)</code> seguidos suman uno y no tres?</summary><p>Porque las tres leen la misma foto del estado, donde <code>cantidad</code> vale 0, y las tres piden «reemplázalo por 1». Con la función actualizadora <code>c =&gt; c + 1</code>, React las encadena sobre el valor pendiente.</p></details><details><summary>Un componente con props que no cambiaron se volvió a dibujar. ¿Qué pudo pasar?</summary><p>Que su padre se dibujó: React vuelve a dibujar a todos los hijos, cambien o no sus props, salvo que estén envueltos en <code>memo</code> y sus props sean las mismas. También puede ser que lea un contexto que cambió.</p></details><details><summary>¿Por qué un efecto con <code>[filtros]</code>, donde <code>filtros = { estado }</code>, entra en un bucle?</summary><p>Porque <code>filtros</code> es un objeto nuevo en cada render y <code>Object.is</code> compara referencias: el efecto cree que la dependencia cambió, corre, actualiza el estado, provoca otro render y vuelve a empezar.</p></details><details><summary>¿Para qué sirve la función de limpieza del efecto de <code>usePedidos</code>?</summary><p>Para cancelar la petición vieja cuando cambia el filtro o se desmonta el componente. Sin ella, una respuesta lenta de un filtro anterior puede llegar última y pisar la lista del filtro actual.</p></details><details><summary>¿Por qué <code>memo(FilaPedido)</code> no sirve si <code>alElegir</code> no usa <code>useCallback</code>?</summary><p>Porque sin <code>useCallback</code> <code>alElegir</code> es una función nueva en cada render de Panel, y <code>memo</code> compara las props con <code>Object.is</code>: ve una prop distinta en todas las filas y no puede saltarse ninguna.</p></details><details><summary>Si dos componentes llaman al mismo hook propio, ¿comparten los datos?</summary><p>No. Cada llamada tiene su propio estado; un hook propio comparte la lógica. Para compartir datos hace falta un contexto o una tienda.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una clausura (<i>closure</i>) en JavaScript y por qué un manejador de eventos «recuerda» los valores del render en que se creó?<small>Pista: busca «JavaScript closures stale closure React».</small></li><li>¿En qué se diferencia <code>useLayoutEffect</code> de <code>useEffect</code>, y en qué casos se nota un parpadeo si se usa el equivocado?<small>Pista: busca «useLayoutEffect vs useEffect visual flicker».</small></li><li>¿Cómo hace React con Fiber para interrumpir un render a medias y retomarlo después?<small>Pista: busca «React Fiber architecture work loop lanes».</small></li><li>¿Qué son los React Server Components y qué cambia entre las directivas <code>"use client"</code> y <code>"use server"</code>?<small>Pista: busca «React Server Components use client use server directives».</small></li><li>¿Qué hace la API View Transitions del navegador, en qué navegadores está disponible y qué tiene que ver con <code>&lt;ViewTransition&gt;</code>?<small>Pista: busca «View Transition API MDN document.startViewTransition».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://react.dev/learn/state-as-a-snapshot" target="_blank" rel="noopener">State as a Snapshot <small>la foto del estado y la cola de actualizaciones, en la documentación oficial de React, en inglés</small></a><a class="vid" href="https://react.dev/learn/you-might-not-need-an-effect" target="_blank" rel="noopener">You Might Not Need an Effect <small>los casos en que un efecto sobra y qué escribir en su lugar, en inglés</small></a><a class="vid" href="https://react.dev/reference/react/useDeferredValue" target="_blank" rel="noopener">useDeferredValue <small>la referencia del hook que usa el buscador del panel, con ejemplos de transiciones, en inglés</small></a><a class="vid" href="https://react.dev/blog/2025/10/07/react-compiler-1" target="_blank" rel="noopener">React Compiler v1.0 <small>el anuncio del 7 de octubre de 2025: qué hace el compilador y cómo adoptarlo, en inglés</small></a><a class="vid" href="https://react.dev/learn/creating-a-react-app" target="_blank" rel="noopener">Creating a React App <small>los frameworks que recomienda la documentación de React y por qué, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const TOTAL={'':40,pagado:8,entregado:14};
+  const CODIGO={
+    sin:'useEffect(() => {\n  pedirPedidos({ estado }).then(setPedidos);\n}<mark>);  // sin arreglo: corre después de CADA render</mark>',
+    objeto:'const filtros = { estado };  // un objeto nuevo en cada render\nuseEffect(() => {\n  pedirPedidos(filtros).then(setPedidos);\n}, <mark>[filtros]</mark>);',
+    vacio:'useEffect(() => {\n  pedirPedidos({ estado }).then(setPedidos);\n}, <mark>[]</mark>);\n// eslint: React Hook useEffect has a missing dependency: \'estado\'',
+    bien:'useEffect(() => {\n  pedirPedidos({ estado }).then(setPedidos);\n}, <mark class="ok">[estado]</mark>);'
+  };
+  const LIMPIEZA='\n// con limpieza:\n// const control = new AbortController();\n// pedirPedidos({ estado, signal: control.signal }).then(setPedidos);\n// return () => control.abort();';
+  let variante='bien', limpia=true;
+
+  /* Mini React de un solo componente: estado, render y efecto con dependencias (solo para este laboratorio). */
+  let s, t, cola, linea, renders, peticiones, cortado, depsPrevias, limpiezaPrevia, nDemora, montado;
+  function reiniciar(){ s={estado:'',pedidos:null,de:null}; t=0; cola=[]; linea=[]; renders=0; peticiones=0; cortado=false;
+    depsPrevias=undefined; limpiezaPrevia=null; nDemora=0; montado=false; }
+  const log=(c,txt)=>linea.push({c,txt:'t='+String(t).padStart(4,' ')+' ms  '+txt});
+  const demora=est=>est==='entregado'?300:900; // la respuesta de «entregado» es más corta y llega antes
+  function setState(cambio){ const nuevo={...s,...cambio}; if(Object.keys(cambio).every(k=>Object.is(nuevo[k],s[k]))) return; s=nuevo; render(); }
+  function deps(){ if(variante==='sin') return null; if(variante==='objeto') return [{estado:s.estado}]; if(variante==='vacio') return []; return [s.estado]; }
+  function cambiaron(a,b){ if(a===null||b===undefined) return true; return a.length!==b.length||a.some((x,i)=>!Object.is(x,b[i])); }
+  function render(){
+    if(cortado) return;
+    renders++; log('r','render '+renders+' (estado="'+(s.estado||'todos')+'", lista: '+(s.pedidos===null?'vacía':s.pedidos.n+' pedidos')+')');
+    if(renders>=25){ cortado=true; log('m','… 25 renders: el laboratorio corta el bucle infinito'); return; }
+    const d=deps();
+    if(cambiaron(d,depsPrevias)){
+      if(limpiezaPrevia){ limpiezaPrevia(); }
+      depsPrevias=d; efecto();
+    } else log('f','  efecto: las dependencias no cambiaron, no corre');
+  }
+  function efecto(){
+    const est=s.estado, id=++peticiones, dem=demora(est); let vigente=true;
+    log('f','  efecto corre → GET /api/v1/pedidos'+(est?'?estado='+est:'')+' (petición '+id+', tarda '+dem+' ms)');
+    cola.push({t:t+dem,fn:()=>{
+      if(!vigente){ log('f','respuesta '+id+' llega, pero su efecto se limpió: se descarta'); return; }
+      log('f','respuesta '+id+' llega: '+TOTAL[est]+' pedidos → setPedidos'); setState({pedidos:{n:TOTAL[est]},de:est}); // como data en React real: un arreglo nuevo en cada respuesta
+    }});
+    limpiezaPrevia=limpia?()=>{ vigente=false; log('f','  limpieza del efecto anterior (petición '+id+')'); }:null;
+  }
+  function correr(){ let pasos=0; while(cola.length && !cortado && pasos<200){ cola.sort((a,b)=>a.t-b.t); const e=cola.shift(); t=e.t; e.fn(); pasos++; } }
+  function accion(a){
+    if(a==='montar'||!montado){ reiniciar(); montado=true; log('r','se monta Panel'); render(); if(a==='montar'){ correr(); return; } correr(); }
+    if(a==='pagado'){ t+=200; log('m','la persona elige «pagado»'); setState({estado:'pagado'}); correr(); }
+    if(a==='rapido'){ t+=200; log('m','la persona elige «pagado»'); setState({estado:'pagado'});
+      cola.push({t:t+100,fn:()=>{ log('m','100 ms después, elige «entregado»'); setState({estado:'entregado'}); }}); correr(); }
+  }
+  function pintar(){
+    $('#r3b-cod').innerHTML=CODIGO[variante]+(limpia?LIMPIEZA:'');
+    const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    $('#r3b-linea').innerHTML=linea.map(l=>'<li class="'+l.c+'">'+esc(l.txt)+'</li>').join('');
+    const pant=$('#r3b-pant');
+    if(!montado){ pant.innerHTML='Presiona «Abrir el panel».'; $('#r3b-out').innerHTML=''; return; }
+    const ok=s.pedidos!==null && s.de===s.estado;
+    pant.innerHTML='Filtro: <b>'+(s.estado||'todos')+'</b><br>Lista: '+(s.pedidos===null?'cargando…':'<b>'+s.pedidos.n+'</b> pedidos de «'+(s.de||'todos')+'»')+
+      '<br>'+(cortado?'<span class="mal">bucle infinito: la lista se vuelve a pedir sin parar</span>':s.pedidos===null?'':ok?'<span class="bien">la lista coincide con el filtro</span>':'<span class="mal">la lista NO coincide con el filtro</span>')+
+      '<br>Renders: <b>'+renders+'</b> · peticiones: <b>'+peticiones+'</b>';
+    let txt;
+    if(cortado) txt=variante==='sin'?'<b>Bucle infinito.</b> Sin arreglo, el efecto corre después de cada render. Cada respuesta llama a <code>setPedidos</code> con un arreglo nuevo, eso provoca otro render, el render corre el efecto otra vez y el efecto vuelve a pedir. Arreglo: declara las dependencias.'
+      :'<b>Bucle infinito.</b> <code>filtros</code> es un objeto nuevo en cada render: <code>Object.is</code> nunca lo ve igual al anterior, así que el efecto corre siempre y cada respuesta provoca otro render. Arreglo: depende del valor primitivo <code>estado</code>, o crea el objeto dentro del efecto.';
+    else if(variante==='vacio' && s.estado) txt='<b>Datos desactualizados.</b> Con <code>[]</code> el efecto corrió una sola vez, al montar. Cambiaste el filtro y nadie volvió a pedir: la pantalla dice «'+s.estado+'» y muestra los '+s.pedidos.n+' de «todos». El linter lo avisa: falta la dependencia <code>estado</code>.';
+    else if(!ok && s.pedidos!==null) txt='<b>Condición de carrera.</b> La petición de «pagado» tardó 900 ms y la de «entregado» 300 ms: la vieja llegó última y pisó a la nueva. Activa la limpieza: al cambiar el filtro, React limpia el efecto anterior y su respuesta se descarta.';
+    else if(variante==='bien') txt='Bien: el efecto corre al montar y cada vez que <code>estado</code> cambia, y nada más. '+(limpia?'Con la limpieza, si el filtro cambia antes de que llegue la respuesta, la vieja se descarta.':'Sin limpieza funciona mientras la red responda en orden; prueba «pagado y enseguida entregado».');
+    else txt='Mira la línea de tiempo: cada render, cada vez que corre el efecto y cada respuesta.';
+    $('#r3b-out').innerHTML=txt;
+  }
+  function grupo(sel,cb){ $(sel).addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b) return;
+    if(b.dataset.v){ $(sel).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); }
+    cb(b.dataset.v||b.dataset.a); pintar(); }); }
+  grupo('#r3b-var',v=>{ variante=v; reiniciar(); accion('montar'); });
+  grupo('#r3b-acc',a=>accion(a));
+  $('#r3b-limpia').addEventListener('change',e=>{ limpia=e.target.checked; reiniciar(); accion('montar'); pintar(); });
+  reiniciar(); accion('montar'); pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+
+  /* ---------- Mini React (solo para este laboratorio) ---------- */
+  // Un elemento es {tipo, props, key}. Una instancia guarda sus hooks, sus hijos y cuántas veces se dibujó.
+  const el=(tipo,props,key)=>({tipo,props:props||{},key:key==null?tipo.nombre:key});
+  let actual=null, sucias=new Set(), programado=false, registro=[];
+  function useState(inicial){
+    const inst=actual, i=inst.cursor++;
+    if(inst.hooks.length<=i) inst.hooks.push({valor:inicial});
+    const h=inst.hooks[i];
+    const set=v=>{ const nuevo=typeof v==='function'?v(h.pendiente!==undefined?h.pendiente:h.valor):v;
+      if(Object.is(nuevo,h.pendiente!==undefined?h.pendiente:h.valor)) return; // mismo valor: no hay render
+      h.pendiente=nuevo; sucias.add(inst); programar(); };
+    if(h.pendiente!==undefined){ h.valor=h.pendiente; h.pendiente=undefined; }
+    return [h.valor,set];
+  }
+  function useCallback(fn,deps){
+    const inst=actual, i=inst.cursor++;
+    const h=inst.hooks[i];
+    if(h && deps.length===h.deps.length && deps.every((d,k)=>Object.is(d,h.deps[k]))) return h.fn;
+    inst.hooks[i]={fn,deps}; return fn;
+  }
+  const contextos=new Map(); // nombre -> {valor, cambió}
+  function useContext(nombre){ actual.lee.add(nombre); return contextos.get(nombre).valor; }
+  function programar(){ if(programado) return; programado=true; queueMicrotask(confirmar); }
+  const iguales=(a,b)=>{ const ka=Object.keys(a), kb=Object.keys(b); return ka.length===kb.length && ka.every(k=>Object.is(a[k],b[k])); };
+  function crear(e){ return {elem:e,tipo:e.tipo,props:e.props,key:e.key,hooks:[],hijos:[],renders:0,motivo:'',marca:'',lee:new Set()}; }
+  function dibujar(inst,motivo,marca){
+    actual=inst; inst.cursor=0; inst.lee=new Set();
+    const salida=inst.tipo(inst.props)||[]; actual=null;
+    inst.renders++; inst.motivo=motivo; inst.marca=marca; registro.push(inst);
+    const viejos=new Map(inst.hijos.map(h=>[h.key,h]));
+    inst.hijos=salida.map(e=>{ const v=viejos.get(e.key);
+      if(v && v.elem===e){ procesar(v,false,v.props); return v; } // el mismo elemento: React no lo vuelve a dibujar por su padre
+      if(v && v.tipo===e.tipo){ const props=v.props; v.props=e.props; v.elem=e; procesar(v,true,props); return v; }
+      const n=crear(e); dibujar(n,'montaje','nuevo'); return n; });
+  }
+  function procesar(inst,padreDibujo,propsViejas){
+    const ctx=[...inst.lee].some(n=>contextos.get(n).cambio);
+    if(sucias.has(inst)){ sucias.delete(inst); return dibujar(inst,'su propio estado cambió','hot'); }
+    if(padreDibujo){
+      if(!inst.tipo.memo) return dibujar(inst,'su padre se dibujó','hot');
+      if(!iguales(propsViejas,inst.props)){
+        const k=Object.keys(inst.props).filter(k=>!Object.is(inst.props[k],propsViejas[k]));
+        return dibujar(inst,'memo vio props distintas: '+k.join(', '),'hot');
+      }
+    }
+    if(ctx) return dibujar(inst,'el contexto que lee cambió','ctx');
+    inst.marca=''; inst.hijos.forEach(h=>procesar(h,false,h.props));
+  }
+  let raizInst=null;
+  function confirmar(){ programado=false; registro=[]; marcarTodo(raizInst,''); procesar(raizInst,false,raizInst.props);
+    contextos.forEach(c=>c.cambio=false); pintar(); }
+  function marcarTodo(i,m){ i.marca=m; i.hijos.forEach(h=>marcarTodo(h,m)); }
+
+  /* ---------- El panel, escrito con el mini React ---------- */
+  const PEDIDOS=[
+    {id:59530,estado:'pagado',prod:'Bloques modelo B'},
+    {id:59521,estado:'entregado',prod:'Reloj de pared modelo C, Parlante modelo D'},
+    {id:59540,estado:'cancelado',prod:'Reloj de pared modelo C, Bloques modelo B'},
+    {id:59538,estado:'pagado',prod:'Olla modelo E, Reloj de pared modelo A'},
+    {id:59537,estado:'devuelto',prod:'Reloj de pared modelo C'},
+    {id:59535,estado:'entregado',prod:'Bloques modelo B'}];
+  const op={memo:true,cb:true,ctx:false};
+  let acciones={};
+  // Como en el proyecto: el tema vive en ProveedorTema y Panel llega como children, un elemento que
+  // App creó una sola vez. Si ProveedorTema se vuelve a dibujar, ese elemento es el mismo objeto.
+  function App(){ return [el(ProveedorTema,{hijos:[PANEL]})]; }
+  function ProveedorTema(p){ const [tema,setTema]=useState('claro'); acciones.setTema=setTema;
+    const c=contextos.get('tema'); if(!Object.is(c.valor,tema)){ c.valor=tema; c.cambio=true; } return p.hijos; }
+  function Panel(){
+    useContext('tema'); // el panel pone la clase del tema
+    const [texto,setTexto]=useState(''); const [estado,setEstado]=useState(''); const [sel,setSel]=useState(null);
+    acciones.setTexto=setTexto; acciones.setEstado=setEstado; acciones.texto=texto; acciones.estado=estado; acciones.sel=sel;
+    const elegirNuevo=id=>setSel(a=>a===id?null:id);
+    const alElegir=op.cb?useCallback(elegirNuevo,[]):(useCallback(()=>{},[]),elegirNuevo);
+    acciones.alElegir=alElegir;
+    // derivar: los visibles se calculan del estado en el render, sin efecto
+    const vis=PEDIDOS.filter(p=>(!estado||p.estado===estado)&&(!texto||(String(p.id)+' '+p.prod).toLowerCase().includes(texto)));
+    const hijos=[el(Encabezado,{total:vis.length}),el(FiltroEstado,{valor:estado}),el(Buscador,{valor:texto}),el(ListaPedidos,{pedidos:vis,sel,alElegir})];
+    if(sel) hijos.push(el(DetallePedido,{id:sel}));
+    return hijos;
+  }
+  function Encabezado(){ useContext('tema'); return []; }
+  function FiltroEstado(){ return []; }
+  function Buscador(){ return []; }
+  function ListaPedidos(p){ return p.pedidos.map(x=>el(FilaPedido,{pedido:x,elegido:x.id===p.sel,alElegir:p.alElegir},x.id)); }
+  function FilaPedidoBase(){ if(op.ctx) useContext('tema'); return []; }
+  let FilaPedido=FilaPedidoBase;
+  function DetallePedido(){ return []; }
+  let PANEL=null;
+  [App,ProveedorTema,Panel,Encabezado,FiltroEstado,Buscador,ListaPedidos,DetallePedido].forEach(f=>f.nombre=f.name);
+
+  function definirFila(){ FilaPedido=function FilaPedido(p){ return FilaPedidoBase(p); }; FilaPedido.nombre='FilaPedido'; FilaPedido.memo=op.memo; }
+  function montar(){ contextos.clear(); contextos.set('tema',{valor:'claro',cambio:false}); definirFila(); acciones={}; PANEL=el(Panel,{});
+    raizInst=crear(el(App,{})); registro=[]; dibujar(raizInst,'montaje','nuevo'); ultima='Montaje inicial: todo el árbol se dibuja una vez. Haz una acción y mira qué cambia.'; pintar(); }
+  function ponerEnCero(){ (function c(i){ i.renders=0; i.hijos.forEach(c); })(raizInst); }
+
+  /* ---------- Pintar ---------- */
+  let ultima='';
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  function nodo(i){
+    const nombre=i.tipo.nombre+(i.tipo.nombre==='FilaPedido'?' '+i.key:'');
+    let h='<li><span class="r3a-n '+i.marca+'"><span>'+esc(nombre)+'</span><b>'+i.renders+'</b>'+(i.marca?'<small>'+esc(i.motivo)+'</small>':'')+'</span>';
+    if(i.hijos.length){ const filas=i.tipo.nombre==='ListaPedidos'; h+='<ul'+(filas?' class="r3a-filas"':'')+'>'+i.hijos.map(nodo).join('')+'</ul>'; }
+    return h+'</li>';
+  }
+  function pintar(){
+    $('#r3a-arbol').innerHTML=nodo(raizInst);
+    $('#r3a-estado').textContent='texto="'+(acciones.texto||'')+'" · estado="'+(acciones.estado||'todos')+'" · elegido='+(acciones.sel||'ninguno')+' · tema='+contextos.get('tema').valor;
+    const dib=registro.filter(i=>i!==raizInst||i.marca);
+    let txt=ultima;
+    if(registro.length && !ultima.startsWith('Montaje')){
+      const filas=registro.filter(i=>i.tipo.nombre==='FilaPedido').length;
+      txt+=' <b>'+registro.length+'</b> '+(registro.length===1?'componente se dibujó':'componentes se dibujaron')+(filas?' (de ellos, <b>'+filas+'</b> '+(filas===1?'fila':'filas')+')':'')+'.';
+      if(!op.memo && filas) txt+=' Sin <code>memo</code>, cada fila se dibuja porque su padre se dibujó, aunque nada suyo cambió.';
+      else if(op.memo && !op.cb && filas>1) txt+=' Con <code>memo</code> pero sin <code>useCallback</code>, <code>alElegir</code> es una función nueva en cada render: memo ve props distintas y no puede saltarse ninguna fila.';
+      else if(op.memo && op.cb && filas<=2) txt+=' Con <code>memo</code> y <code>useCallback</code>, solo se dibujan las filas cuyas props cambiaron de verdad.';
+      if(op.ctx && registro.some(i=>i.marca==='ctx')) txt+=' Las filas que leen el contexto se dibujan aunque tengan <code>memo</code>: un cambio de contexto atraviesa memo.';
+    } else if(!registro.length && !ultima.startsWith('Montaje')) txt+=' <b>Ningún</b> componente se dibujó: el estado recibió el mismo valor que ya tenía y React no agenda un render.';
+    $('#r3a-out').innerHTML=txt;
+  }
+
+  /* ---------- Controles ---------- */
+  const PALABRA='reloj', CICLO=['','pagado','entregado'];
+  $('#r3a-acc').addEventListener('click',ev=>{
+    const b=ev.target.closest('button'); if(!b) return; const a=b.dataset.a; registro=[];
+    if(a==='letra'){ const t=acciones.texto||''; const nuevo=t.length>=PALABRA.length?'':PALABRA.slice(0,t.length+1);
+      ultima=nuevo?'Escribiste «'+nuevo+'»: cambia el estado <code>texto</code> de Panel.':'Borraste la búsqueda.'; acciones.setTexto(nuevo); }
+    else if(a==='estado'){ const i=CICLO.indexOf(acciones.estado||''); const n=CICLO[(i+1)%CICLO.length];
+      ultima='Filtro de estado: «'+(n||'todos')+'».'; acciones.setEstado(n); }
+    else if(a==='elegir'){ const vis=raizInst.hijos[0].hijos[0].hijos.find(h=>h.tipo.nombre==='ListaPedidos').hijos;
+      if(!vis.length){ ultima='No hay filas visibles para elegir.'; pintar(); return; }
+      const i=vis.findIndex(h=>h.key===acciones.sel); const sig=vis[(i+1)%vis.length].key;
+      ultima='Elegiste el pedido '+sig+'.'; acciones.alElegir(sig); }
+    else if(a==='tema'){ ultima='Cambió el tema: el valor del contexto es otro.'; acciones.setTema(t=>t==='claro'?'oscuro':'claro'); }
+    else if(a==='igual'){ ultima='Pediste el filtro «'+(acciones.estado||'todos')+'» que ya estaba puesto.'; acciones.setEstado(acciones.estado||''); }
+    if(!programado) pintar();
+  });
+  function cambiarOpcion(){ op.memo=$('#r3a-memo').checked; op.cb=$('#r3a-cb').checked; op.ctx=$('#r3a-ctx').checked; montar(); }
+  ['#r3a-memo','#r3a-cb','#r3a-ctx'].forEach(s=>$(s).addEventListener('change',cambiarOpcion));
+  $('#r3a-cero').addEventListener('click',()=>{ ponerEnCero(); marcarTodo(raizInst,''); registro=[]; ultima='Contadores en cero.'; pintar(); });
+  montar();
+})();
+</script>
+</body>
+</html>

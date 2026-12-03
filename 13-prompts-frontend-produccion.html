@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prompts de producción · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="prompts-frontend-produccion">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 13 DE 13</span><h1>Prompts para generar un frontend de producción</h1><p class="lede">Pídele a un asistente de IA «un componente que liste los pedidos» y en un minuto tendrás uno que se ve bien en la demo. También tendrá una pantalla en blanco cuando la API falle, nada que decir cuando la lista esté vacía, filas que no se alcanzan con el teclado, un botón sin nombre para el lector de pantalla y ninguna prueba. Este capítulo convierte lo que el curso enseñó en instrucciones por escrito: el archivo de instrucciones del panel, un prompt para cada pieza (el componente, el formulario, el consumo de la API, la accesibilidad y el rendimiento) y una lista de criterios que se comprueba con pruebas, con axe, con el teclado y con el presupuesto de peso, porque el asistente no los supone.</p></header>
+<section><h2>La demo que solo funciona con datos perfectos: lo que el asistente omite si no se pide</h2><div class="prose"><p>Olga Montoya, la desarrolladora que construye el panel de pedidos de Tienda Ejemplo, quiere probar un asistente de código con la pantalla más usada por el equipo de atención: el listado de pedidos. Escribe lo más natural:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">Haz un componente de React que liste los pedidos de /api/v1/pedidos con un buscador.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En un minuto tiene un componente de veinte líneas. Lo abre con la API simulada del curso y funciona: aparecen el 59530 de Martina García, el 59521 de Renata Ortiz y los demás, y el buscador filtra. El código está en <code>cap13_prompts_frontend_produccion/src/generado/ListaPedidosDemo.jsx</code> (lo escribió a mano el autor del curso, imitando lo que suele devolver un asistente con un pedido así, y el archivo lo dice). Leído con lo que enseñó este curso, tiene un problema en casi cada línea:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">useEffect(() =&gt; {</span>
+<span class="ln">  fetch("/api/v1/pedidos")                       // fetch suelto, sin cliente ni caché</span>
+<span class="ln">    .then((r) =&gt; r.json())                       // no mira si la respuesta fue un error</span>
+<span class="ln">    .then((json) =&gt; setPedidos(json.data));      // con un 503, data es undefined</span>
+<span class="ln">}, []);</span>
+<span class="ln">// ...</span>
+<span class="ln">&lt;input placeholder="Buscar..." /&gt;               {/* sin etiqueta: el placeholder no lo es */}</span>
+<span class="ln">&lt;button onClick={cargar}&gt;&lt;svg&gt;…&lt;/svg&gt;&lt;/button&gt;  {/* un ícono sin nombre para el lector */}</span>
+<span class="ln">{filtrados.map((p, i) =&gt; (</span>
+<span class="ln">  &lt;div key={i} onClick={() =&gt; onAbrir(p.pedidoId)}&gt;  {/* clave por índice; un div no recibe el foco */}</span>
+<span class="ln">    &lt;span style={{ color: "#aaa" }}&gt;{p.estado}&lt;/span&gt;   {/* gris claro sobre blanco: poco contraste */}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="analogia"><b>Imagínalo así</b><p>Es como encargar la vitrina de una tienda a un decorador que solo la verá un domingo por la mañana, con la tienda cerrada. La deja preciosa: la luz justa, los productos alineados. Nadie le contó que el lunes entra gente, que a veces se corta la luz, que hay días sin mercadería que mostrar, que algunos clientes llegan en silla de ruedas y que otros no ven la vitrina sino que preguntan en voz alta qué hay. Hizo exactamente lo que le pidieron, para el único momento que le mostraron.</p></div><div class="prose"><p>El asistente no se equivocó: hizo lo más probable con lo que recibió, y lo más probable es el componente de un tutorial, escrito para el <b>camino feliz</b> (<i>happy path</i>): la API responde rápido, con datos, y quien usa la pantalla tiene un ratón y buena vista. El panel de Olga lo usa un equipo de atención todo el día, con una red que a veces falla, filtros que a veces no devuelven nada, el teclado y, a veces, un lector de pantalla. Lo que separa la demo de un componente de producción es lo que nadie ve cuando todo sale bien, y este curso dedicó un capítulo a cada cosa: los estados de la petición (capítulo 5), los formularios (6), la accesibilidad (9), el rendimiento (10) y las pruebas (11). Ninguna aparece si no se pide.</p><p>El método general para trabajar con asistentes y agentes de código está en <a href="https://aaramirez.github.io/desarrollo-de-aplicaciones/11-programar-con-ia.html" target="_blank" rel="noopener">Ingeniería de software, cap. 11 «Programar con asistentes y agentes de IA»</a>, y este capítulo lo da por sabido. Lo que agrega son los prompts especializados del frontend. Los del servidor están en <a href="https://aaramirez.github.io/backend/25-prompts-backend-produccion.html" target="_blank" rel="noopener">Backend y APIs, cap. 25</a> y los de los tipos en <a href="https://aaramirez.github.io/typescript/12-punta-a-punta.html" target="_blank" rel="noopener">TypeScript, cap. 12</a>: este capítulo usa su misma forma y se combina con ellos.</p></div><figure class="fig fig-comparacion" id="13-diagrama-1"><div class="lienzo"><svg viewBox="0 0 960 420" style="min-width:760px" role="img" aria-label="Los cuatro estados de un listado, en la demo y en producción. Dos filas de cuatro pantallas pequeñas: con datos, cargando, lista vacía y API caída con 503. En la fila de la demo, con datos aparece la lista con los montos en formato inglés y una suma 313.4; mientras carga, un recuadro vacío y sin aviso; con la lista vacía, solo el buscador y Total: $0; con la API caída, la pantalla en blanco y en la consola Cannot read properties of undefined. En la fila de producción: la tabla con los botones Ver y los montos 90,80, 48,90 y 173,70; Cargando pedidos con role status; No hay pedidos con estos filtros y el botón Quitar filtros; y una alerta con el mensaje, el código para soporte 9daa37e51b591d75 y el botón Reintentar. A la derecha, los contadores: la demo pasa 0 de 6 pruebas y cumple 0 de 10 criterios; producción pasa 6 de 6 y cumple 10 de 10.">
+<text x="185" y="28" class="t t-s t-b" text-anchor="middle">con datos</text>
+<text x="360" y="28" class="t t-s t-b" text-anchor="middle">cargando</text>
+<text x="535" y="28" class="t t-s t-b" text-anchor="middle">lista vacía</text>
+<text x="710" y="28" class="t t-s t-b" text-anchor="middle">API caída (503)</text>
+<text x="14" y="110" class="t t-s t-b k-warm">DEMO</text>
+<text x="14" y="126" class="t t-xs t-m">prompt corto</text>
+<text x="14" y="290" class="t t-s t-b k-enl">PRODUCCIÓN</text>
+<text x="14" y="306" class="t t-xs t-m">prompts del</text>
+<text x="14" y="320" class="t t-xs t-m">capítulo</text>
+
+<rect x="105" y="42" width="160" height="150" rx="8" class="c-enl"/>
+<text x="115" y="64" class="t t-xs t-mono">[Buscar...]</text>
+<text x="115" y="88" class="t t-xs t-mono">#60234 creado $90.80</text>
+<text x="115" y="106" class="t t-xs t-mono">#59530 pagado $48.90</text>
+<text x="115" y="124" class="t t-xs t-mono">#59521 entregado</text>
+<text x="115" y="140" class="t t-xs t-mono">  $173.70</text>
+<text x="115" y="168" class="t t-xs t-mono k-warm">Total: $313.4</text>
+<rect x="280" y="42" width="160" height="150" rx="8" class="caja s-warm"/>
+<text x="290" y="64" class="t t-xs t-mono">[Buscar...]</text>
+<text x="360" y="120" class="t t-xs t-m" text-anchor="middle">(nada)</text>
+<text x="360" y="180" class="t t-xs k-warm" text-anchor="middle">sin aviso</text>
+<rect x="455" y="42" width="160" height="150" rx="8" class="caja s-warm"/>
+<text x="465" y="64" class="t t-xs t-mono">[Buscar...]</text>
+<text x="465" y="90" class="t t-xs t-mono">Total: $0</text>
+<text x="535" y="180" class="t t-xs k-warm" text-anchor="middle">no dice nada</text>
+<rect x="630" y="42" width="160" height="150" rx="8" class="caja s-warm"/>
+<text x="710" y="110" class="t t-xs t-m" text-anchor="middle">(pantalla en blanco)</text>
+<text x="710" y="160" class="t t-xs t-mono k-warm" text-anchor="middle">Cannot read properties</text>
+<text x="710" y="176" class="t t-xs t-mono k-warm" text-anchor="middle">of undefined</text>
+
+<rect x="105" y="222" width="160" height="150" rx="8" class="c-enl"/>
+<text x="115" y="244" class="t t-xs t-b">Pedido  Estado   Total</text>
+<text x="115" y="266" class="t t-xs">60234 creado  $90,80</text>
+<rect x="232" y="256" width="26" height="14" rx="3" class="caja"/><text x="245" y="266" class="t t-xs" text-anchor="middle">Ver</text>
+<text x="115" y="288" class="t t-xs">59530 pagado  $48,90</text>
+<rect x="232" y="278" width="26" height="14" rx="3" class="caja"/><text x="245" y="288" class="t t-xs" text-anchor="middle">Ver</text>
+<text x="115" y="310" class="t t-xs">59521 entreg. $173,70</text>
+<rect x="232" y="300" width="26" height="14" rx="3" class="caja"/><text x="245" y="310" class="t t-xs" text-anchor="middle">Ver</text>
+<text x="115" y="356" class="t t-xs t-m">table con caption</text>
+<rect x="280" y="222" width="160" height="150" rx="8" class="c-enl"/>
+<text x="360" y="290" class="t t-s" text-anchor="middle">Cargando pedidos…</text>
+<text x="360" y="356" class="t t-xs t-mono t-m" text-anchor="middle">role="status"</text>
+<rect x="455" y="222" width="160" height="150" rx="8" class="c-enl"/>
+<text x="535" y="276" class="t t-s" text-anchor="middle">No hay pedidos con</text>
+<text x="535" y="292" class="t t-s" text-anchor="middle">estos filtros.</text>
+<rect x="490" y="306" width="90" height="20" rx="4" class="caja"/>
+<text x="535" y="320" class="t t-xs" text-anchor="middle">Quitar filtros</text>
+<text x="535" y="356" class="t t-xs t-mono t-m" text-anchor="middle">role="status"</text>
+<rect x="630" y="222" width="160" height="150" rx="8" class="c-enl"/>
+<text x="640" y="250" class="t t-xs t-b">No pudimos cargar</text>
+<text x="640" y="264" class="t t-xs t-b">los pedidos.</text>
+<text x="640" y="284" class="t t-xs">Para soporte:</text>
+<text x="640" y="300" class="t t-xs t-mono">9daa37e51b591d75</text>
+<rect x="640" y="312" width="80" height="20" rx="4" class="caja"/>
+<text x="680" y="326" class="t t-xs" text-anchor="middle">Reintentar</text>
+<text x="710" y="356" class="t t-xs t-mono t-m" text-anchor="middle">role="alert"</text>
+
+<rect x="810" y="62" width="136" height="110" rx="10" class="caja s-warm"/>
+<text x="878" y="90" class="t t-s t-b k-warm" text-anchor="middle">pruebas</text>
+<text x="878" y="110" class="t t-s" text-anchor="middle">0 de 6</text>
+<text x="878" y="138" class="t t-s t-b k-warm" text-anchor="middle">criterios</text>
+<text x="878" y="158" class="t t-s" text-anchor="middle">0 de 10</text>
+<rect x="810" y="242" width="136" height="110" rx="10" class="c-enl"/>
+<text x="878" y="270" class="t t-s t-b k-enl" text-anchor="middle">pruebas</text>
+<text x="878" y="290" class="t t-s" text-anchor="middle">6 de 6</text>
+<text x="878" y="318" class="t t-s t-b k-enl" text-anchor="middle">criterios</text>
+<text x="878" y="338" class="t t-s" text-anchor="middle">10 de 10</text>
+<text x="480" y="406" class="t t-xs t-m" text-anchor="middle">las mismas 6 pruebas (pruebasDeLista.jsx) aplicadas a las dos versiones</text>
+</svg></div><figcaption><b>Los cuatro estados de un listado, en la demo y en producción.</b> Dos filas de cuatro pantallas pequeñas. Arriba, la demo: con datos, la lista aparece (verde); mientras carga, un recuadro vacío; con la lista vacía, solo el buscador y «Total: $0»; con la API caída, la pantalla en blanco y un error en la consola (las tres en naranja). Abajo, la versión de producción: «Cargando pedidos…», la tabla con «Ver pedido 59521», «No hay pedidos con estos filtros» con «Quitar filtros», y la alerta con el traceId y «Reintentar». A la derecha, dos contadores: la demo pasa 0 de 6 pruebas y cumple 0 de 10 criterios; la de producción, 6 de 6 y 10 de 10.</figcaption></figure><div class="prose"><p>Para ver la diferencia sin discutirla, el proyecto trae <b>las mismas pruebas escritas una sola vez</b> y aplicadas a las dos versiones: muestra el estado de carga, avisa con la API caída, dice algo con la lista vacía, muestra el dinero con su formato, se usa solo con el teclado y pasa la auditoría de <b>axe</b> (<i>axe-core</i>), la biblioteca de código abierto de Deque que revisa reglas de accesibilidad sobre el DOM. La red se simula con <b>MSW</b> (<i>Mock Service Worker</i>), como en el capítulo 11.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Pasa la demo y la versión de producción por las mismas pruebas y por la lista de criterios</h3></div><p>Vas a correr las pruebas del listado contra las dos versiones y a revisar las dos con la lista de criterios del capítulo. Necesitas el proyecto <code>panel-ejemplo</code> con <code>npm install</code> hecho, como en el capítulo 1. Desde su carpeta:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run cap13_prompts_frontend_produccion</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap13_prompts_frontend_produccion/vitest.rojo.config.js cap13_prompts_frontend_produccion/src/generado</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap13_prompts_frontend_produccion/criterios.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Lee el motivo de cada prueba que falla con la demo y busca en <code>src/generado/ListaPedidosDemo.jsx</code> la línea responsable.</span></li><li><span>Empareja cada <code>NO</code> de la tabla del tercer comando con una prueba.</span></li></ol><p><b>Qué observar:</b> el primer comando termina en <code>Tests  27 passed (27)</code>, entre ellas las seis contra la versión de producción y cuatro que describen lo que hace la demo de verdad. El segundo, <code>Tests  6 failed (6)</code>: las mismas seis, con la demo. Una sorpresa útil: axe marca el botón del ícono (<code>button-name</code>), pero no el buscador sin etiqueta, porque acepta el <code>placeholder</code> como nombre; la regla del proyecto exige una etiqueta visible igual. El tercero imprime <code>ListaPedidosDemo.jsx: cumple 0 de 10</code> y <code>ListaPedidosProduccion.jsx: cumple 10 de 10</code>.</p></div><div class="lab" id="13-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo listado de pedidos con un prompt corto y con uno completo: corta la API, vacía la lista y navega solo con el teclado</h3></div><p class="hint">Elige cómo responde la API (normal, lenta, caída con 503 o sin red) y si hay pedidos o la lista está vacía, y pulsa «Recargar»: mira qué muestra cada versión mientras carga y cuando termina. Después recorre las dos con «Tab» y «Enter», como lo haría alguien sin ratón, y lee qué anunciaría un lector de pantalla en cada parada. Las respuestas son las de las pruebas del proyecto, con el mismo traceId de ejemplo.</p><style>
+[id="13-lab-1"] .p13a-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0 6px}
+[id="13-lab-1"] .p13a-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:8px}
+[id="13-lab-1"] .p13a-col{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="13-lab-1"] .p13a-col h4{margin:0 0 6px;font:700 .9rem var(--f-display)}
+[id="13-lab-1"] .p13a-pant{border-radius:8px;background:var(--paper);padding:8px;min-height:190px;font:500 .8rem/1.45 var(--f-body);position:relative}
+[id="13-lab-1"] .p13a-el{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--card);font:500 .76rem var(--f-display)}
+[id="13-lab-1"] .p13a-el.foco{outline:3px solid var(--accent);outline-offset:2px}
+[id="13-lab-1"] .p13a-fila{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:3px 2px;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-size:.74rem}
+[id="13-lab-1"] .p13a-fila.foco{outline:3px solid var(--accent)}
+[id="13-lab-1"] .p13a-gris{color:var(--muted)}
+[id="13-lab-1"] .p13a-mal{color:var(--warm)}
+[id="13-lab-1"] .p13a-bien{color:var(--good)}
+[id="13-lab-1"] .p13a-alerta{border-left:4px solid var(--warm);background:var(--warm-soft);padding:6px 8px;border-radius:4px}
+[id="13-lab-1"] .p13a-consola{margin-top:8px;font:500 .72rem var(--f-mono);color:var(--warm);overflow-wrap:anywhere}
+[id="13-lab-1"] .p13a-voz{margin-top:6px;font:600 .76rem var(--f-display);color:var(--muted);min-height:2.6em}
+[id="13-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<div class="opciones">
+  <label>Respuesta de la API
+    <select id="p13a-api">
+      <option value="normal">normal (200)</option>
+      <option value="lenta">lenta (tarda 1,5 s)</option>
+      <option value="caida">caída (503 con Retry-After: 2)</option>
+      <option value="sinred">sin red</option>
+    </select>
+  </label>
+  <label>Datos
+    <select id="p13a-datos">
+      <option value="tres">tres pedidos</option>
+      <option value="vacia">lista vacía</option>
+    </select>
+  </label>
+</div>
+<div class="btns" role="group" aria-label="Acciones">
+  <button type="button" id="p13a-recargar">Recargar</button>
+  <button type="button" id="p13a-tab">Tab</button>
+  <button type="button" id="p13a-enter">Enter</button>
+</div>
+<div class="p13a-cols">
+  <div class="p13a-col"><h4>Prompt corto · ListaPedidosDemo.jsx</h4><div class="p13a-pant" id="p13a-p0"></div><div class="p13a-voz" id="p13a-v0"></div></div>
+  <div class="p13a-col"><h4>Prompts del capítulo · ListaPedidosProduccion.jsx</h4><div class="p13a-pant" id="p13a-p1"></div><div class="p13a-voz" id="p13a-v1"></div></div>
+</div>
+<div class="readout texto" id="p13a-out" aria-live="polite"></div></div></section>
+<section><h2>El archivo de instrucciones del frontend: estructura por funcionalidades, librerías permitidas, sistema de diseño y comandos (el método general está en Ingeniería de software)</h2><div class="prose"><p>Olga no quiere repetir en cada prompt que el panel usa TanStack Query o que nada lleva <code>onClick</code> en un <code>div</code>. Lo que vale para todo el proyecto va una sola vez en el <b>archivo de instrucciones</b> (<i>instructions file</i>), que el agente lee al empezar cada sesión: <code>AGENTS.md</code>, <code>CLAUDE.md</code> o el que use tu herramienta, como explica el capítulo 11 de «Ingeniería de software». El proyecto trae uno de ejemplo, <code>cap13_prompts_frontend_produccion/AGENTS.ejemplo.md</code> (con otro nombre, para que ningún agente lo lea sin que lo copies), con nueve partes. Las cuatro que el temario de este capítulo nombra son las que más cambian de un frontend a otro.</p><p><b>La estructura por funcionalidades.</b> Sin una regla, el asistente pone cada archivo donde le parece: un <code>components/</code> con todo, un <code>utils.js</code> que crece sin dueño. El archivo fija la que el capítulo 12 recomienda: cada funcionalidad (<code>pedidos-lista</code>, <code>pedido-detalle</code>, <code>pedido-nuevo</code>, <code>pago</code>) con sus componentes, sus consultas y sus pruebas juntos; el cliente de la API en <code>src/api/</code>, y el sistema de diseño en <code>src/compartido/ui/</code>. Y una regla que el asistente rompe si no la lee: una funcionalidad no importa archivos internos de otra.</p><p><b>Las librerías permitidas.</b> Es la parte que más rinde, porque un asistente agrega paquetes con facilidad: <code>axios</code> para pedir, <code>moment</code> para una fecha, una biblioteca de componentes para un botón. Cada uno pesa y no lo eligió el equipo. El archivo dice qué se usa para cada cosa, las mismas piezas de la forma recomendada del capítulo 12, y prohíbe el resto:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">## Librerías permitidas</span>
+<span class="ln">- Estado del servidor: TanStack Query. Estado de la interfaz: useState, contexto o Zustand.</span>
+<span class="ln">- Formularios: React Hook Form con Zod (zodResolver). Fechas y dinero: Intl, sin bibliotecas.</span>
+<span class="ln">- Pruebas: Vitest, Testing Library, user-event, MSW y axe-core; de punta a punta, Playwright.</span>
+<span class="ln">- Nada más. No agregues paquetes a package.json (ni axios, ni moment, ni lodash, ni bibliotecas de UI):</span>
+<span class="ln">  si crees que hace falta uno, dilo y espera.</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><b>El sistema de diseño.</b> Sin él, cada componente generado trae sus propios colores escritos a mano: el <code>#aaa</code> de la demo es exactamente eso. El archivo pide usar solo los tokens (las variables CSS del capítulo 8), un contraste AA en modo claro y oscuro, el foco siempre visible, y buscar en <code>compartido/ui/</code> antes de inventar un componente nuevo.</p><p><b>Los comandos.</b> El agente los usa para comprobarse a sí mismo: <code>npm test</code>, <code>npx vite build</code>, <code>node presupuesto.mjs</code> y <code>node criterios.mjs</code>. Un comando que da verde o rojo vale más que diez líneas de consejos.</p><p>Las otras cinco partes dicen qué es el panel y quién lo usa (con ratón, teclado y lector de pantalla, en escritorio y en celular); el <b>contrato de la API</b>, que no se negocia y viene de los lineamientos de referencia de <a href="https://aaramirez.github.io/backend/14-lineamientos.html" target="_blank" rel="noopener">Backend y APIs, cap. 14</a>; las reglas de <b>accesibilidad</b> y de <b>rendimiento</b>, con números; las <b>reglas para el agente</b> (un plan antes de cada cambio no trivial, no borrar pruebas para que pasen, no apagar reglas de axe); y qué significa <b>terminado</b>.</p></div><figure class="fig fig-esquema" id="13-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 440" style="min-width:720px" role="img" aria-label="Tres capas de instrucciones y una de comprobación. Arriba, el archivo de instrucciones del panel, AGENTS.md, lo que vale siempre, con sus partes: qué es, estructura por funcionalidad, librerías permitidas, contrato de la API, sistema de diseño, accesibilidad, rendimiento, comandos y terminado. En el medio, los prompts por pieza: componente, formulario, API, y accesibilidad y rendimiento. Debajo, el pedido del día: el formulario de pago del pedido 60234. Abajo, separada por una línea gruesa, la comprobación: las pruebas, axe, el teclado, el presupuesto de peso y Lighthouse, con la nota de que el asistente lee las tres de arriba y casi siempre las sigue, y la de abajo es la que no se salta.">
+<defs>
+<marker id="f13d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="16" width="860" height="112" rx="10" class="c-apl"/>
+<text x="36" y="40" class="t t-b k-apl">AGENTS.md · lo que vale siempre</text>
+<g class="t t-xs">
+<rect x="36" y="54" width="80" height="26" rx="6" class="caja"/><text x="76" y="71" text-anchor="middle">qué es</text>
+<rect x="124" y="54" width="184" height="26" rx="6" class="caja"/><text x="216" y="71" text-anchor="middle">estructura por funcionalidad</text>
+<rect x="316" y="54" width="142" height="26" rx="6" class="caja"/><text x="387" y="71" text-anchor="middle">librerías permitidas</text>
+<rect x="466" y="54" width="132" height="26" rx="6" class="caja"/><text x="532" y="71" text-anchor="middle">contrato de la API</text>
+<rect x="606" y="54" width="124" height="26" rx="6" class="caja"/><text x="668" y="71" text-anchor="middle">sistema de diseño</text>
+<rect x="738" y="54" width="126" height="26" rx="6" class="caja"/><text x="801" y="71" text-anchor="middle">accesibilidad</text>
+<rect x="36" y="88" width="132" height="26" rx="6" class="caja"/><text x="102" y="105" text-anchor="middle">rendimiento</text>
+<rect x="176" y="88" width="132" height="26" rx="6" class="caja"/><text x="242" y="105" text-anchor="middle">comandos</text>
+<rect x="316" y="88" width="150" height="26" rx="6" class="caja"/><text x="391" y="105" text-anchor="middle">reglas para el agente</text>
+<rect x="474" y="88" width="132" height="26" rx="6" class="caja"/><text x="540" y="105" text-anchor="middle">terminado</text>
+</g>
+<rect x="20" y="146" width="860" height="84" rx="10" class="c-tra"/>
+<text x="36" y="168" class="t t-b k-tra">Prompts por pieza · lo propio de cada tarea</text>
+<g class="t t-s">
+<rect x="36" y="182" width="190" height="34" rx="6" class="caja"/><text x="131" y="203" text-anchor="middle">01 componente</text>
+<rect x="244" y="182" width="190" height="34" rx="6" class="caja"/><text x="339" y="203" text-anchor="middle">02 formulario</text>
+<rect x="452" y="182" width="190" height="34" rx="6" class="caja"/><text x="547" y="203" text-anchor="middle">03 API</text>
+<rect x="660" y="182" width="204" height="34" rx="6" class="caja"/><text x="762" y="203" text-anchor="middle">04 accesibilidad y rendimiento</text>
+</g>
+<rect x="20" y="248" width="860" height="52" rx="10" class="c-red"/>
+<text x="36" y="270" class="t t-b k-red">El pedido del día</text>
+<text x="36" y="289" class="t t-s">«el formulario de pago del pedido 60234» · objetivo, restricciones y criterio de terminado (prompt 06)</text>
+<path d="M20 322H880" class="ln" style="stroke-width:4"/>
+<rect x="20" y="340" width="860" height="84" rx="10" class="c-enl"/>
+<text x="36" y="362" class="t t-b k-enl">Comprobación · la que no se salta</text>
+<g class="t t-s">
+<text x="36" y="386">pruebas con MSW</text>
+<text x="176" y="386">axe</text>
+<text x="236" y="386">recorrido con el teclado</text>
+<text x="420" y="386">presupuesto de peso</text>
+<text x="580" y="386">Lighthouse</text>
+<text x="680" y="386">criterios.mjs</text>
+</g>
+<text x="36" y="410" class="t t-xs t-m">el asistente lee las tres de arriba y casi siempre las sigue; esta es la que decide si está terminado</text>
+<path d="M450 128V144" class="ln" marker-end="url(#f13d2-a)"/>
+<path d="M450 230V246" class="ln" marker-end="url(#f13d2-a)"/>
+</svg></div><figcaption><b>Tres capas de instrucciones y una de comprobación.</b> De arriba abajo, cuatro franjas. Arriba, el archivo de instrucciones del panel (<code>AGENTS.md</code>), lo que vale siempre, con sus partes como etiquetas: qué es, estructura por funcionalidad, librerías permitidas, contrato de la API, sistema de diseño, accesibilidad, rendimiento, comandos y terminado. En el medio, los prompts por pieza, uno al lado del otro: componente, formulario, API, accesibilidad y rendimiento. Debajo, el pedido del día: «el formulario de pago del pedido 60234». Abajo, separada por una línea gruesa, la comprobación: las pruebas, axe, el teclado, el presupuesto de peso y Lighthouse, con la nota «el asistente lee las tres de arriba y casi siempre las sigue; la de abajo es la que no se salta».</figcaption></figure><div class="prose"><p>Las dos advertencias del capítulo 11 valen igual aquí. El archivo es <b>contexto, no un candado</b>: el modelo lo lee y casi siempre lo sigue, y por eso las reglas que no pueden fallar (los cuatro estados, el teclado, el sobre de errores) tienen además una prueba que las vigila. Y el archivo es <b>corto y concreto</b>: «nada de <code>onClick</code> en <code>div</code>, <code>span</code> o <code>tr</code>» rinde mucho más que «haz componentes accesibles».</p></div></section>
+<section><h2>Prompt para un componente: estados vacío, cargando, error y éxito, y sus pruebas</h2><div class="prose"><p>Con el archivo de instrucciones en su lugar, el primer prompt pide el listado. Los prompts del capítulo están en <code>cap13_prompts_frontend_produccion/prompts/</code>, cada uno en su archivo:</p></div><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para el listado de pedidos</h3></div><div class="code-copia"><pre><code>Contexto: panel de pedidos de Tienda Ejemplo, React 19 con JSX y Vite. Lee AGENTS.md antes de empezar y síguelo.
+
+Objetivo: el componente ListaPedidos de la funcionalidad pedidos-lista.
+- Pide GET /api/v1/pedidos con listarPedidos de src/api/consultas.js (TanStack Query), de a 20, con filtro por estado y búsqueda por número o producto (la búsqueda se manda al pulsar «Buscar», no en cada tecla).
+- Cuatro estados, cada uno con su texto:
+  cargando: role="status" con «Cargando pedidos…»;
+  error: role="alert" con el mensaje según el codigo, el traceId y un botón «Reintentar»;
+  vacío: «No hay pedidos con estos filtros.» y «Quitar filtros» si hay filtros;
+  éxito: una table con caption, th scope="col", el número del pedido como th scope="row", la fecha y el total formateados con Intl, y un botón «Ver» por fila con el nombre accesible «Ver pedido 59521».
+- Paginación con siguienteCursor: «Página siguiente» y «Página anterior».
+
+Restricciones: key con pedidoId, nunca con el índice; nada de onClick en filas; nada de fetch en el componente.
+Terminado: pruebas con MSW de los cuatro estados (incluido un 503 con Retry-After y el reintento), del dinero (173,70 y no 173.7), de la navegación solo con Tab y Enter hasta abrir el pedido 59521 y de axe sin violaciones; npm test en verde.
+Antes de escribir código, dame un plan corto y espera mi visto bueno.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>El corazón del prompt son los <b>cuatro estados</b>, y su forma es la del capítulo 5: cada petición pasa por cargando y termina en éxito, vacío o error, y cada uno necesita su pantalla. El prompt no dice «maneja los estados»: dice qué texto lleva cada uno y con qué rol. El <code>role="status"</code> es una <b>región viva</b> (<i>live region</i>), como vio el capítulo 9: el lector de pantalla anuncia su texto sin mover el foco, de modo que quien no ve la pantalla se entera de que la lista está cargando o de que no hay resultados. El <code>role="alert"</code> se anuncia con prioridad, y es el que corresponde a un error.</p></div><figure class="fig fig-flujo" id="13-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:720px" role="img" aria-label="El ciclo de una petición del listado, con sus cuatro estados. Montar el componente o cambiar un filtro lleva a cargando, con role status. De cargando salen tres caminos: una respuesta 200 con datos lleva a éxito, la tabla; una 200 con la lista vacía lleva a vacío, No hay pedidos con estos filtros; y un 503, un 429 o la falta de red llevan a la pregunta: ¿es reintentable y van menos de dos reintentos? Si sí, vuelve a cargando esperando lo que diga Retry-After. Si no, y siempre con 400, 404 o 422, va a error, con role alert, el mensaje según el código, el traceId y el botón Reintentar, que vuelve a cargando. Debajo de cada estado, la prueba que lo vigila.">
+<defs>
+<marker id="f13d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f13d3-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker>
+</defs>
+<rect x="16" y="150" width="130" height="56" rx="10" class="caja"/>
+<text x="81" y="174" class="t t-s t-b" text-anchor="middle">montar o</text>
+<text x="81" y="190" class="t t-s t-b" text-anchor="middle">cambiar filtro</text>
+<rect x="186" y="146" width="150" height="64" rx="10" class="c-tra"/>
+<text x="261" y="172" class="t t-b k-tra" text-anchor="middle">cargando</text>
+<text x="261" y="192" class="t t-xs t-mono" text-anchor="middle">role="status"</text>
+<path d="M146 178H184" class="ln" marker-end="url(#f13d3-a)"/>
+<rect x="520" y="20" width="200" height="64" rx="10" class="c-enl"/>
+<text x="620" y="46" class="t t-b k-enl" text-anchor="middle">éxito</text>
+<text x="620" y="66" class="t t-xs" text-anchor="middle">la tabla con «Ver pedido…»</text>
+<path d="M336 160C420 120 450 60 518 52" class="ln" marker-end="url(#f13d3-a)"/>
+<text x="400" y="96" class="t t-xs">200 con datos</text>
+<rect x="520" y="112" width="200" height="64" rx="10" class="c-enl"/>
+<text x="620" y="138" class="t t-b k-enl" text-anchor="middle">vacío</text>
+<text x="620" y="158" class="t t-xs" text-anchor="middle">«No hay pedidos con estos filtros»</text>
+<path d="M336 170L518 146" class="ln" marker-end="url(#f13d3-a)"/>
+<text x="404" y="148" class="t t-xs">200 con data: []</text>
+<path d="M440 264L500 300L440 336L380 300Z" class="caja"/>
+<text x="440" y="296" class="t t-xs" text-anchor="middle">¿reintentable</text>
+<text x="440" y="310" class="t t-xs" text-anchor="middle">y menos de 2?</text>
+<path d="M300 210L436 262" class="ln s-warm" marker-end="url(#f13d3-w)"/>
+<text x="300" y="262" class="t t-xs k-warm">503 · 429 · sin red</text>
+<path d="M380 300C300 310 230 270 240 214" class="ln ln-d" marker-end="url(#f13d3-a)"/>
+<text x="262" y="308" class="t t-xs" text-anchor="end">sí: espera Retry-After</text>
+<rect x="580" y="236" width="300" height="84" rx="10" class="caja s-warm"/>
+<text x="730" y="260" class="t t-b k-warm" text-anchor="middle">error</text>
+<text x="730" y="280" class="t t-xs" text-anchor="middle">role="alert" · mensaje según el código</text>
+<text x="730" y="296" class="t t-xs" text-anchor="middle">traceId para soporte · botón «Reintentar»</text>
+<path d="M500 300L578 290" class="ln s-warm" marker-end="url(#f13d3-w)"/>
+<text x="520" y="288" class="t t-xs k-warm">no</text>
+<path d="M336 198C420 214 560 220 600 234" class="ln" marker-end="url(#f13d3-a)"/>
+<text x="470" y="208" class="t t-xs">400 · 404 · 422</text>
+<path d="M640 320C560 380 300 380 262 212" class="ln ln-d" marker-end="url(#f13d3-a)"/>
+<text x="420" y="372" class="t t-xs" text-anchor="middle">la persona pulsa «Reintentar»</text>
+<text x="760" y="52" class="t t-xs t-m">prueba: carga, dinero,</text>
+<text x="760" y="66" class="t t-xs t-m">teclado y axe</text>
+<text x="760" y="144" class="t t-xs t-m">prueba: lista vacía</text>
+<text x="730" y="340" class="t t-xs t-m" text-anchor="middle">prueba: API caída (503) y reintento</text>
+<text x="261" y="136" class="t t-xs t-m" text-anchor="middle">prueba: carga</text>
+</svg></div><figcaption><b>El ciclo de una petición del listado, con sus cuatro estados.</b> A la izquierda, «montar o cambiar un filtro» lleva a cargando (<code>role="status"</code>). De cargando salen tres flechas: 200 con datos lleva a éxito (la tabla); 200 con <code>data: []</code> lleva a vacío («No hay pedidos con estos filtros»); 503, 429 o sin red llevan primero a un rombo «¿reintentable y menos de 2 reintentos?», que vuelve a cargando esperando lo que diga <code>Retry-After</code>. Cuando el rombo dice que no, y siempre con 400, 404 o 422, la flecha va a error (<code>role="alert"</code>, mensaje según el código, traceId y «Reintentar»). Desde error, el botón «Reintentar» vuelve a cargando. Debajo de cada estado, la prueba que lo vigila.</figcaption></figure><div class="prose"><p>La segunda mitad del prompt es la que más se olvida: <b>el criterio de terminado nombra las pruebas</b>. «Con pruebas» produce pruebas del camino feliz: que la lista aparece. Este criterio pide justo las que la demo no pasaría: un 503 con su reintento, la lista vacía, el formato del dinero, el recorrido con el teclado y axe. Con las pruebas nombradas, el asistente las escribe; sin ellas, casi nunca.</p><p>Al revisar la respuesta, busca tres trampas. Un <code>useEffect</code> con <code>fetch</code> y tres <code>useState</code> en lugar de TanStack Query: funciona, pero no cancela ni guarda en caché. El estado vacío resuelto con <code>{lista.length &gt; 0 &amp;&amp; …}</code>, que no muestra nada en lugar de decir algo. Y una fila con <code>onClick</code> en el <code>tr</code> y un <code>tabIndex={0}</code> para callar a la revisión: el foco llega, pero el lector anuncia «fila» y Enter no hace nada.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Recorre el panel con el teclado, con la API sana y con la API caída</h3></div><p>Vas a abrir las dos versiones del listado en el navegador y a usarlas sin ratón. Necesitas dos terminales en la carpeta <code>panel-ejemplo</code>. En la primera, la API simulada; en la segunda, el panel del capítulo:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite cap13_prompts_frontend_produccion --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:5173/?vista=demo</code>, haz clic en la barra de direcciones y recorre la página solo con Tab y Enter. Anota a qué elementos llega el foco.</span></li><li><span>Haz lo mismo en <code>http://localhost:5173/?vista=produccion</code> y abre el pedido 59521 con Enter.</span></li><li><span>Detén la API (Ctrl+C) y vuelve a lanzarla con todas sus respuestas en 503. Luego recarga las dos vistas.</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:FALLAR="100"; npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>FALLAR=100 npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps" start="4" style="counter-reset:st 3"><li><span>En las DevTools, pestaña Accesibilidad (en Chrome, dentro de Elementos), mira el nombre accesible del botón de recargar de la demo y el de un botón «Ver» de producción.</span></li></ol><p><b>Qué observar:</b> en la demo, el foco pasa por el buscador y por un botón que el árbol de accesibilidad muestra sin nombre, y nunca llega a un pedido. En producción llega a «Estado», al buscador, a «Buscar» y a cada «Ver pedido…», y Enter muestra «Abriste el pedido 59521.». Con la API en 503, la demo se rompe: el panel muestra «Esta vista se rompió: Cannot read properties of undefined…», y sin la barrera de errores que tiene <code>main.jsx</code> la pantalla quedaría en blanco; producción espera los dos reintentos automáticos (dos segundos cada uno, por la cabecera <code>Retry-After</code>) y muestra la alerta con el código para soporte y «Reintentar». Si <code>npm run api</code> dice que el puerto 8000 está ocupado, cierra lo que lo use: el panel lo espera ahí.</p></div></section>
+<section><h2>Prompt para un formulario: validación en cliente y servidor, mensajes accesibles y envío idempotente</h2><div class="prose"><p>Un formulario es donde el código generado parece más terminado y falla más tarde. El asistente sabe escribir campos y un botón; lo que no supone es todo lo que el capítulo 6 enseñó: que la validación del cliente es comodidad y la del servidor es la de verdad, que los errores del servidor también tienen que llegar a su campo, que un error tiene que oírse además de verse, y que un doble clic o un reintento no pueden crear dos pedidos. El prompt del formulario de nuevo pedido pide las cuatro cosas:</p></div><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para el formulario de nuevo pedido</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. Usa el esquema de src/funcionalidades/pedido-nuevo/esquema.js, el mismo que valida el servidor (la fuente única del capítulo 6).
+
+Objetivo: el formulario «Nuevo pedido» (POST /api/v1/pedidos).
+1. React Hook Form con zodResolver. Cada campo con su label visible. Los errores, debajo de su campo, con aria-invalid y aria-describedby; al enviar con errores, el foco va al primer campo inválido.
+2. Los 422 pedido-invalido del servidor traen detalles [{campo, problema}]: cada uno va a su campo con setError (por ejemplo lineas[0].cantidad: «La cantidad va de 1 a 20.»). Si el campo no existe en el formulario, el mensaje va arriba, en role="alert".
+3. Envío idempotente: una Idempotency-Key nueva por cada pedido distinto y la misma mientras se reintenta el mismo. El botón se desactiva mientras se envía; un doble clic no crea dos pedidos.
+4. Al terminar: role="status" con «Pedido 60234 creado» y el enlace al pedido (de la cabecera Location).
+5. Con 503: role="alert" con el traceId y «Reintentar», que reenvía con la misma clave. Nunca reintentes solo.
+
+Terminado: pruebas del formulario vacío, de un 422 con detalles, de un 503 y su reintento con la misma clave, de un doble clic, del recorrido solo con el teclado y de axe con los errores a la vista.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>El punto 1 convierte «mensajes accesibles» en atributos que se pueden comprobar. <code>aria-invalid="true"</code> le dice al lector que el campo tiene un problema, y <code>aria-describedby</code> une el campo con el párrafo del mensaje, para que al llegar al campo se oiga «Monto, inválido, El monto debe ser el total del pedido». Llevar el foco al primer error es lo que hace React Hook Form por omisión (su opción <code>shouldFocusError</code>), siempre que los campos estén registrados con <code>register</code>; un asistente que arma los campos a mano lo pierde sin darse cuenta.</p><p>El punto 3 es la idempotencia del capítulo 16 de «Backend y APIs» vista desde el cliente: la clave identifica <b>un intento de crear un pedido</b>, no una petición. La regla que más se equivoca es cuándo cambiarla. Si el asistente genera una clave nueva en cada clic, un reintento después de un 503 puede crear el pedido dos veces. Si la reutiliza aunque la persona haya corregido los datos, la API responde <code>422 clave-reutilizada</code>. La regla correcta, la que dice el prompt: la misma clave mientras los datos sean los mismos.</p></div><figure class="fig fig-flujo" id="13-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:740px" role="img" aria-label="Un envío con validación en los dos lados y una clave de idempotencia. Cuatro participantes con líneas de vida: la persona, el formulario con Zod, el cliente de la API y la API de pedidos. Uno: la persona envía el formulario vacío; Zod lo atrapa, nada viaja, los errores aparecen junto a cada campo y el foco va al primero. Dos: envía con la clave K1; la API responde 422 con un detalle en lineas[0].cantidad, que el formulario muestra en ese campo. Tres: la persona corrige la cantidad; datos nuevos, clave nueva K2; la API responde 503 con Retry-After 2 y aparece la alerta con el traceId. Cuatro: Reintentar reenvía con la misma K2; la API responde 201 con Location y aparece el aviso Pedido 60234 creado. A la derecha, las idas y vueltas a la red de cada paso: 0, 1, 1 y 1.">
+<defs>
+<marker id="f13d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker>
+<marker id="f13d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker>
+<marker id="f13d4-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+</defs>
+<rect x="30" y="14" width="120" height="40" rx="8" class="caja"/><text x="90" y="39" class="t t-s t-b" text-anchor="middle">persona</text>
+<rect x="210" y="14" width="140" height="40" rx="8" class="caja"/><text x="280" y="32" class="t t-s t-b" text-anchor="middle">formulario</text><text x="280" y="47" class="t t-xs t-m" text-anchor="middle">React Hook Form + Zod</text>
+<rect x="420" y="14" width="130" height="40" rx="8" class="caja"/><text x="485" y="39" class="t t-s t-b" text-anchor="middle">cliente API</text>
+<rect x="610" y="14" width="130" height="40" rx="8" class="d-sis"/><text x="675" y="32" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text><text x="675" y="47" class="t t-xs t-m" text-anchor="middle">valida de nuevo</text>
+<path d="M90 54V450M280 54V450M485 54V450M675 54V450" class="vida"/>
+
+<path d="M92 86H276" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="100" y="80" class="t t-xs">① enviar vacío</text>
+<rect x="290" y="74" width="170" height="40" rx="6" class="caja s-warm"/>
+<text x="298" y="90" class="t t-xs k-warm">Zod: 3 errores, nada viaja</text>
+<text x="298" y="105" class="t t-xs">foco en el primer campo</text>
+
+<path d="M92 150H276" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="100" y="144" class="t t-xs">② enviar</text>
+<path d="M282 160H481" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<path d="M487 160H671" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="495" y="154" class="t t-xs t-mono">POST · clave K1</text>
+<path d="M673 184H489" class="ln s-warm" marker-end="url(#f13d4-w)"/>
+<text x="497" y="200" class="t t-xs t-mono k-warm">422 pedido-invalido</text>
+<path d="M483 210H284" class="ln s-warm" marker-end="url(#f13d4-w)"/>
+<text x="292" y="226" class="t t-xs">detalle → lineas[0].cantidad</text>
+
+<path d="M92 260H276" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="100" y="254" class="t t-xs">③ corrige y envía</text>
+<text x="292" y="278" class="t t-xs">datos nuevos: clave nueva K2</text>
+<path d="M487 286H671" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="495" y="280" class="t t-xs t-mono">POST · clave K2</text>
+<path d="M673 308H489" class="ln s-warm" marker-end="url(#f13d4-w)"/>
+<text x="497" y="324" class="t t-xs t-mono k-warm">503 · Retry-After: 2</text>
+<path d="M483 332H284" class="ln s-warm" marker-end="url(#f13d4-w)"/>
+<text x="292" y="348" class="t t-xs">role="alert" + traceId</text>
+
+<path d="M92 380H276" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="100" y="374" class="t t-xs">④ «Reintentar»</text>
+<path d="M487 396H671" class="ln s-apl" marker-end="url(#f13d4-a)"/>
+<text x="495" y="390" class="t t-xs t-mono">POST · la misma K2</text>
+<path d="M673 418H489" class="ln s-enl" marker-end="url(#f13d4-g)"/>
+<text x="497" y="434" class="t t-xs t-mono k-enl">201 · Location</text>
+<path d="M483 440H284" class="ln s-enl" marker-end="url(#f13d4-g)"/>
+<text x="292" y="456" class="t t-xs k-enl">«Pedido 60234 creado»</text>
+
+<text x="830" y="40" class="t t-xs t-b" text-anchor="middle">idas a la red</text>
+<rect x="780" y="76" width="100" height="40" rx="6" class="caja"/><text x="830" y="101" class="t t-s" text-anchor="middle">0</text>
+<rect x="780" y="146" width="100" height="70" rx="6" class="c-apl"/><text x="830" y="186" class="t t-s" text-anchor="middle">1</text>
+<rect x="780" y="252" width="100" height="90" rx="6" class="c-apl"/><text x="830" y="302" class="t t-s" text-anchor="middle">1</text>
+<rect x="780" y="372" width="100" height="74" rx="6" class="c-apl"/><text x="830" y="414" class="t t-s" text-anchor="middle">1</text>
+</svg></div><figcaption><b>Un envío con validación en los dos lados y una clave de idempotencia.</b> Cuatro participantes con líneas de vida: la persona, el formulario (con Zod), el cliente de la API y la API de pedidos. ① La persona envía el formulario vacío: Zod lo atrapa, nada viaja, los errores aparecen junto a cada campo y el foco va al primero. ② Envía con la clave K1: la API responde 422 con un detalle en <code>lineas[0].cantidad</code>, que el formulario muestra en ese campo. ③ La persona corrige la cantidad: datos nuevos, clave nueva K2; la API responde 503 con <code>Retry-After: 2</code> y aparece la alerta con el traceId. ④ «Reintentar» reenvía con la misma K2: 201 con <code>Location</code>, y el aviso «Pedido 60234 creado». A la derecha, una barra por paso: cuántas idas y vueltas a la red costó cada uno (0, 1, 1 y 1).</figcaption></figure><div class="prose"><p>La práctica del capítulo, al final, aplica este mismo prompt a otra pantalla: el formulario para registrar el pago del pedido 60234, con sus ocho pruebas ya escritas.</p></div></section>
+<section><h2>Prompt para consumir la API: tipos generados, caché, reintentos y errores con los lineamientos de referencia</h2><div class="prose"><p>El listado y el formulario dependen de una pieza que nadie ve: el cliente de la API. Si cada componente habla con la API a su manera, el panel termina con cinco formas de decir «algo salió mal». El capítulo 5 armó ese cliente a mano; este prompt lo pide:</p></div><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para el cliente de la API</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. El contrato está en contrato/openapi.yaml (el de la API de pedidos).
+
+Objetivo: src/api/cliente.js y src/api/consultas.js, el único camino del panel a la API.
+1. pedirApi(ruta, {metodo, cuerpo, claveIdempotencia, signal}): devuelve {data, meta, ubicacion} y, si la respuesta no es 2xx, lanza ErrorApi con estado, codigo, mensaje, detalles, traceId y reintentarEn (de Retry-After). Sin red: ErrorApi con estado 0 y codigo sin-conexion. Una cancelación (AbortError) no es un error.
+2. Los nombres de los campos salen del contrato, no de tu memoria. Si te falta uno, pregúntame; no lo inventes. (Si el proyecto usa TypeScript, genera los tipos con openapi-typescript desde contrato/openapi.yaml en lugar de escribirlos a mano.)
+3. TanStack Query: staleTime de 30 s; reintentos automáticos solo de lo reintentable (estado 0, 429 y 503), como mucho dos, esperando lo que diga Retry-After o 1 s, 2 s, 4 s; las mutaciones no se reintentan solas.
+4. mensajePara(error): el texto que ve la persona según el codigo; nunca el mensaje crudo del servidor ni una traza.
+5. El formato de error es el sobre del proyecto, no application/problem+json (Problem Details, RFC 9457).</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>El punto 2 es el de los <b>tipos generados</b>. Un asistente que no ve el contrato inventa los nombres de los campos: <code>id</code> en lugar de <code>pedidoId</code>, <code>status</code> en lugar de <code>estado</code>, <code>total</code> como número. La defensa es darle el contrato como fuente, la idea de los tipos de punta a punta: en un proyecto con TypeScript, los tipos se generan del documento OpenAPI con una herramienta como openapi-typescript, como muestra <a href="https://aaramirez.github.io/typescript/12-punta-a-punta.html" target="_blank" rel="noopener">TypeScript, cap. 12</a>. En JavaScript, el contrato sigue siendo la fuente: el asistente lee los nombres de ahí, y una prueba con la respuesta real (la de la API simulada) confirma que coinciden.</p><p>El punto 3 existe porque los valores por omisión de TanStack Query no son los que necesita el panel. Por omisión, en el navegador, reintenta <b>tres veces cualquier error</b>, con una espera que se duplica en cada intento: también un <code>422</code>, que va a fallar igual las tres veces, y también un <code>404</code>. El prompt da la política exacta (qué se reintenta, cuántas veces, cuánto esperar) y pide respetar <code>Retry-After</code>, la cabecera con que la API simulada del curso acompaña cada 503. Y deja las mutaciones sin reintentos automáticos: un envío lo repite la persona, con «Reintentar» y con la misma clave.</p><p>El punto 5 nombra la alternativa que no se eligió. <b>Problem Details</b> (<i>problem details for HTTP APIs</i>, <a href="https://www.rfc-editor.org/rfc/rfc9457" target="_blank" rel="noopener">RFC 9457</a>) es el formato estándar de errores de HTTP, y muchos asistentes lo suponen por su cuenta. La API de Tienda Ejemplo usa el sobre de los lineamientos (<code>{"error": {"codigo", "mensaje", "detalles"}, "traceId"}</code>), como explica el capítulo 14 de «Backend y APIs». Si el prompt no lo dice, el cliente puede salir buscando <code>type</code> y <code>title</code> en respuestas que no los tienen.</p></div><figure class="fig fig-esquema" id="13-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:740px" role="img" aria-label="Del contrato a la pantalla: un solo camino para cada respuesta. De izquierda a derecha, cinco cajas unidas por flechas: el contrato openapi.yaml, que da los nombres de los campos; el cliente pedirApi, que recibe las respuestas de la API de pedidos; la caché TanStack Query con la política de reintentos; el componente; y lo que ve la persona. Arriba, el camino del éxito: data y meta llegan a la tabla con 20 de 40 pedidos. Abajo, el del error: un cuerpo con error servicio-no-disponible y traceId sale del cliente como ErrorApi con estado 503 y reintentarEn 2; la caché lo reintenta dos veces y, si sigue, el componente lo pasa por mensajePara y muestra el mensaje, el traceId y Reintentar. Una flecha punteada en naranja salta del componente directo a la API: un fetch suelto se salta el cliente, la caché y los errores.">
+<defs>
+<marker id="f13d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f13d5-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+<marker id="f13d5-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-warm"/></marker>
+</defs>
+<rect x="196" y="16" width="140" height="40" rx="8" class="d-sis"/>
+<text x="266" y="41" class="t t-s t-b k-sis" text-anchor="middle">API de pedidos</text>
+<path d="M266 56V138" class="ln" marker-end="url(#f13d5-a)"/>
+<text x="274" y="104" class="t t-xs t-m">respuesta</text>
+<rect x="16" y="140" width="140" height="70" rx="10" class="caja"/>
+<text x="86" y="168" class="t t-s t-b" text-anchor="middle">contrato</text>
+<text x="86" y="186" class="t t-xs t-mono" text-anchor="middle">openapi.yaml</text>
+<rect x="196" y="140" width="140" height="70" rx="10" class="c-tra"/>
+<text x="266" y="168" class="t t-s t-b k-tra" text-anchor="middle">cliente</text>
+<text x="266" y="186" class="t t-xs t-mono" text-anchor="middle">pedirApi</text>
+<rect x="376" y="140" width="150" height="70" rx="10" class="c-red"/>
+<text x="451" y="164" class="t t-s t-b k-red" text-anchor="middle">caché</text>
+<text x="451" y="180" class="t t-xs" text-anchor="middle">TanStack Query</text>
+<text x="451" y="196" class="t t-xs" text-anchor="middle">reintenta 0, 429 y 503</text>
+<rect x="566" y="140" width="140" height="70" rx="10" class="c-apl"/>
+<text x="636" y="180" class="t t-s t-b k-apl" text-anchor="middle">componente</text>
+<rect x="746" y="140" width="140" height="70" rx="10" class="caja"/>
+<text x="816" y="180" class="t t-s t-b" text-anchor="middle">lo que ve</text>
+<path d="M156 175H194M336 175H374M526 175H564M706 175H744" class="ln" marker-end="url(#f13d5-a)"/>
+<text x="86" y="230" class="t t-xs t-m" text-anchor="middle">los nombres de</text>
+<text x="86" y="243" class="t t-xs t-m" text-anchor="middle">los campos</text>
+
+<path d="M451 140C500 96 760 96 812 138" class="ln s-enl" marker-end="url(#f13d5-g)"/>
+<text x="600" y="84" class="t t-xs t-mono k-enl">{"data": [...], "meta": {"total": 40}}</text>
+<text x="760" y="124" class="t t-xs k-enl" text-anchor="end">la tabla: 20 de 40</text>
+
+<path d="M266 210C300 290 760 290 812 212" class="ln s-warm" marker-end="url(#f13d5-w)"/>
+<text x="150" y="296" class="t t-xs t-mono k-warm">{"error": {"codigo": "servicio-no-disponible"}, "traceId"}</text>
+<text x="250" y="318" class="t t-xs">ErrorApi · estado 503 · reintentarEn 2</text>
+<text x="451" y="232" class="t t-xs" text-anchor="middle">2 reintentos</text>
+<text x="560" y="318" class="t t-xs">mensajePara · traceId · «Reintentar»</text>
+
+<path d="M580 140V36H338" class="ln ln-d s-warm" marker-end="url(#f13d5-w)"/>
+<text x="400" y="28" class="t t-xs k-warm">fetch suelto: se salta el cliente, la caché y los errores</text>
+</svg></div><figcaption><b>Del contrato a la pantalla: un solo camino para cada respuesta.</b> De izquierda a derecha, cinco cajas unidas por flechas: el contrato (<code>openapi.yaml</code>), que da los nombres de los campos; el cliente (<code>pedirApi</code>), que recibe las respuestas de la API de pedidos, dibujada encima; la caché (TanStack Query, con la política de reintentos), el componente y lo que ve la persona. Arriba, el camino del éxito: <code>{"data": [...], "meta"}</code> pasa por la caché y llega a la tabla. Abajo, el del error: <code>{"error": {"codigo": "servicio-no-disponible"}, "traceId"}</code> sale como <code>ErrorApi</code> con <code>estado</code> 503 y <code>reintentarEn</code> 2; la caché lo reintenta dos veces y, si sigue, el componente lo pasa por <code>mensajePara</code> y muestra el mensaje, el traceId y «Reintentar». Una nota en naranja sobre una flecha punteada que salta del componente a la API: «un fetch suelto se salta todo esto».</figcaption></figure><div class="prose"><p>Al revisar la respuesta, mira tres cosas. Que ningún componente llame a <code>fetch</code> (una búsqueda lo dice en un segundo). Que la interfaz decida por el <code>codigo</code> y no busque palabras dentro del <code>mensaje</code>: el mensaje puede cambiar de redacción o de idioma, el código no. Y que el <code>traceId</code> llegue hasta la pantalla: es lo que la persona del equipo de atención le dicta a Diego Paz cuando algo falla, y lo que lleva a Diego a la línea exacta del registro del servidor.</p></div></section>
+<section><h2>Prompt para la accesibilidad y el rendimiento: teclado, lector de pantalla, Core Web Vitals y presupuesto de peso</h2><div class="prose"><p>La accesibilidad y el rendimiento son difíciles de pedir porque el código que los ignora se ve igual en la demo: un <code>div</code> con <code>onClick</code> y un <code>button</code> se ven idénticos con estilos, y un paquete grande carga rápido en la computadora del desarrollador. Por eso el prompt pide comprobaciones con número.</p></div><div class="prompt"><div class="prompt-title"><span class="tag">Prompt para la IA</span><h3>Prompt para la accesibilidad y el rendimiento</h3></div><div class="code-copia"><pre><code>Contexto: sigue AGENTS.md. Revisa la funcionalidad pedidos-lista y la vista de pago.
+
+Objetivo: que se puedan usar solo con el teclado y con un lector de pantalla, y que quepan en el presupuesto.
+Accesibilidad (WCAG 2.2, nivel AA):
+- Recorre la pantalla solo con Tab, Shift+Tab, Enter, Espacio y las flechas: dime en qué orden llega el foco, si algo no se alcanza y si el foco se ve siempre.
+- Cada cambio que no pidió la persona se anuncia (role="status" o role="alert"), sin anuncios repetidos.
+- Contraste de 4,5:1 en texto, también en modo oscuro, solo con los tokens del sistema de diseño.
+- Agrega pruebas con user-event (solo teclado) y con axe-core para cada vista.
+Rendimiento (Core Web Vitals en el percentil 75: LCP hasta 2,5 s, INP hasta 200 ms, CLS hasta 0,1):
+- Carga cada vista con lazy. Nada de bibliotecas nuevas.
+- Reserva el espacio de lo que llega después (tabla, avisos) para que la página no salte.
+- Corre npx vite build y node presupuesto.mjs: inicial de hasta 85 KB y cada vista de hasta 40 KB con gzip. Si algo se pasa, dime qué módulo pesa más antes de cambiar nada.
+
+Terminado: npm test en verde, presupuesto.mjs con código 0 y una tabla con lo que revisaste a mano.
+No digas que la nota de Lighthouse es buena si no la mediste: la mido yo.</code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><div class="prose"><p>La mitad de la accesibilidad cita una norma con versión: las <b>WCAG 2.2</b> (<i>Web Content Accessibility Guidelines</i>, pautas de accesibilidad para el contenido web), recomendación del W3C desde el 5 de octubre de 2023, en su nivel AA, el que suelen pedir las normas y los contratos. Nombrar la norma ancla la respuesta en criterios conocidos, como el contraste de 4,5:1 para el texto normal. La otra mitad pide lo que ninguna herramienta automática comprueba bien: el recorrido con el teclado y lo que se anuncia.</p><p>La mitad del rendimiento usa los números de las <b>Core Web Vitals</b> del capítulo 10, tal como los publica web.dev: <b>LCP</b> (<i>Largest Contentful Paint</i>, cuánto tarda en pintarse el elemento más grande) hasta 2,5 segundos, <b>INP</b> (<i>Interaction to Next Paint</i>, cuánto tarda la página en responder a una interacción; reemplazó a FID el 12 de marzo de 2024) hasta 200 milisegundos y <b>CLS</b> (<i>Cumulative Layout Shift</i>, cuánto salta el contenido mientras carga) hasta 0,1, medidos en el percentil 75 de las visitas. Pero esas métricas se miden con personas reales o con Lighthouse, no dentro del asistente. Lo que el asistente sí puede comprobar solo es el <b>presupuesto de peso</b> (<i>performance budget</i>): cuánto JavaScript baja el navegador, medido después de armar el paquete.</p><p>El proyecto trae ese presupuesto en <code>presupuesto.mjs</code>: mide cada archivo de <code>dist/assets</code> comprimido con gzip, como viaja por la red, y sale con error si el inicial pasa de 85 KB o una vista de 40 KB. En la máquina del autor, con Vite 8.3.8, el inicial (React, React DOM y TanStack Query) pesa 76,3 KB y la vista del formulario de pago 36,6 KB, casi todo Zod y React Hook Form. Por eso cada vista se carga con <code>lazy</code>: quien solo mira el listado no descarga el formulario. Sin esa división, el formulario viaja dentro del archivo inicial, que sube a 112,3 KB y se pasa del presupuesto: lo medimos igual, quitando el <code>lazy</code>.</p><p>La última línea del prompt merece su propio párrafo. Un asistente que no puede abrir un navegador a veces <b>afirma</b> que la página «obtendrá 100 en Lighthouse» o que «cumple WCAG». Es una frase, no una medición, y el prompt la prohíbe por escrito. Las notas las mides tú.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Arma el paquete y comprueba el presupuesto de peso</h3></div><p>Vas a medir lo que de verdad descarga el navegador con el panel del capítulo. Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite build cap13_prompts_frontend_produccion --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap13_prompts_frontend_produccion/presupuesto.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota el tamaño del inicial y de cada vista.</span></li><li><span>Abre <code>cap13_prompts_frontend_produccion/src/main.jsx</code> y encuentra las cuatro líneas con <code>lazy(() =&gt; import(…))</code>.</span></li><li><span>Opcional: cambia una de ellas por una importación normal (<code>import FormularioPagoResuelto from "./practica/FormularioPagoResuelto.jsx"</code>, usada directamente), vuelve a armar y mide. Después deja el archivo como estaba.</span></li></ol><p><b>Qué observar:</b> con el código del capítulo, <code>ok inicial 76.3 KB de 85</code> y <code>ok vista 36.6 KB de 40</code> para el formulario, y <code>Dentro del presupuesto.</code> (las cifras pueden variar unas décimas con otra versión de Node). Si importas el formulario sin <code>lazy</code>, su código pasa al archivo inicial, que sube a unos 112 KB, y el script responde <code>PASA</code> y sale con código 1: así se comportaría la puerta de calidad de la integración continua que describe el capítulo 12.</p></div></section>
+<section><h2>Revisar lo generado: las pruebas, la auditoría y la lista de criterios</h2><div class="prose"><p>Con los prompts, el asistente devuelve algo parecido a <code>ListaPedidosProduccion.jsx</code>: parecido, no igual, y alguna respuesta puede olvidar un criterio aunque el prompt lo pida. El trabajo termina cuando cada criterio tiene una comprobación que lo vigila y esa comprobación pasa.</p></div><div class="lab" id="13-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Arma el prompt por piezas: activa cada criterio y mira el código, las pruebas y la nota de Lighthouse que resultan</h3></div><p class="hint">Empieza con el prompt corto y agrega, una a una, las piezas del capítulo: el archivo de instrucciones, los cuatro estados, el cliente de la API, el formulario, la accesibilidad, el rendimiento y las pruebas nombradas. Mira cómo crece el prompt, qué líneas aparecen en el código que devuelve el asistente, qué pruebas se suman, cuántos de los 12 criterios se cumplen, cuánto pesa el paquete y cómo cambian las notas de Lighthouse. Las notas son simuladas; fíjate en qué piezas no las mueven aunque cambien mucho la experiencia.</p><style>
+[id="13-lab-2"] .q13b-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:6px 0 6px}
+[id="13-lab-2"] .q13b-piezas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:6px 14px}
+[id="13-lab-2"] .q13b-piezas label{display:flex;gap:8px;align-items:flex-start;font:500 .84rem/1.35 var(--f-display)}
+[id="13-lab-2"] .q13b-piezas input{margin-top:3px}
+[id="13-lab-2"] .q13b-crit{display:flex;flex-wrap:wrap;gap:4px}
+[id="13-lab-2"] .q13b-crit span{font:600 .72rem var(--f-mono);padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+[id="13-lab-2"] .q13b-crit span.si{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+[id="13-lab-2"] .q13b-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+[id="13-lab-2"] .q13b-col{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="13-lab-2"] .q13b-col h4{margin:0 0 4px;font:700 .88rem var(--f-display)}
+[id="13-lab-2"] pre.q13b-txt{margin:0;padding:6px 8px;background:var(--paper);border-radius:6px;font:500 .72rem/1.5 var(--f-mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow-y:auto}
+[id="13-lab-2"] pre.q13b-txt .nuevo{background:var(--good-soft);color:var(--good)}
+[id="13-lab-2"] .q13b-med{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:8px}
+[id="13-lab-2"] .q13b-m{border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}
+[id="13-lab-2"] .q13b-m b{display:block;font:700 1.35rem var(--f-display)}
+[id="13-lab-2"] .q13b-m small{font:500 .74rem var(--f-display);color:var(--muted)}
+[id="13-lab-2"] .q13b-m.mal b{color:var(--warm)} [id="13-lab-2"] .q13b-m.bien b{color:var(--good)}
+[id="13-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<span class="q13b-rot">Piezas del prompt</span>
+<div class="q13b-piezas" id="q13b-piezas"></div>
+<span class="q13b-rot">Criterios de producción que se cumplen</span>
+<div class="q13b-crit" id="q13b-crit"></div>
+<div class="q13b-med" id="q13b-med"></div>
+<div class="q13b-cols" style="margin-top:8px">
+  <div class="q13b-col"><h4>El prompt</h4><pre class="q13b-txt" id="q13b-prompt"></pre></div>
+  <div class="q13b-col"><h4>El código que devuelve el asistente (simulado)</h4><pre class="q13b-txt" id="q13b-cod"></pre></div>
+  <div class="q13b-col"><h4>Las pruebas que trae</h4><pre class="q13b-txt" id="q13b-pru"></pre></div>
+</div>
+<div class="readout texto" id="q13b-out" aria-live="polite"></div></div><div class="prose"><p>La lista de criterios de producción del frontend está en <code>criterios.mjs</code>. Son doce, y cada uno trae la prueba que de verdad lo vigila:</p><div class="tbl"><table><thead><tr><th>Criterio</th><th>Qué se pide</th><th>La prueba que lo vigila</th></tr></thead><tbody><tr><td>estados</td><td>cargando, error y, en las listas, vacío, con su mensaje</td><td>una por estado, con MSW</td></tr><tr><td>cliente-api</td><td>un solo cliente; ningún <code>fetch</code> suelto</td><td>las del cliente: sobre, 422, 503, sin red</td></tr><tr><td>errores</td><td>mensaje según el código, <code>traceId</code> a la vista y «Reintentar»</td><td>la de la API caída</td></tr><tr><td>cache</td><td>el estado del servidor en TanStack Query</td><td>la de reintentar desde la caché</td></tr><tr><td>idempotencia</td><td>cada envío con <code>Idempotency-Key</code>; la misma al reintentar</td><td>la del 503 y la del doble clic</td></tr><tr><td>validacion</td><td>esquema en el cliente y los 422 en su campo</td><td>la del formulario vacío y la del 422</td></tr><tr><td>etiquetas</td><td>cada control con etiqueta visible</td><td><code>getByLabelText</code>, <code>getByRole</code> con nombre y axe</td></tr><tr><td>teclado</td><td>botones y enlaces de verdad, nada de <code>onClick</code> en <code>div</code></td><td>la de recorrer solo con Tab y Enter</td></tr><tr><td>avisos</td><td>regiones vivas; en formularios, <code>aria-invalid</code> y <code>aria-describedby</code></td><td>las que buscan <code>role="status"</code> y la descripción accesible</td></tr><tr><td>claves</td><td>claves estables en las listas</td><td>la de paginar sin confundir filas</td></tr><tr><td>dinero</td><td>el monto como llega, formateado con <code>Intl</code></td><td>la del dinero: 173,70 y nada como 313.4</td></tr><tr><td>pruebas</td><td>pruebas de estados, teclado y axe, no solo del camino feliz</td><td>las mismas pruebas, rotas a propósito</td></tr></tbody></table></div><p>Dos comprobaciones más no se buscan en el código sino que se miden: el <b>peso del paquete</b>, con <code>presupuesto.mjs</code>, y la <b>auditoría de Lighthouse</b>, en las DevTools del navegador. <code>criterios.mjs</code> busca en el código una señal de cada criterio: que no haya <code>fetch(</code>, que no haya <code>key={i}</code>, que aparezca <code>aria-describedby</code> en un formulario. Es una revisión gruesa, a propósito: sirve para que ningún criterio se olvide en la revisión, no para aprobar un cambio. Un componente puede mencionar <code>role="status"</code> en un comentario y no tenerlo en la pantalla. La aprobación la da la columna de la derecha.</p></div><figure class="fig fig-flujo" id="13-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:700px" role="img" aria-label="El ciclo de pedir, generar y revisar un componente. Cinco pasos en círculo, en el sentido del reloj: uno, pedir con el prompt de la pieza y AGENTS.md detrás; dos, generar: el asistente devuelve el componente y dice listo; tres, revisar con la lista: criterios.mjs marca los criterios que faltan; cuatro, comprobar: pruebas con MSW, axe, el recorrido con el teclado, el presupuesto de peso y Lighthouse, con la advertencia de que una prueba que pasa sin el código nuevo no prueba nada; cinco, volver a pedir lo que falta, citando el criterio y la prueba que falla. Del paso cuatro sale una flecha verde hacia afuera: todo pasa y se leyó el código, terminado. En el centro: el asistente no supone los criterios; se piden por escrito y se comprueban.">
+<defs>
+<marker id="f13d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f13d6-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker>
+</defs>
+<rect x="290" y="20" width="220" height="64" rx="10" class="c-red"/>
+<text x="400" y="44" class="t t-s t-b k-red" text-anchor="middle">① pedir</text>
+<text x="400" y="64" class="t t-xs" text-anchor="middle">prompt de la pieza + AGENTS.md</text>
+<rect x="580" y="120" width="220" height="64" rx="10" class="c-tra"/>
+<text x="690" y="144" class="t t-s t-b k-tra" text-anchor="middle">② generar</text>
+<text x="690" y="164" class="t t-xs" text-anchor="middle">el componente + «listo»</text>
+<rect x="520" y="270" width="220" height="64" rx="10" class="caja"/>
+<text x="630" y="294" class="t t-s t-b" text-anchor="middle">③ revisar con la lista</text>
+<text x="630" y="314" class="t t-xs" text-anchor="middle">criterios.mjs: lo que falta</text>
+<rect x="60" y="262" width="370" height="96" rx="10" class="c-fis"/>
+<text x="245" y="286" class="t t-s t-b k-fis" text-anchor="middle">④ comprobar</text>
+<text x="245" y="306" class="t t-xs" text-anchor="middle">pruebas con MSW · axe · recorrido con el teclado</text>
+<text x="245" y="322" class="t t-xs" text-anchor="middle">presupuesto de peso · Lighthouse</text>
+<text x="245" y="342" class="t t-xs k-warm" text-anchor="middle">una prueba que pasa sin el código nuevo no prueba nada</text>
+<rect x="30" y="120" width="230" height="64" rx="10" class="d-sis"/>
+<text x="145" y="144" class="t t-s t-b k-sis" text-anchor="middle">⑤ volver a pedir</text>
+<text x="145" y="164" class="t t-xs" text-anchor="middle">citando el criterio y la prueba</text>
+<path d="M510 60C580 70 660 90 680 118" class="ln" marker-end="url(#f13d6-a)"/>
+<path d="M700 184C710 220 680 250 660 268" class="ln" marker-end="url(#f13d6-a)"/>
+<path d="M520 302H432" class="ln" marker-end="url(#f13d6-a)"/>
+<path d="M150 262C130 232 135 210 140 186" class="ln" marker-end="url(#f13d6-a)"/>
+<path d="M170 120C200 80 240 60 288 54" class="ln" marker-end="url(#f13d6-a)"/>
+<path d="M245 358V400" class="ln s-enl" marker-end="url(#f13d6-b)" style="stroke-width:2"/>
+<text x="255" y="394" class="t t-s t-b k-enl">todo pasa y se leyó el código: terminado</text>
+<text x="400" y="200" class="t t-s t-b" text-anchor="middle">el asistente no supone los criterios:</text>
+<text x="400" y="220" class="t t-s" text-anchor="middle">se piden por escrito y se comprueban</text>
+</svg></div><figcaption><b>El ciclo de pedir, generar y revisar un componente.</b> Un círculo de cinco pasos en el sentido del reloj. ① Pedir: el prompt de la pieza, con <code>AGENTS.md</code> detrás. ② Generar: el asistente devuelve el componente y dice «listo». ③ Revisar con la lista: <code>criterios.mjs</code> marca los criterios que faltan. ④ Comprobar: las pruebas con MSW, axe, el recorrido con el teclado, el presupuesto de peso y Lighthouse; en naranja, «una prueba que pasa sin el código nuevo no prueba nada». ⑤ Volver a pedir lo que falta, citando el criterio y la prueba que falla. Del paso ④ sale una flecha verde hacia afuera: «todo pasa y se leyó el código: terminado». En el centro: «el asistente no supone los criterios: se piden por escrito y se comprueban».</figcaption></figure><div class="prose"><p>Lighthouse merece una advertencia. Su categoría de accesibilidad corre reglas automáticas (las de axe-core) y da una nota de 0 a 100. Un 100 dice que esas reglas pasaron, no que la página sea accesible: Lighthouse no recorre la página con el teclado ni sabe si el foco se pierde al cerrar un diálogo, y el propio informe sugiere revisar a mano. Por eso la lista tiene un criterio de teclado con su propia prueba, y la práctica te pide recorrer el formulario sin ratón además de auditarlo.</p><p>El asistente mismo puede ayudar a revisar, con un prompt que le pida contrastar lo que escribió con la lista <b>sin cambiar nada</b> (<code>prompts/05-revisar.md</code>). La respuesta no se cree a ciegas, pero ordena la revisión. Y la última comprobación es la de siempre: rompe el código a propósito y mira si alguna prueba se pone roja. Si cambias el <code>button</code> de una fila por un <code>div</code> con <code>onClick</code> y todas las pruebas siguen en verde, el criterio de teclado no tiene quien lo vigile.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Pide a un asistente el formulario de pago con el prompt del capítulo y audítalo con Lighthouse y el teclado</h3></div><p>Vas a pedirle a un asistente de IA (el que uses: un chat o un agente de código; si no usas ninguno, escríbelo tú) el formulario para registrar el pago del pedido 60234, y a comprobarlo con las pruebas que ya están escritas, con Lighthouse y con el teclado. Primero, mira las pruebas fallar, desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run --config cap13_prompts_frontend_produccion/vitest.rojo.config.js cap13_prompts_frontend_produccion/src/practica</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Copia en el asistente el contenido de <code>cap13_prompts_frontend_produccion/prompts/06-formulario-pago.md</code>. Si es un chat que no ve tus archivos, pega antes <code>AGENTS.ejemplo.md</code>, <code>src/practica/esquemaPago.js</code> y <code>src/api/cliente.js</code>.</span></li><li><span>Pon lo que te devuelva en <code>src/practica/FormularioPago.jsx</code> y vuelve a correr el comando. Por cada prueba que falle, vuelve a pedirle lo que falta, citando el nombre de la prueba y su mensaje, hasta llegar a <code>Tests  8 passed (8)</code>.</span></li><li><span>Abre el panel (<code>npx vite cap13_prompts_frontend_produccion --config vite.config.js</code>) en <code>http://localhost:5173/?vista=pago</code>. En las DevTools, pestaña Lighthouse, elige el modo «Navegación», la categoría «Accesibilidad» y el dispositivo «Escritorio», y analiza la página.</span></li><li><span>Recarga, deja el ratón quieto y registra un pago solo con el teclado: Tab, las flechas para elegir el método, Espacio, Enter. Prueba con la referencia <code>PE-503503</code> (la API simulada falla una vez con 503) y con <code>PE-000000</code> (ya usada).</span></li><li><span>Al final, compara con <code>src/practica/FormularioPagoResuelto.jsx</code>.</span></li></ol><p><b>Qué observar:</b> al principio, <code>Tests  8 failed (8)</code> con <code>Todavía no existe: pídeselo al asistente…</code>. Anota qué pruebas pasaron con la primera respuesta y cuáles tuviste que volver a pedir: las que más se escapan suelen ser el foco en el primer error, la misma clave al reintentar y el doble clic. Mira si Lighthouse llegó a 100 antes de que el recorrido con el teclado funcionara: es la diferencia entre lo que mide una herramienta y lo que vive una persona. El resultado depende del asistente y del día; lo que decide son las pruebas.</p></div><div class="ml"><b>En la práctica</b><p>En un equipo que ya trabaja así, el archivo de instrucciones vive en el repositorio y se revisa en las <i>pull requests</i>, y los prompts por pieza se guardan juntos y se mejoran cada vez que un asistente olvida algo. La integración continua corre en cada cambio, lo haya escrito una persona o un asistente, las puertas de calidad del capítulo 12: el linter, las pruebas con sus casos de error, el presupuesto de peso y una auditoría de accesibilidad con axe en Playwright sobre las pantallas principales. Y una regla simple evita la mayoría de los problemas: ningún componente generado se integra sin que alguien lo haya usado con el teclado y haya visto fallar la prueba que lo vigila.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Un componente no está terminado hasta que maneja sus cuatro estados, se usa con teclado y tiene pruebas.</b> Un prompt corto da una demo que se ve bien con datos perfectos y se rompe, calla o deja fuera a alguien en cuanto algo cambia. Cada pieza se pide por escrito: el archivo de instrucciones dice lo que vale siempre; el prompt del componente nombra los cuatro estados con su texto y su rol, y las pruebas que lo demuestran; el del formulario pide la validación en los dos lados, los errores unidos a su campo y la clave de idempotencia que no cambia al reintentar; el de la API exige un solo cliente, los nombres del contrato, una política de reintentos con números y el sobre de los lineamientos; y el de accesibilidad y rendimiento cita WCAG 2.2 y las Core Web Vitals, y pide un presupuesto de peso que el asistente puede comprobar solo. Al final, doce criterios con su prueba, dos mediciones (el peso y Lighthouse) y el recorrido con el teclado que ninguna herramienta hace por ti. Ese es el cierre del curso: el panel de Olga, que empezó como un proyecto vacío de Vite, termina como una aplicación que se puede describir, pedir, construir y comprobar por escrito.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la demo se queda en blanco con un 503 si con datos funcionaba perfecto?</summary><p>Porque no mira si la respuesta fue un error: lee <code>json.data</code> de un cuerpo de error, recibe <code>undefined</code> y el <code>filter</code> siguiente rompe el componente. El prompt corto nunca habló de errores.</p></details><details><summary>¿Qué va en el archivo de instrucciones del frontend y qué va en un prompt?</summary><p>En el archivo, lo que vale siempre: estructura, librerías, contrato, sistema de diseño, accesibilidad, rendimiento, comandos y qué es terminado. En el prompt, lo propio de la pieza: objetivo, restricciones y criterio de terminado.</p></details><details><summary>¿Por qué el prompt del cliente da una política de reintentos si TanStack Query ya reintenta solo?</summary><p>Porque por omisión reintenta tres veces cualquier error, también un 422 o un 404 que van a fallar igual. El prompt dice qué se reintenta (sin red, 429 y 503), cuántas veces y cuánto esperar, y que los envíos no se reintentan solos.</p></details><details><summary>¿Cuándo debe cambiar la clave de idempotencia de un formulario?</summary><p>Cuando cambian los datos del envío. Mientras se reintenta el mismo pedido, la misma clave, para que la API no lo cree dos veces; si la persona corrige algo, una nueva, o la API responde <code>clave-reutilizada</code>.</p></details><details><summary>Si Lighthouse da 100 en accesibilidad, ¿el componente es accesible?</summary><p>No necesariamente. Lighthouse corre reglas automáticas; no recorre la página con el teclado ni sabe si un aviso se anuncia. Por eso hay una prueba de teclado y un recorrido a mano.</p></details><details><summary>¿Por qué axe no marcó el buscador de la demo, que no tiene etiqueta?</summary><p>Porque acepta el <code>placeholder</code> como nombre accesible. La regla del proyecto exige una etiqueta visible igual: el placeholder desaparece al escribir y suele tener poco contraste.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Cómo calcula Lighthouse su nota de rendimiento a partir de sus métricas, y qué peso tiene cada una?<small>Pista: busca «Lighthouse performance scoring weights».</small></li><li>¿Qué es el árbol de accesibilidad del navegador y cómo lo usa un lector de pantalla como NVDA o VoiceOver?<small>Pista: busca «accessibility tree» en MDN.</small></li><li>¿Cómo intercepta MSW las peticiones en el navegador con un <i>service worker</i>, y en qué se diferencia de lo que hace en Node?<small>Pista: busca «MSW how it works service worker».</small></li><li>¿Qué diferencia hay entre gzip y Brotli, y por qué los presupuestos de peso se miden con el archivo comprimido?<small>Pista: busca «Brotli vs gzip web performance».</small></li><li>¿Qué es el <i>Model Context Protocol</i> y cómo podría un agente abrir un navegador y correr Lighthouse o axe por su cuenta?<small>Pista: busca «Model Context Protocol browser automation».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://agents.md/" target="_blank" rel="noopener">AGENTS.md <small>el sitio del formato abierto de archivos de instrucciones para agentes de código, en inglés</small></a><a class="vid" href="https://web.dev/articles/vitals" target="_blank" rel="noopener">Web Vitals <small>web.dev explica LCP, INP y CLS con sus umbrales, en inglés</small></a><a class="vid" href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">WCAG 2.2 <small>la recomendación del W3C con los criterios de accesibilidad que cita el prompt, en inglés</small></a><a class="vid" href="https://www.w3.org/TR/using-aria/" target="_blank" rel="noopener">Using ARIA <small>la nota del W3C con las reglas de uso de ARIA, empezando por preferir los elementos nativos, en inglés</small></a><a class="vid" href="https://tanstack.com/query/latest/docs/framework/react/guides/query-retries" target="_blank" rel="noopener">Query Retries, de TanStack Query <small>los reintentos por omisión y cómo cambiarlos, en inglés</small></a><a class="vid" href="https://developer.chrome.com/docs/lighthouse/overview" target="_blank" rel="noopener">Lighthouse <small>la documentación oficial de la herramienta de auditoría de Chrome, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="13-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const PEDIDOS=[[60234,'creado','90.80','90,80'],[59530,'pagado','48.90','48,90'],[59521,'entregado','173.70','173,70']];
+  const TRACE='9daa37e51b591d75';
+  // Lo que cada versión hace con cada respuesta (las mismas que dan las pruebas del proyecto).
+  let fase='listo';      // 'cargando' | 'listo'
+  let reintento=0;       // reintentos automáticos de producción ya hechos
+  let foco=[-1,-1];      // índice de la parada de foco en cada versión
+  let abierto=null, temporizador=null;
+  const api=()=>$('#p13a-api').value, datos=()=>$('#p13a-datos').value;
+  const lista=()=>datos()==='vacia'?[]:PEDIDOS;
+
+  // Paradas de foco de cada versión: [etiqueta visible, lo que anuncia el lector, acción con Enter]
+  function paradas(v){
+    const a=api(), l=lista();
+    if(v===0){
+      if(fase==='listo' && a==='caida') return []; // se rompió: no queda nada que enfocar
+      const p=[['Buscar...','campo de texto editable (sin etiqueta: solo el placeholder «Buscar...»)',null],
+               ['⟳','botón (sin nombre)','recargar']];
+      return p; // las filas son div con onClick: no reciben el foco
+    }
+    const p=[['Estado','Estado, cuadro combinado, Todos',null],['Número o producto','Número o producto, campo de búsqueda',null],['Buscar','Buscar, botón',null]];
+    if(fase==='listo' && (a==='caida'||a==='sinred')) p.push(['Reintentar','Reintentar, botón','reintentar']);
+    else if(fase==='listo' && l.length) l.forEach(x=>p.push(['Ver','Ver pedido '+x[0]+', botón','abrir:'+x[0]]));
+    return p;
+  }
+  function el(v,i,txt){return '<span class="p13a-el'+(foco[v]===i?' foco':'')+'">'+txt+'</span>';}
+  function pintarDemo(){
+    const a=api(), l=lista(), f=foco[0];
+    let h=el(0,0,'Buscar...')+el(0,1,'⟳');
+    if(fase==='cargando'){ h+='<p class="p13a-gris">(nada: no hay estado de carga)</p>'; }
+    else if(a==='caida'){ h='<p class="p13a-gris">(pantalla en blanco)</p><div class="p13a-consola">TypeError: Cannot read properties of undefined (reading \'filter\')</div>'; }
+    else if(a==='sinred'){ h+='<div class="p13a-consola">Uncaught (in promise) TypeError: Failed to fetch</div><p class="p13a-gris">Total: $0</p>'; }
+    else {
+      let suma=0; l.forEach(x=>{suma+=parseFloat(x[2]); h+='<div class="p13a-fila"><span>#'+x[0]+'</span><span class="p13a-gris">'+x[1]+'</span><span>$'+x[2]+'</span></div>';});
+      h+='<p>Total: $'+(Math.round(suma*1e10)/1e10)+'</p>';
+      if(!l.length) h+='<p class="p13a-mal" style="font-size:.74rem">(no dice que no hay pedidos)</p>';
+    }
+    $('#p13a-p0').innerHTML=h;
+    const p=paradas(0);
+    $('#p13a-v0').textContent=f<0?'':(f>=p.length?'Lector: el foco salió del listado; ningún pedido se alcanzó.':'Lector: «'+p[f][1]+'»');
+  }
+  function pintarProd(){
+    const a=api(), l=lista(), p=paradas(1), f=foco[1];
+    let h=el(1,0,'Estado ▾')+el(1,1,'Número o producto')+el(1,2,'Buscar');
+    if(fase==='cargando'){ h+='<p role="presentation">Cargando pedidos…'+(reintento?' (reintento '+reintento+' de 2, esperando Retry-After)':'')+'</p>'; }
+    else if(a==='caida'||a==='sinred'){
+      h+='<div class="p13a-alerta"><b>No pudimos cargar los pedidos.</b> '+(a==='caida'?'El servicio de pedidos no responde. Vuelve a intentar en unos segundos.':'No hay conexión. Revisa tu red y vuelve a intentar.')+
+        (a==='caida'?'<br>Si llamas a soporte, da este código: <code>'+TRACE+'</code>':'')+'<br>'+el(1,3,'Reintentar')+'</div>';
+    } else if(!l.length){ h+='<p>No hay pedidos con estos filtros.</p>'; }
+    else {
+      h+='<div class="p13a-gris" style="font-size:.74rem">'+l.length+' de '+l.length+' pedidos</div>';
+      l.forEach((x,i)=>{h+='<div class="p13a-fila"><b>'+x[0]+'</b><span>'+x[1]+'</span><span>$'+x[3]+'</span>'+el(1,3+i,'Ver')+'</div>';});
+    }
+    if(abierto) h+='<p class="p13a-bien">Abriste el pedido '+abierto+'.</p>';
+    $('#p13a-p1').innerHTML=h;
+    $('#p13a-v1').textContent=f<0?'':(f>=p.length?'Lector: fin de la página.':'Lector: «'+p[f][1]+'»');
+  }
+  function leer(texto){
+    const a=api(), l=lista();
+    let r=texto||'';
+    if(!r){
+      if(fase==='cargando') r='Cargando: la demo no muestra nada; producción anuncia «Cargando pedidos…» con role="status".';
+      else if(a==='caida') r='API caída: la demo lee json.data de un cuerpo de error, recibe undefined y se rompe entera. Producción esperó los 2 reintentos automáticos y muestra la alerta con el traceId para soporte y «Reintentar».';
+      else if(a==='sinred') r='Sin red: la demo deja una promesa rechazada en la consola y una lista vacía, sin aviso. Producción convierte el fallo en ErrorApi sin-conexion y lo dice.';
+      else if(!l.length) r='Lista vacía: la demo solo muestra «Total: $0». Producción dice «No hay pedidos con estos filtros.».';
+      else r='Con datos perfectos las dos funcionan. Mira el dinero: la demo muestra 173.70 con un $ fijo y suma 313.4 en coma flotante; producción formatea cada total con Intl (173,70) y no suma en el cliente. Pulsa «Tab» para recorrerlas.';
+    }
+    $('#p13a-out').textContent=r;
+  }
+  function pintar(t){pintarDemo();pintarProd();leer(t);}
+  function cargar(){
+    clearTimeout(temporizador); abierto=null; foco=[-1,-1]; reintento=0;
+    const a=api();
+    fase='cargando'; pintar();
+    if(a==='lenta'){ temporizador=setTimeout(()=>{fase='listo';pintar();},1500); return; }
+    if(a==='caida'||a==='sinred'){
+      // Producción reintenta dos veces (2 s cada una en la API real; aquí, acelerado).
+      temporizador=setTimeout(()=>{reintento=1;pintar();temporizador=setTimeout(()=>{reintento=2;pintar();temporizador=setTimeout(()=>{fase='listo';pintar();},500);},500);},400);
+      return;
+    }
+    temporizador=setTimeout(()=>{fase='listo';pintar();},300);
+  }
+  function tab(){
+    abierto=null;
+    [0,1].forEach(v=>{const n=paradas(v).length; foco[v]=foco[v]>=n?0:foco[v]+1;});
+    const p0=paradas(0), p1=paradas(1);
+    let t='Tab: ';
+    t+= foco[0]>=p0.length?'en la demo el foco ya salió del listado (las filas son div). ':'demo en «'+p0[foco[0]][0]+'». ';
+    t+= foco[1]>=p1.length?'En producción, fin de la página: vuelve a empezar.':'Producción en «'+p1[foco[1]][1].replace(', botón','')+'».';
+    pintar(t);
+  }
+  function enter(){
+    const p0=paradas(0), p1=paradas(1);
+    let t='Enter: ';
+    const a0=foco[0]>=0&&foco[0]<p0.length?p0[foco[0]][2]:null;
+    const a1=foco[1]>=0&&foco[1]<p1.length?p1[foco[1]][2]:null;
+    t+= a0==='recargar'?'en la demo, el botón sin nombre recarga (nadie sabía qué hacía). ':'en la demo no pasa nada: ningún pedido tiene el foco. ';
+    if(a1&&a1.startsWith('abrir:')){abierto=a1.slice(6);t+='En producción se abre el pedido '+abierto+'.';}
+    else if(a1==='reintentar'){t+='En producción se reintenta la carga.';pintarSinLeer();setTimeout(cargar,0);$('#p13a-out').textContent=t;return;}
+    else t+='En producción, el foco no está en un botón: pulsa «Tab» hasta un «Ver».';
+    pintar(t);
+  }
+  function pintarSinLeer(){pintarDemo();pintarProd();}
+  $('#p13a-recargar').addEventListener('click',cargar);
+  $('#p13a-tab').addEventListener('click',tab);
+  $('#p13a-enter').addEventListener('click',enter);
+  $('#p13a-api').addEventListener('change',cargar);
+  $('#p13a-datos').addEventListener('change',cargar);
+  fase='listo'; pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="13-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const CRIT=['estados','cliente-api','errores','cache','idempotencia','validacion','etiquetas','teclado','avisos','claves','dinero','pruebas'];
+  const PIEZAS=[
+    {k:'agents',n:'archivo de instrucciones (AGENTS.md)',c:['cliente-api','claves'],
+     p:'Lee AGENTS.md y síguelo: estructura por funcionalidad, solo las librerías\npermitidas, tokens del sistema de diseño, nada de fetch en los componentes.',
+     cod:['import { listarPedidos } from "../api/consultas.js";','<tr key={p.pedidoId}>','color: var(--color-texto-suave);  /* token, contraste AA */'],
+     pru:[]},
+    {k:'estados',n:'los cuatro estados, con su texto y su rol',c:['estados'],
+     p:'Cuatro estados: cargando (role="status"), error (role="alert"),\nvacío («No hay pedidos con estos filtros.») y éxito (table con caption).',
+     cod:['{q.isPending && <p role="status">Cargando pedidos…</p>}','{vacia && <p role="status">No hay pedidos con estos filtros.</p>}'],
+     pru:['muestra el estado de carga mientras llega la respuesta','con la lista vacía dice que no hay pedidos']},
+    {k:'api',n:'cliente de la API, caché y reintentos',c:['cache','errores','dinero'],
+     p:'Usa pedirApi y TanStack Query; reintenta solo 0, 429 y 503, dos veces,\nrespetando Retry-After. Errores por el codigo, con traceId y «Reintentar».\nDinero con Intl; no sumes montos.',
+     cod:['const q = useQuery({ queryKey: ["pedidos", filtros], queryFn: … });','<div role="alert">{mensajePara(q.error)} <code>{q.error.traceId}</code>','<td>{formatearDinero(p.total)}</td>'],
+     pru:['con la API caída (503) avisa, da el traceId y deja reintentar','muestra el dinero con su moneda, sin coma flotante','cliente: 422, 503 con Retry-After, sin red, Idempotency-Key']},
+    {k:'form',n:'formulario: validación y envío idempotente',c:['validacion','idempotencia'],
+     p:'React Hook Form + Zod; los 422 a su campo con setError; la misma\nIdempotency-Key mientras los datos no cambien; un doble clic, un solo envío.',
+     cod:['useForm({ resolver: zodResolver(esquemaPago(pedido.total)) })','e.detalles.forEach((d) => setError(d.campo, …))','enviarPago(id, cuerpo, { claveIdempotencia: clave.current })'],
+     pru:['enviado vacío, marca cada error y no llama a la API','un 422 del servidor se muestra en su campo','con la API caída reintenta con la misma clave','un doble clic no manda dos pagos']},
+    {k:'a11y',n:'accesibilidad: etiquetas, teclado y avisos',c:['etiquetas','teclado','avisos'],
+     p:'WCAG 2.2 AA: cada control con label visible; botones de verdad, nada de\nonClick en filas; aria-invalid y aria-describedby en los errores.',
+     cod:['<label>Número o producto <input type="search" /></label>','<button aria-label={`Ver pedido ${p.pedidoId}`}>Ver</button>','aria-describedby={errors.monto ? idError : undefined}'],
+     pru:['se usa solo con el teclado: Tab hasta el pedido 59521 y Enter lo abre','no tiene violaciones de accesibilidad según axe']},
+    {k:'rend',n:'rendimiento: lazy y presupuesto de peso',c:[],
+     p:'Cada vista con lazy; reserva el espacio de lo que llega después;\nnode presupuesto.mjs: inicial hasta 85 KB y cada vista hasta 40 KB (gzip).',
+     cod:['const Pago = lazy(() => import("./FormularioPago.jsx"));','.aviso { min-height: 1.5em }  /* sin saltos: CLS */'],
+     pru:[]},
+    {k:'pruebas',n:'criterio de terminado con las pruebas nombradas',c:['pruebas'],
+     p:'Terminado: pruebas con MSW de los cuatro estados, del teclado y de axe;\nnpm test en verde. Antes del código, un plan corto.',
+     cod:[],pru:[]}
+  ];
+  const CORTO='Haz un componente de React que liste los pedidos\nde /api/v1/pedidos con un buscador (y un formulario de pago).';
+  const DEMO=['useEffect(() => { fetch("/api/v1/pedidos")…setPedidos(json.data) }, []);','<input placeholder="Buscar..." />','<div key={i} onClick={…}>#{p.pedidoId} ${p.total.monto}</div>','<button onClick={cargar}><svg>…</svg></button>'];
+  $('#q13b-piezas').innerHTML=PIEZAS.map(x=>'<label><input type="checkbox" data-k="'+x.k+'"> '+x.n+'</label>').join('');
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+  function pintar(ultima){
+    const on=new Set([...raiz.querySelectorAll('#q13b-piezas input:checked')].map(i=>i.dataset.k));
+    const act=PIEZAS.filter(x=>on.has(x.k));
+    const crit=new Set(act.flatMap(x=>x.c));
+    $('#q13b-crit').innerHTML=CRIT.map(c=>'<span class="'+(crit.has(c)?'si':'')+'">'+c+'</span>').join('');
+    // prompt
+    let pr=esc(CORTO);
+    act.forEach(x=>{const t=esc(x.p);pr+='\n\n'+(x.k===ultima?'<span class="nuevo">'+t+'</span>':t);});
+    $('#q13b-prompt').innerHTML=pr;
+    // código
+    let cod=act.length?'':DEMO.map(esc).join('\n');
+    act.forEach(x=>x.cod.forEach(l=>{cod+=(cod?'\n':'')+(x.k===ultima?'<span class="nuevo">'+esc(l)+'</span>':esc(l));}));
+    if(!cod) cod=esc('// (el mismo componente: esta pieza solo cambia lo que se exige al terminar)');
+    $('#q13b-cod').innerHTML=cod;
+    // pruebas: sin el criterio de terminado, solo la del camino feliz
+    let pru;
+    if(!on.has('pruebas')) pru=esc('✓ muestra los pedidos   (solo el camino feliz)')+(act.some(x=>x.pru.length)?'\n'+esc('… las demás no aparecen: nadie las pidió en el criterio de terminado'):'');
+    else { const l=act.flatMap(x=>x.pru.map(t=>[x.k,t])); pru=l.length?l.map(([k,t])=>(k===ultima||ultima==='pruebas'?'<span class="nuevo">✓ '+esc(t)+'</span>':'✓ '+esc(t))).join('\n'):esc('(activa otras piezas: el criterio de terminado pide las pruebas de lo que se pidió)'); }
+    $('#q13b-pru').innerHTML=pru;
+    // mediciones: el peso es el medido en el proyecto; las notas de Lighthouse son simuladas
+    const form=on.has('form'), rend=on.has('rend');
+    const ini=form&&!rend?112.3:76.3;
+    const a11y=78+(on.has('agents')?9:0)+(on.has('a11y')?13:0);
+    const perf=form?(rend?96:74):(rend?97:88);
+    $('#q13b-med').innerHTML=
+      '<div class="q13b-m '+(crit.size===12?'bien':'')+'"><small>criterios</small><b>'+crit.size+' de 12</b></div>'+
+      '<div class="q13b-m '+(ini>85?'mal':'bien')+'"><small>JS inicial (gzip, medido)</small><b>'+ini.toFixed(1).replace('.',',')+' KB</b><small>presupuesto: 85 KB</small></div>'+
+      '<div class="q13b-m '+(perf>=90?'bien':'mal')+'"><small>Lighthouse rendimiento</small><b>'+perf+'</b><small>simulada</small></div>'+
+      '<div class="q13b-m '+(a11y>=90?'bien':'mal')+'"><small>Lighthouse accesibilidad</small><b>'+a11y+'</b><small>simulada</small></div>';
+    let t;
+    if(!act.length) t='El prompt corto: el código de la demo, una sola prueba del camino feliz y 0 de 12 criterios. Activa las piezas una por una.';
+    else {
+      t='Con '+act.length+' pieza'+(act.length>1?'s':'')+': '+crit.size+' de 12 criterios. ';
+      if(on.has('a11y')&&a11y===100&&!on.has('pruebas')) t+='Lighthouse ya marca 100 en accesibilidad, pero nadie probó el recorrido con el teclado: sin el criterio de terminado no hay prueba que lo vigile. ';
+      else if(ultima==='a11y') t+='La nota de accesibilidad sube por las etiquetas y los nombres de los botones; el teclado y las regiones vivas no la mueven, porque Lighthouse no los mide. ';
+      if(form&&!rend) t+='El formulario viaja en el archivo inicial: 112,3 KB, fuera del presupuesto (medido quitando el lazy). ';
+      if(ultima==='rend') t+='Con lazy, el formulario baja aparte (36,6 KB) y el inicial queda en 76,3 KB. ';
+      if(!on.has('pruebas')) t+='Sin el criterio de terminado, el asistente trae solo la prueba del camino feliz.';
+      else if(ultima==='pruebas') t+='El criterio de terminado no agrega código: hace aparecer las pruebas de todo lo que pediste.';
+      if(crit.size===12) t+=' Los 12 criterios: falta medir de verdad (presupuesto.mjs y Lighthouse) y recorrerlo con el teclado.';
+    }
+    $('#q13b-out').textContent=t;
+  }
+  $('#q13b-piezas').addEventListener('change',ev=>{const i=ev.target.closest('input');if(!i)return;pintar(i.checked?i.dataset.k:null);});
+  pintar(null);
+})();
+</script>
+</body>
+</html>

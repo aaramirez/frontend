@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accesibilidad · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="accesibilidad">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 13</span><h1>Accesibilidad de aplicaciones</h1><p class="lede">Una persona del equipo de atención de Tienda Ejemplo trabaja con un lector de pantalla y otra solo con el teclado. Las dos tienen que cancelar el pedido 59530 en el panel de Olga Montoya: abrir el menú de acciones, confirmar en un diálogo y enterarse de que el pedido quedó cancelado. Este capítulo enseña a construir esos componentes para que todos puedan usarlos: elementos nativos primero, ARIA solo donde no hay otro camino, el foco bajo control en cada cambio de pantalla y avisos que el lector de pantalla anuncia sin que nadie los busque. Al final, auditas el panel con axe y Lighthouse, y descubres lo que las herramientas no ven.</p></header>
+<section><h2>Lo que cambia en una aplicación: contenido que aparece, desaparece y se actualiza</h2><div class="prose"><p>El panel de pedidos de Tienda Ejemplo ya lista, filtra y cancela pedidos. Olga Montoya, la desarrolladora de frontend que lo construye, recibe un pedido del equipo de atención: una de las agentes usa un <b>lector de pantalla</b> (<i>screen reader</i>), un programa que lee en voz alta (o en una línea braille) lo que hay en la pantalla, y otra tiene una lesión en la muñeca y trabaja solo con el teclado. Las dos tienen que poder hacer lo mismo que el resto: buscar el pedido 59530 de Martina García, abrir sus acciones, cancelarlo y enterarse de que se canceló.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una página web estática es como un libro: el lector de pantalla lo lee de arriba abajo, y si la persona quiere saltar, usa el índice (los títulos, las listas, los enlaces). Una aplicación es más parecida a la pantalla de un aeropuerto: los vuelos cambian de estado, aparecen avisos, se abre una ventanilla para un trámite y se cierra. Quien la mira con los ojos ve el cambio de reojo. Quien no la ve necesita que alguien se lo diga, en el momento justo y sin perder el lugar donde estaba.</p></div><div class="prose"><p>La <b>accesibilidad</b> (<i>accessibility</i>, abreviada a11y: la a, once letras y la y) es que una interfaz se pueda usar con cualquier combinación de capacidades: sin ver, sin oír, sin ratón, con temblor en las manos, con poca concentración, con una pantalla ampliada al 400 %. La del <b>marcado</b> (títulos en orden, textos alternativos, contraste, formularios con etiqueta) es tema de <a href="https://aaramirez.github.io/paginas-web/temario.html" target="_blank" rel="noopener">Páginas web</a>, y aquí se da por sabida. Este capítulo trata lo que agrega una aplicación: <b>contenido que cambia sin que la página se recargue</b>. Un menú que se abre, un diálogo que tapa la lista, un aviso de «pedido cancelado» que aparece tres segundos y se va, una pantalla de detalle que reemplaza a la lista. Cada uno de esos cambios es invisible para un lector de pantalla si nadie lo anuncia, y cada uno puede dejar el foco del teclado perdido detrás de algo que ya no existe.</p><p>¿Cómo sabe el lector de pantalla qué hay en la página? No mira los píxeles. El navegador arma, a partir del DOM, un <b>árbol de accesibilidad</b> (<i>accessibility tree</i>): una versión simplificada en la que cada nodo tiene un <b>rol</b> (<i>role</i>: botón, enlace, tabla, diálogo), un <b>nombre accesible</b> (<i>accessible name</i>: «Acciones del pedido 59530») y sus <b>estados</b> (<i>states</i>: expandido, marcado, deshabilitado). El navegador entrega ese árbol al sistema operativo por su API de accesibilidad (UI Automation en Windows, NSAccessibility en macOS, AT-SPI en Linux), y el lector de pantalla (NVDA o JAWS en Windows, VoiceOver en macOS e iOS, TalkBack en Android, Orca en Linux) lo recorre y lo convierte en voz. Lo que no está en el árbol, para esa persona, no existe.</p></div><figure class="fig fig-esquema" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 340" style="min-width:760px" role="img" aria-label="Del DOM a la voz. Cuatro columnas. Primera, el DOM del panel: un elemento button con aria-label Acciones del pedido 59530 y aria-expanded false, con el texto Acciones. Segunda, el nodo del árbol de accesibilidad que arma el navegador: rol botón de menú, nombre Acciones del pedido 59530, estado contraído. Tercera, la API de accesibilidad del sistema operativo: UI Automation en Windows, NSAccessibility en macOS, AT-SPI en Linux. Cuarta, el lector de pantalla, que dice: Acciones del pedido 59530, botón de menú, contraído. Debajo, una franja: lo que no está en el árbol, el lector no lo puede decir; un div con onClick llega como texto suelto, sin rol de botón ni foco.">
+<defs>
+<marker id="f09d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="115" y="26" class="t t-xs t-m" text-anchor="middle">1 · EL DOM</text>
+<rect x="10" y="38" width="210" height="150" rx="8" class="caja"/>
+<text x="22" y="64" class="t t-s t-mono">&lt;button</text>
+<text x="22" y="84" class="t t-s t-mono">  aria-label="Acciones</text>
+<text x="22" y="104" class="t t-s t-mono">    del pedido 59530"</text>
+<text x="22" y="124" class="t t-s t-mono">  aria-haspopup="menu"</text>
+<text x="22" y="144" class="t t-s t-mono">  aria-expanded="false"&gt;</text>
+<text x="22" y="164" class="t t-s t-mono">  Acciones&lt;/button&gt;</text>
+<path d="M222 113H243" class="ln" marker-end="url(#f09d1-a)"/>
+<text x="350" y="26" class="t t-xs t-m" text-anchor="middle">2 · ÁRBOL DE ACCESIBILIDAD</text>
+<rect x="246" y="38" width="208" height="150" rx="8" class="c-enl"/>
+<text x="258" y="64" class="t t-s t-m">rol</text>
+<text x="258" y="82" class="t t-s t-b k-enl">botón de menú</text>
+<text x="258" y="106" class="t t-s t-m">nombre</text>
+<text x="258" y="124" class="t t-s t-b k-enl">Acciones del pedido 59530</text>
+<text x="258" y="148" class="t t-s t-m">estado</text>
+<text x="258" y="166" class="t t-s t-b" style="fill:var(--warm)">contraído</text>
+<path d="M456 113H477" class="ln" marker-end="url(#f09d1-a)"/>
+<text x="570" y="26" class="t t-xs t-m" text-anchor="middle">3 · API DEL SISTEMA</text>
+<rect x="480" y="38" width="180" height="150" rx="8" class="d-sis"/>
+<text x="492" y="66" class="t t-s t-b k-sis">UI Automation</text>
+<text x="492" y="83" class="t t-s t-m">Windows</text>
+<text x="492" y="110" class="t t-s t-b k-sis">NSAccessibility</text>
+<text x="492" y="127" class="t t-s t-m">macOS e iOS</text>
+<text x="492" y="154" class="t t-s t-b k-sis">AT-SPI</text>
+<text x="492" y="171" class="t t-s t-m">Linux</text>
+<path d="M662 113H683" class="ln" marker-end="url(#f09d1-a)"/>
+<text x="788" y="26" class="t t-xs t-m" text-anchor="middle">4 · LECTOR DE PANTALLA</text>
+<rect x="686" y="38" width="204" height="150" rx="8" class="c-apl"/>
+<text x="698" y="62" class="t t-s t-m">NVDA, JAWS, Narrador,</text>
+<text x="698" y="78" class="t t-s t-m">VoiceOver, TalkBack, Orca</text>
+<rect x="698" y="92" width="180" height="82" rx="10" style="fill:var(--card);stroke:var(--accent)"/>
+<text x="710" y="114" class="t t-s" style="font-style:italic">«Acciones del pedido</text>
+<text x="710" y="132" class="t t-s" style="font-style:italic">59530, botón de menú,</text>
+<text x="710" y="150" class="t t-s" style="font-style:italic">contraído»</text>
+<text x="788" y="208" class="t t-s t-m" text-anchor="middle">voz o línea braille</text>
+<rect x="10" y="234" width="880" height="92" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="26" y="260" class="t t-s t-b" style="fill:var(--warm)">Lo que no está en el árbol, el lector no lo puede decir.</text>
+<text x="26" y="284" class="t t-s t-mono">&lt;span onClick={cancelar}&gt;Cancelar&lt;/span&gt;</text>
+<text x="330" y="284" class="t t-s">llega al árbol como texto suelto: sin rol de botón, sin foco,</text>
+<text x="26" y="306" class="t t-s">sin estado. El lector lo lee si la persona pasa por ahí, pero no lo anuncia como algo que se puede activar.</text>
+</svg></div><figcaption><b>Del DOM a la voz.</b> Cuatro columnas de izquierda a derecha. Primera, el DOM del panel: un <code>&lt;button aria-expanded="false"&gt;Acciones&lt;/button&gt;</code> con su <code>aria-label</code>. Segunda, el nodo del árbol de accesibilidad que arma el navegador, con tres renglones: rol «botón», nombre «Acciones del pedido 59530», estado «contraído». Tercera, la API de accesibilidad del sistema operativo (UI Automation, NSAccessibility, AT-SPI). Cuarta, el lector de pantalla, que dice «Acciones del pedido 59530, botón de menú, contraído». Debajo, una franja: «lo que no está en el árbol, el lector no lo puede decir»; un <code>&lt;div&gt;</code> con <code>onClick</code> aparece en el árbol como texto suelto, sin rol de botón.</figcaption></figure><div class="prose"><p>En las herramientas de desarrollo del navegador (las <b>DevTools</b>) el árbol se puede mirar. En Chrome y Edge, el panel Elementos tiene una pestaña «Accesibilidad» que muestra, para el nodo elegido, su rol, su nombre y de dónde salió ese nombre; Firefox tiene un inspector de accesibilidad propio. Es la primera herramienta para entender qué oye una persona, y la usarás en la práctica de este capítulo.</p></div></section>
+<section><h2>La primera regla de ARIA: no usar ARIA si hay un elemento nativo</h2><div class="prose"><p><b>WAI-ARIA</b> (<i>Web Accessibility Initiative – Accessible Rich Internet Applications</i>, aplicaciones de internet enriquecidas y accesibles) es la especificación del W3C que agrega al HTML atributos para describir roles, estados y propiedades que el HTML no tiene. Su versión vigente, la 1.2, es Recomendación del W3C desde el 6 de junio de 2023. ARIA solo cambia lo que el navegador pone en el árbol de accesibilidad: <b>no agrega comportamiento</b>. Un <code>role="button"</code> hace que el lector diga «botón», pero no hace que el elemento reciba el foco, ni que responda a Enter, ni que se pueda deshabilitar.</p><p>Por eso la nota del W3C <i>Using ARIA</i> empieza con una regla que se cita tanto que tiene nombre: la <b>primera regla de ARIA</b>. Si puedes usar un elemento o un atributo nativo de HTML que ya tiene la semántica y el comportamiento que necesitas, úsalo, en lugar de tomar otro elemento y agregarle un rol, un estado o una propiedad de ARIA. La misma comunidad lo resume con otra frase: ningún ARIA es mejor que un ARIA mal puesto.</p><p>Mira lo que cuesta imitar un botón:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// Lo que hay que escribir para que un &lt;div&gt; se porte (casi) como un botón</span>
+<span class="ln">&lt;div</span>
+<span class="ln">  role="button"</span>
+<span class="ln">  tabIndex={0}</span>
+<span class="ln">  aria-disabled={deshabilitado}</span>
+<span class="ln">  onClick={deshabilitado ? undefined : cancelar}</span>
+<span class="ln">  onKeyDown={(e) =&gt; {</span>
+<span class="ln">    if (deshabilitado) return;</span>
+<span class="ln">    if (e.key === "Enter") cancelar();</span>
+<span class="ln">    if (e.key === " ") { e.preventDefault(); cancelar(); } // y el botón real actúa al soltar Espacio, no al apretar</span>
+<span class="ln">  }}</span>
+<span class="ln">&gt;</span>
+<span class="ln">  Cancelar</span>
+<span class="ln">&lt;/div&gt;</span>
+<span class="ln"></span>
+<span class="ln">// Lo mismo, con el elemento nativo</span>
+<span class="ln">&lt;button type="button" disabled={deshabilitado} onClick={cancelar}&gt;Cancelar&lt;/button&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El <code>&lt;button&gt;</code> trae gratis el foco con Tab, la activación con Enter y con Espacio, el rol, el estado deshabilitado (y el foco que lo salta), el envío de formularios cuando corresponde y el estilo del sistema en el modo de alto contraste de Windows. Lo mismo vale para <code>&lt;a href&gt;</code> (navegar), <code>&lt;input type="checkbox"&gt;</code> (marcar), <code>&lt;select&gt;</code> (elegir de una lista), <code>&lt;details&gt;</code> y <code>&lt;summary&gt;</code> (mostrar y ocultar) y, desde 2022 en todos los navegadores principales, <code>&lt;dialog&gt;</code> para los diálogos.</p></div><figure class="fig fig-comparacion" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Lo que trae button y lo que hay que imitar con un div. Tabla de seis filas. Recibe el foco con Tab: button nativo; div, tabIndex 0. Se activa con Enter: button nativo; div, onKeyDown para Enter. Se activa con Espacio: button nativo; div, onKeyDown para Espacio con preventDefault. El lector dice botón: button nativo; div, role button. Se puede deshabilitar: button nativo con disabled; div, aria-disabled y quitar el manejador. Se ve en el modo de alto contraste: button nativo; div, no se puede del todo. Al pie: la primera regla de ARIA, si hay un elemento nativo, úsalo.">
+<rect x="10" y="10" width="880" height="44" rx="8" class="caja"/>
+<text x="24" y="38" class="t t-s t-b">Lo que la persona necesita</text>
+<text x="370" y="38" class="t t-s t-b t-mono">&lt;button&gt;</text>
+<text x="560" y="38" class="t t-s t-b t-mono">&lt;div onClick&gt;: lo que hay que agregar</text>
+<g>
+<path d="M10 100H890M10 146H890M10 192H890M10 238H890M10 284H890" class="ln" style="stroke-width:.6"/>
+<text x="24" y="83" class="t t-s">Recibe el foco con Tab</text>
+<text x="24" y="129" class="t t-s">Se activa con Enter</text>
+<text x="24" y="175" class="t t-s">Se activa con Espacio</text>
+<text x="24" y="221" class="t t-s">El lector dice «botón»</text>
+<text x="24" y="267" class="t t-s">Se puede deshabilitar</text>
+<text x="24" y="313" class="t t-s">Se ve en el modo de alto contraste</text>
+</g>
+<g class="t t-s t-b" style="fill:var(--good)">
+<text x="370" y="83">✓ nativo</text>
+<text x="370" y="129">✓ nativo</text>
+<text x="370" y="175">✓ nativo (al soltar)</text>
+<text x="370" y="221">✓ nativo</text>
+<text x="370" y="267">✓ disabled</text>
+<text x="370" y="313">✓ nativo</text>
+</g>
+<g class="t t-s t-b" style="fill:var(--warm)">
+<text x="560" y="83">✗</text>
+<text x="560" y="129">✗</text>
+<text x="560" y="175">✗</text>
+<text x="560" y="221">✗</text>
+<text x="560" y="267">✗</text>
+<text x="560" y="313">✗</text>
+</g>
+<text x="580" y="83" class="t t-s t-mono">tabIndex={0}</text>
+<text x="580" y="129" class="t t-s t-mono">onKeyDown: Enter</text>
+<text x="580" y="175" class="t t-s t-mono">onKeyDown: " " + preventDefault</text>
+<text x="580" y="221" class="t t-s t-mono">role="button"</text>
+<text x="580" y="267" class="t t-s t-mono">aria-disabled + quitar onClick</text>
+<text x="580" y="313" class="t t-s">no se puede del todo</text>
+<rect x="10" y="338" width="880" height="48" rx="8" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="450" y="367" class="t t-s t-b" text-anchor="middle">La primera regla de ARIA: si hay un elemento nativo con la semántica y el comportamiento que necesitas, úsalo.</text>
+</svg></div><figcaption><b>Lo que trae <code>&lt;button&gt;</code> y lo que hay que imitar con un <code>&lt;div&gt;</code>.</b> Una tabla con seis filas y dos columnas. Filas: «recibe el foco con Tab», «se activa con Enter», «se activa con Espacio», «el lector dice "botón"», «se puede deshabilitar», «se ve en el modo de alto contraste». En la columna <code>&lt;button&gt;</code>, seis marcas verdes con la palabra «nativo». En la columna <code>&lt;div onClick&gt;</code>, seis cruces naranjas, y al lado de cada una lo que hay que agregar a mano: <code>tabIndex={0}</code>, <code>onKeyDown</code> para Enter, <code>onKeyDown</code> para Espacio y <code>preventDefault</code>, <code>role="button"</code>, <code>aria-disabled</code> y quitar el manejador, y «no se puede del todo». Al pie: «la primera regla de ARIA: si hay un elemento nativo, úsalo».</figcaption></figure><div class="prose"><p>¿Cuándo hace falta ARIA, entonces? Cuando el patrón no existe en HTML: un menú de acciones, unas pestañas, un árbol desplegable, un cuadro combinado con sugerencias, una cuadrícula editable. Y para conectar piezas que el HTML no conecta: el texto que describe a un diálogo, el botón que controla a un panel, la región que hay que anunciar. Para esos casos, el W3C publica la <b>APG</b> (<i>ARIA Authoring Practices Guide</i>, guía de prácticas de autoría con ARIA): un catálogo de patrones con los roles que lleva cada uno, el teclado que espera la persona y ejemplos que funcionan. El menú del panel sigue el patrón «Menu Button» de la APG, y el diálogo, el patrón «Dialog (Modal)».</p></div></section>
+<section><h2>Roles, estados y propiedades</h2><div class="prose"><p>ARIA tiene tres tipos de atributos, y conviene distinguirlos porque cambian con distinta frecuencia:</p><ul><li><b>Rol</b> (<i>role</i>): qué es el elemento. Se pone una vez y no cambia: <code>role="menu"</code>, <code>role="menuitem"</code>, <code>role="dialog"</code>, <code>role="status"</code>.</li><li><b>Estado</b> (<i>state</i>): una condición que cambia mientras la persona usa la interfaz. <code>aria-expanded</code> (abierto o cerrado), <code>aria-pressed</code> (un botón que se queda apretado), <code>aria-checked</code>, <code>aria-busy</code> (algo se está cargando), <code>aria-invalid</code> (el campo tiene un error).</li><li><b>Propiedad</b> (<i>property</i>): una característica más estable, casi siempre una relación con otro elemento. <code>aria-label</code> (el nombre, cuando no hay texto visible que sirva), <code>aria-labelledby</code> y <code>aria-describedby</code> (el nombre o la descripción están en otro elemento, por su <code>id</code>), <code>aria-controls</code> (este botón controla aquel panel), <code>aria-haspopup</code> (este botón abre un menú o un diálogo).</li></ul><p>En React, los atributos <code>aria-*</code> se escriben igual que en HTML, con guion: <code>aria-expanded={abierto}</code>. El rol de cada fila del panel ya lo dan los elementos nativos de la tabla (<code>&lt;table&gt;</code>, <code>&lt;caption&gt;</code>, <code>&lt;th scope="col"&gt;</code>); ARIA aparece solo en el menú «Acciones» de cada pedido, que es así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;button</span>
+<span class="ln">  aria-label={`Acciones del pedido ${pedidoId}`}   // nombre: empieza con el texto visible</span>
+<span class="ln">  aria-haspopup="menu"                            // propiedad: abre un menú</span>
+<span class="ln">  aria-expanded={abierto}                         // estado: cambia al abrir y cerrar</span>
+<span class="ln">  aria-controls={idMenu}                          // propiedad: cuál es el menú</span>
+<span class="ln">&gt;</span>
+<span class="ln">  Acciones</span>
+<span class="ln">&lt;/button&gt;</span>
+<span class="ln">&lt;ul id={idMenu} role="menu" aria-label={`Acciones del pedido ${pedidoId}`} hidden={!abierto}&gt;</span>
+<span class="ln">  &lt;li role="menuitem" tabIndex={-1}&gt;Ver detalle&lt;/li&gt;</span>
+<span class="ln">  &lt;li role="menuitem" tabIndex={-1}&gt;Cancelar pedido&lt;/li&gt;</span>
+<span class="ln">&lt;/ul&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Dos detalles de ese código salen de reglas de WCAG, las <b>Pautas de Accesibilidad para el Contenido Web</b> (<i>Web Content Accessibility Guidelines</i>), la norma del W3C con la que se mide si algo es accesible; su versión 2.2 es Recomendación desde el 5 de octubre de 2023. El primero: el botón dice «Acciones» en pantalla, pero en la tabla hay diez botones iguales, así que su nombre accesible agrega el número de pedido. Ese nombre <b>empieza con el texto visible</b> porque quien maneja la computadora con la voz dice lo que ve («clic en Acciones») y el sistema tiene que encontrarlo (criterio 2.5.3, «Etiqueta en el nombre»). El segundo: el estado del pedido (pagado, entregado, cancelado) se escribe con palabras además del color, porque el color solo no puede ser la única forma de dar una información (criterio 1.4.1).</p></div><figure class="fig fig-esquema" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:760px" role="img" aria-label="Anatomía del botón de menú. A la izquierda, el botón Acciones con tres etiquetas: aria-haspopup igual a menu, propiedad; aria-expanded igual a true, estado que cambia; aria-controls, con una flecha punteada hacia la lista. A la derecha, la lista abierta con role menu y dos opciones role menuitem: Ver detalle, con el foco, y Cancelar pedido. Abajo, el teclado del patrón: Enter, Espacio o flecha abajo abren y enfocan la primera opción; flecha arriba abre en la última; flechas abajo y arriba recorren dando la vuelta; Inicio y Fin saltan; Escape cierra y devuelve el foco al botón; Tab cierra y sigue.">
+<defs>
+<marker id="f09d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f09d3-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+</defs>
+<rect x="40" y="110" width="150" height="44" rx="8" class="caja" style="stroke-width:2"/>
+<text x="115" y="137" class="t t-b" text-anchor="middle">Acciones ▾</text>
+<text x="115" y="176" class="t t-xs t-m" text-anchor="middle">BUTTON (NATIVO)</text>
+<path d="M190 120L250 64" class="ln"/>
+<rect x="250" y="44" width="230" height="40" rx="6" class="c-tra"/>
+<text x="262" y="62" class="t t-s t-mono k-tra">aria-haspopup="menu"</text>
+<text x="262" y="77" class="t t-xs t-m">PROPIEDAD · NO CAMBIA</text>
+<path d="M190 132H250" class="ln"/>
+<rect x="250" y="112" width="230" height="40" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="262" y="130" class="t t-s t-mono" style="fill:var(--warm)">aria-expanded="true"</text>
+<text x="262" y="145" class="t t-xs t-m">ESTADO · CAMBIA AL ABRIR Y CERRAR</text>
+<path d="M190 146L250 198" class="ln"/>
+<rect x="250" y="180" width="230" height="40" rx="6" class="c-tra"/>
+<text x="262" y="198" class="t t-s t-mono k-tra">aria-controls="menu-59530"</text>
+<text x="262" y="213" class="t t-xs t-m">PROPIEDAD · RELACIÓN</text>
+<path d="M480 200C540 200 540 120 590 110" class="ln ln-d" marker-end="url(#f09d3-a)"/>
+<rect x="594" y="44" width="290" height="176" rx="10" class="c-enl"/>
+<text x="608" y="66" class="t t-s t-mono k-enl">&lt;ul role="menu"&gt;</text>
+<rect x="612" y="80" width="254" height="40" rx="6" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:3"/>
+<text x="626" y="105" class="t t-s t-b">Ver detalle</text>
+<text x="852" y="105" class="t t-xs t-m" text-anchor="end">MENUITEM · FOCO</text>
+<rect x="612" y="128" width="254" height="40" rx="6" class="caja"/>
+<text x="626" y="153" class="t t-s">Cancelar pedido</text>
+<text x="852" y="153" class="t t-xs t-m" text-anchor="end">MENUITEM</text>
+<text x="608" y="198" class="t t-s t-m">tabIndex={-1}: Tab no se detiene;</text>
+<text x="608" y="213" class="t t-s t-m">las flechas mueven el foco (itinerante)</text>
+<rect x="10" y="246" width="880" height="170" rx="8" class="caja"/>
+<text x="26" y="272" class="t t-xs t-m">EL TECLADO QUE ESPERA LA PERSONA (PATRÓN «MENU BUTTON» DE LA APG)</text>
+<text x="26" y="300" class="t t-s t-b t-mono">Enter · Espacio · ↓</text>
+<text x="230" y="300" class="t t-s">en el botón: abre el menú y enfoca la primera opción</text>
+<text x="26" y="324" class="t t-s t-b t-mono">↑</text>
+<text x="230" y="324" class="t t-s">en el botón: abre el menú y enfoca la última opción</text>
+<text x="26" y="348" class="t t-s t-b t-mono">↓ · ↑ · Inicio · Fin</text>
+<text x="230" y="348" class="t t-s">en el menú: recorre dando la vuelta; salta a la primera o a la última</text>
+<text x="26" y="372" class="t t-s t-b t-mono">Escape</text>
+<text x="230" y="372" class="t t-s">cierra el menú y devuelve el foco al botón (aria-expanded vuelve a "false")</text>
+<text x="26" y="396" class="t t-s t-b t-mono">Enter (en una opción) · Tab</text>
+<text x="230" y="396" class="t t-s">ejecuta la opción y cierra · cierra el menú y sigue al próximo elemento</text>
+</svg></div><figcaption><b>Anatomía del botón de menú.</b> A la izquierda, el botón «Acciones» con tres etiquetas que lo señalan: <code>aria-haspopup="menu"</code> (propiedad), <code>aria-expanded="true"</code> (estado, en naranja porque cambia) y <code>aria-controls</code> con una flecha punteada hacia la lista. A la derecha, la lista abierta con <code>role="menu"</code> y sus dos opciones <code>role="menuitem"</code>: «Ver detalle», con el foco (anillo azul), y «Cancelar pedido». Abajo, el teclado del patrón: Enter, Espacio o ↓ abren y enfocan la primera opción; ↑ abre en la última; ↓ y ↑ recorren dando la vuelta; Inicio y Fin saltan; Escape cierra y devuelve el foco al botón; Tab cierra y sigue.</figcaption></figure><div class="prose"><p>El mayor riesgo con ARIA es mentir. Un <code>role="menu"</code> le promete al lector de pantalla que las flechas recorren las opciones, y muchos lectores cambian de modo al entrar en un menú: si el código no maneja las flechas, la persona queda atrapada en algo que dice ser un menú y no responde. Un <code>aria-expanded</code> que no se actualiza dice «contraído» con el menú abierto. Por eso la APG no da solo los roles: da el teclado completo de cada patrón, y el componente no está terminado hasta que lo cumple.</p></div></section>
+<section><h2>Manejo del foco: diálogos, menús y cambios de pantalla</h2><div class="prose"><p>El <b>foco</b> (<i>focus</i>) es el elemento que recibe lo que se escribe con el teclado. Con el ratón, la persona apunta donde quiere. Con el teclado o con un lector de pantalla, la persona está <b>donde está el foco</b>, y todo lo que hace parte de ahí. Si el foco queda en un elemento que se borró del DOM, el navegador lo devuelve al principio de la página, y la persona que estaba en la fila 7 de la tabla tiene que volver a recorrerla entera. Manejar el foco es decidir, en cada cambio de pantalla, adónde va.</p><h3>El diálogo</h3><p>Cuando Olga abre el diálogo «Cancelar el pedido 59530», cuatro cosas tienen que pasar, y son las que pide el patrón de la APG:</p><ol class="steps"><li><span><b>Al abrir, el foco entra al diálogo.</b> Va al primer control, o al menos destructivo cuando la acción no se puede deshacer: en el panel, «No, volver».</span></li><li><span><b>Mientras está abierto, el foco no vuelve a la página tapada.</b> Tab y Mayúsculas+Tab recorren los controles del diálogo (con <code>&lt;dialog&gt;</code>, el navegador puede pasar también por su propia barra de direcciones), y lo que está detrás no se puede enfocar ni leer: queda <b>inerte</b> (<i>inert</i>).</span></li><li><span><b>Escape cierra.</b></span></li><li><span><b>Al cerrar, el foco vuelve a donde estaba</b>: al botón «Acciones» del pedido 59530, no al principio de la página.</span></li></ol><p>Hace unos años, todo eso se programaba a mano con una <b>trampa de foco</b> (<i>focus trap</i>) y <code>aria-hidden</code> en el resto de la página. Hoy el elemento <code>&lt;dialog&gt;</code> con su método <code>showModal()</code> hace la parte difícil: vuelve inerte todo lo demás, pone el rol <code>dialog</code> y la marca de modal en el árbol de accesibilidad, cierra con Escape (disparando el evento <code>cancel</code>) y dibuja un fondo (<code>::backdrop</code>). El atributo <code>inert</code>, que vuelve inerte cualquier parte de la página, está en todos los navegadores principales desde 2023, para los casos en que no se usa <code>&lt;dialog&gt;</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">useEffect(() =&gt; {</span>
+<span class="ln">  const dlg = ref.current;</span>
+<span class="ln">  if (abierto) {</span>
+<span class="ln">    volverA.current = document.activeElement;           // quién tenía el foco: el botón «Acciones»</span>
+<span class="ln">    if (!dlg.open) dlg.showModal();                     // el resto de la página queda inerte</span>
+<span class="ln">    dlg.querySelector("[data-foco-inicial]")?.focus();  // 1. el foco va a «No, volver»</span>
+<span class="ln">  } else if (dlg.open) {</span>
+<span class="ln">    dlg.close();</span>
+<span class="ln">    volverA.current?.focus();                           // 4. el foco vuelve al botón</span>
+<span class="ln">  }</span>
+<span class="ln">}, [abierto]);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El navegador ya mueve el foco al abrir y lo devuelve al cerrar, pero el panel lo hace también de forma explícita, por dos razones: para elegir el control (el navegador elige el primero, que podría ser «Sí, cancelar») y para que funcione igual en todas partes, incluido jsdom, el DOM simulado donde corren las pruebas. El diálogo toma su nombre del título (<code>aria-labelledby</code>) y su descripción del párrafo que explica la consecuencia (<code>aria-describedby</code>): al abrirse, el lector dice las dos cosas.</p></div><figure class="fig fig-flujo" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 480" style="min-width:780px" role="img" aria-label="El foco en un diálogo. Tres participantes: la persona con el teclado, el botón Acciones del pedido 59530 y el diálogo. Uno: la persona elige Cancelar pedido en el menú; el menú se cierra y el foco vuelve al botón. Dos: showModal; el diálogo se abre, la página detrás queda inerte y el foco salta a No, volver; el lector dice el título y la descripción. Tres: Tab y Mayúsculas Tab recorren No, volver y Sí, cancelar el pedido, sin entrar a la página tapada. Cuatro: Escape dispara el evento cancel y el diálogo se cierra. Cinco: el foco vuelve al botón Acciones del pedido 59530. A la derecha, lo que pasa si falta cada paso: sin el dos, el foco se queda detrás; sin inerte, Tab llega a la tabla tapada; sin el cinco, el foco cae al principio de la página.">
+<defs>
+<marker id="f09d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f09d4-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+</defs>
+<rect x="15" y="14" width="160" height="40" rx="8" class="caja"/>
+<text x="95" y="39" class="t t-s t-b" text-anchor="middle">persona (teclado)</text>
+<path d="M95 54V440" class="vida"/>
+<rect x="230" y="14" width="180" height="40" rx="8" class="c-tra"/>
+<text x="320" y="31" class="t t-s t-b k-tra" text-anchor="middle">botón «Acciones»</text>
+<text x="320" y="46" class="t t-xs t-m" text-anchor="middle">PEDIDO 59530</text>
+<path d="M320 54V440" class="vida"/>
+<rect x="460" y="14" width="160" height="40" rx="8" class="c-enl"/>
+<text x="540" y="39" class="t t-s t-b k-enl" text-anchor="middle">&lt;dialog&gt;</text>
+<path d="M540 54V440" class="vida"/>
+<path d="M95 92H316" class="ln" marker-end="url(#f09d4-a)"/>
+<text x="104" y="86" class="t t-s">① elige «Cancelar pedido»</text>
+<text x="104" y="108" class="t t-s t-m">el menú se cierra; el foco vuelve al botón</text>
+<rect x="314" y="116" width="12" height="20" rx="3" style="fill:var(--accent)"/>
+<path d="M320 152H536" class="ln" style="stroke:var(--accent)" marker-end="url(#f09d4-c)"/>
+<text x="330" y="146" class="t t-s t-b t-mono">② showModal()</text>
+<rect x="228" y="166" width="184" height="54" rx="6" style="fill:var(--muted);opacity:.18"/>
+<text x="320" y="190" class="t t-s t-m" text-anchor="middle">la página detrás</text>
+<text x="320" y="206" class="t t-s t-m" text-anchor="middle">queda inerte</text>
+<rect x="534" y="164" width="12" height="20" rx="3" style="fill:var(--accent)"/>
+<text x="556" y="179" class="t t-s">foco en «No, volver»</text>
+<text x="556" y="197" class="t t-s t-m">se oyen el título</text>
+<text x="556" y="213" class="t t-s t-m">y la descripción</text>
+<path d="M95 252H536" class="ln" marker-end="url(#f09d4-a)"/>
+<text x="104" y="246" class="t t-s">③ Tab · Mayús+Tab</text>
+<path d="M552 238c40 0 40 38 0 38" class="ln" style="stroke:var(--accent)" marker-end="url(#f09d4-c)"/>
+<text x="598" y="256" class="t t-s">«No» ↔ «Sí»</text>
+<path d="M95 316H536" class="ln" marker-end="url(#f09d4-a)"/>
+<text x="104" y="310" class="t t-s">④ Escape: evento <tspan class="t-mono">cancel</tspan>, se cierra</text>
+<path d="M540 370H324" class="ln" style="stroke:var(--accent)" marker-end="url(#f09d4-c)"/>
+<text x="350" y="364" class="t t-s t-b">⑤ el foco vuelve</text>
+<rect x="314" y="378" width="12" height="20" rx="3" style="fill:var(--accent)"/>
+<text x="336" y="394" class="t t-s t-m">la persona sigue donde estaba</text>
+<rect x="712" y="70" width="176" height="330" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="724" y="94" class="t t-xs" style="fill:var(--warm)">SI FALTA UN PASO</text>
+<text x="724" y="124" class="t t-s t-b" style="fill:var(--warm)">Sin el paso 2</text>
+<text x="724" y="142" class="t t-s">el foco se queda detrás:</text>
+<text x="724" y="158" class="t t-s">nadie sabe que se abrió</text>
+<text x="724" y="174" class="t t-s">un diálogo</text>
+<text x="724" y="210" class="t t-s t-b" style="fill:var(--warm)">Sin inerte</text>
+<text x="724" y="228" class="t t-s">Tab llega a la tabla</text>
+<text x="724" y="244" class="t t-s">tapada, que no se ve</text>
+<text x="724" y="280" class="t t-s t-b" style="fill:var(--warm)">Sin el paso 5</text>
+<text x="724" y="298" class="t t-s">el foco cae al principio</text>
+<text x="724" y="314" class="t t-s">de la página: hay que</text>
+<text x="724" y="330" class="t t-s">recorrer la tabla otra vez</text>
+</svg></div><figcaption><b>El foco en un diálogo.</b> Tres participantes con sus líneas de vida: la persona con el teclado, el botón «Acciones» del pedido 59530 y el diálogo. ① La persona elige «Cancelar pedido» en el menú: el menú se cierra y el foco vuelve al botón. ② <code>showModal()</code>: el diálogo se abre, la página detrás queda inerte (sombreada) y el foco salta a «No, volver»; el lector dice el título y la descripción. ③ Tab y Mayúsculas+Tab recorren «No, volver» y «Sí, cancelar el pedido», con una flecha circular que nunca entra a la página tapada. ④ Escape: evento <code>cancel</code>, el diálogo se cierra. ⑤ El foco vuelve al botón «Acciones» del pedido 59530. A la derecha, en naranja, lo que pasa si falta cada paso: «sin ②, el foco se queda detrás»; «sin inerte, Tab llega a la tabla tapada»; «sin ⑤, el foco cae al principio de la página».</figcaption></figure><div class="prose"><h3>El menú y los cambios de pantalla</h3><p>El menú «Acciones» sigue la misma idea con otra técnica. Los elementos del menú tienen <code>tabIndex={-1}</code>: se pueden enfocar con código, pero Tab no se detiene en ellos. Al abrir, el componente enfoca la primera opción; las flechas mueven el foco de una a otra. Se llama <b>foco itinerante</b> (<i>roving tabindex</i>): el grupo entero es una sola parada de Tab, y adentro se navega con flechas. Al elegir una opción, el menú se cierra y el foco vuelve al botón <b>antes</b> de ejecutar la acción, para que el diálogo que se abre después sepa adónde devolverlo.</p><p>El tercer caso es el cambio de pantalla completo. Cuando la agente elige «Ver detalle», la tabla desaparece y en su lugar aparece la ficha del pedido. Para quien ve, es obvio. Para el lector de pantalla, el botón que tenía el foco dejó de existir y no hubo ningún aviso. La solución del panel es mover el foco al título nuevo, que tiene <code>tabIndex={-1}</code> para poder recibirlo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">useEffect(() =&gt; {</span>
+<span class="ln">  if (detalle) tituloDetalle.current?.focus();          // la pantalla nueva empieza en su &lt;h1&gt;</span>
+<span class="ln">  else if (volverAPedido.current) {                      // de vuelta en la lista, al botón del pedido que se miró</span>
+<span class="ln">    document.querySelector(`[data-menu-pedido="${volverAPedido.current}"]`)?.focus();</span>
+<span class="ln">  }</span>
+<span class="ln">}, [detalle]);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En una aplicación con rutas (React Router, TanStack Router o el enrutador de Next.js), la regla es la misma en cada navegación: actualizar el <code>document.title</code> y llevar el foco al <code>&lt;h1&gt;</code> de la página nueva, o anunciar la navegación en una región viva. Algunos enrutadores lo hacen solos y otros no; vale la pena comprobarlo con el teclado.</p></div></section>
+<section><h2>Navegar solo con el teclado</h2><div class="prose"><p>La prueba más barata y más reveladora de accesibilidad no necesita ninguna herramienta: desenchufar el ratón y usar la aplicación. Las teclas son pocas. <b>Tab</b> avanza al siguiente elemento enfocable y <b>Mayúsculas+Tab</b> retrocede. <b>Enter</b> activa enlaces y botones, y <b>Espacio</b> activa botones y casillas. Las <b>flechas</b> se mueven dentro de un grupo (opciones de un <code>&lt;select&gt;</code>, botones de radio, un menú). <b>Escape</b> cierra lo que se abrió. Cuatro criterios de WCAG resumen lo que tiene que cumplir el recorrido:</p><ul><li><b>2.1.1 Teclado</b>: todo lo que se hace con el ratón se puede hacer con el teclado.</li><li><b>2.1.2 Sin trampas para el foco</b>: si el foco entra a un componente, puede salir con el teclado (el diálogo modal «atrapa» el foco a propósito, pero Escape lo deja salir).</li><li><b>2.4.3 Orden del foco</b>: el foco recorre la página en un orden que conserva el sentido. Se rompe con <code>tabindex</code> positivos o con un CSS que reordena visualmente lo que en el DOM está en otro orden.</li><li><b>2.4.7 Foco visible</b>: siempre se ve dónde está el foco. Y su pariente nuevo de WCAG 2.2, <b>2.4.11 Foco no oculto</b>: el elemento enfocado no puede quedar tapado del todo por una barra fija o un aviso flotante.</li></ul><p>El error más común del último punto tiene una línea: <code>*:focus { outline: none; }</code>, escrita porque el contorno «se ve feo» cuando se hace clic. La solución moderna es la pseudoclase <code>:focus-visible</code>, que el navegador aplica solo cuando el foco llegó por teclado: el panel dibuja un contorno de 3 px con <code>:focus-visible</code> y el clic con ratón no lo muestra.</p></div><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Navega el panel solo con el teclado: encuentra dónde se pierde el foco y arréglalo</h3></div><p class="hint">Un panel simulado con el filtro, tres pedidos y el diálogo de cancelación, hecho con los cinco errores del capítulo. Usa los botones Tab, Mayúsculas+Tab, Enter y Escape (como si fueran las teclas) e intenta cancelar el pedido 59530. La lectura dice dónde está el foco después de cada tecla y qué salió mal. Marca cada arreglo y vuelve a intentarlo, hasta que el recorrido completo funcione.</p><style>
+[id="09-lab-1"] .f9l1-arreglos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:4px 16px;margin:6px 0 10px}
+[id="09-lab-1"] .f9l1-arreglos label{display:block;font:500 .86rem/1.45 var(--f-body)}
+[id="09-lab-1"] .f9l1-arreglos input{vertical-align:-2px;margin-right:6px}
+[id="09-lab-1"] .f9l1-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 0 6px}
+[id="09-lab-1"] .f9l1-teclas{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+[id="09-lab-1"] .f9l1-teclas button{font:700 .85rem var(--f-mono);padding:7px 12px;border-radius:8px;border:1.5px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--ink);cursor:pointer}
+[id="09-lab-1"] .f9l1-teclas button.f9l1-sec{border-color:var(--accent);color:var(--accent);font-family:var(--f-display)}
+[id="09-lab-1"] .f9l1-pant{position:relative;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);padding:10px 12px;min-height:250px;overflow:hidden}
+[id="09-lab-1"] .f9l1-barra{font:500 .76rem var(--f-mono);color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:3px 8px;margin-bottom:8px}
+[id="09-lab-1"] .f9l1-el{display:inline-block;border:1.5px solid var(--line);border-radius:6px;padding:3px 9px;font:500 .82rem var(--f-body);background:var(--card)}
+[id="09-lab-1"] .f9l1-el.f9l1-txt{border-color:transparent;background:transparent;color:var(--accent);text-decoration:underline}
+[id="09-lab-1"] .f9l1-fila{display:grid;grid-template-columns:4.2em 1fr 4.6em auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font:500 .84rem var(--f-body)}
+[id="09-lab-1"] .f9l1-num{text-align:right;font-family:var(--f-mono)}
+[id="09-lab-1"] .f9l1-foco{outline:3px solid var(--accent);outline-offset:2px}
+[id="09-lab-1"] .f9l1-perdido{outline:2px dashed var(--warm);outline-offset:2px}
+[id="09-lab-1"] .f9l1-velo{position:absolute;inset:0;background:color-mix(in srgb,var(--ink) 30%,transparent)}
+[id="09-lab-1"] .f9l1-dlg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,300px);background:var(--card);border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+[id="09-lab-1"] .f9l1-dlg b{display:block;margin-bottom:4px;font:700 .9rem var(--f-body)}
+[id="09-lab-1"] .f9l1-dlg p{margin:0 0 8px;font:400 .8rem/1.4 var(--f-body)}
+[id="09-lab-1"] .f9l1-dlg .f9l1-bs{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+[id="09-lab-1"] .f9l1-estado{font:600 .8rem var(--f-body)}
+[id="09-lab-1"] ol.f9l1-hist{margin:8px 0 0;padding-left:2.6em;font:400 .8rem/1.5 var(--f-mono);max-height:9.5em;overflow:auto}
+[id="09-lab-1"] ol.f9l1-hist li.mal{color:var(--warm)}
+[id="09-lab-1"] ol.f9l1-hist li.bien{color:var(--good)}
+[id="09-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Un panel simulado (no es el DOM real de esta página). Los botones de abajo hacen de teclas. Empieza con los cinco errores; marca los arreglos y prueba otra vez.</p>
+<span class="f9l1-rot">Arreglos</span>
+<div class="f9l1-arreglos" id="f9l1-arr">
+  <label><input type="checkbox" data-a="boton"> «Cancelar» es un <code>&lt;button&gt;</code> (no un texto con onClick)</label>
+  <label><input type="checkbox" data-a="entra"> al abrir, el foco entra al diálogo</label>
+  <label><input type="checkbox" data-a="inerte"> el resto de la página queda inerte (showModal)</label>
+  <label><input type="checkbox" data-a="vuelve"> al cerrar, el foco vuelve al botón</label>
+  <label><input type="checkbox" data-a="visible"> contorno de foco visible (:focus-visible)</label>
+</div>
+<div class="f9l1-teclas" role="group" aria-label="Teclas simuladas">
+  <button type="button" data-k="tab">Tab</button>
+  <button type="button" data-k="stab">Mayús+Tab</button>
+  <button type="button" data-k="enter">Enter</button>
+  <button type="button" data-k="esc">Escape</button>
+  <button type="button" class="f9l1-sec" data-k="reini">Empezar de nuevo</button>
+</div>
+<div class="f9l1-pant" id="f9l1-pant" aria-hidden="true"></div>
+<div class="readout texto" id="f9l1-out" aria-live="polite"></div>
+<ol class="f9l1-hist" id="f9l1-hist" aria-label="Historial de teclas"></ol></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El panel accesible y el panel «a la rápida», solo con el teclado</h3></div><p>Vas a levantar la API simulada y el panel del capítulo, y vas a recorrer con el teclado las dos versiones de la misma pantalla. Necesitas Node 22.18 o más nuevo y un navegador. Si ya tienes <code>panel-ejemplo</code> con <code>npm install</code> hecho de un capítulo anterior, entra en la carpeta y empieza por <code>npm run api</code>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>curl.exe -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>tar -xf panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>curl -L -o panel-ejemplo.zip https://aaramirez.github.io/frontend/panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>unzip panel-ejemplo.zip</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd panel-ejemplo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm install</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npm run api</code><button type="button" class="copiar">Copiar</button></div></div></div><p>Deja esa terminal abierta. En una segunda terminal, dentro de <code>panel-ejemplo</code>, levanta el panel:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite cap09_accesibilidad --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:5173/</code> y haz clic en la barra de direcciones; desde ahí, solo teclado. Con Tab llega al filtro «Estado», cámbialo con las flechas y vuelve a «Todos».</span></li><li><span>Sigue con Tab hasta «Acciones» del pedido 59530. Ábrelo con Enter, baja con la flecha a «Cancelar pedido» y confirma con Enter. Fíjate dónde queda el foco y pulsa Escape.</span></li><li><span>Repite, esta vez con el pedido 59521, y confirma con «Sí, cancelar el pedido».</span></li><li><span>Abre <code>http://localhost:5173/?version=mala</code> e intenta lo mismo.</span></li></ol><p><b>Qué observar:</b> en la versión accesible, el contorno azul siempre dice dónde estás; el diálogo recibe el foco en «No, volver», Escape lo cierra y el foco vuelve al mismo botón «Acciones». El pedido 59521 está <code>entregado</code>: la API responde <code>409 pedido-no-cancelable</code> y el error aparece en rojo arriba de la tabla. En la versión mala no hay contorno, Tab salta del filtro a la barra del navegador porque los «Cancelar» son textos con <code>onClick</code>, y no hay forma de cancelar un pedido sin ratón. Con el ratón, las dos versiones parecen iguales.</p></div></section>
+<section><h2>Regiones vivas: avisos para el lector de pantalla</h2><div class="prose"><p>Hay cambios que no merecen mover el foco: el filtro terminó de cargar, el pedido se canceló, falló la conexión. Mover el foco a cada aviso sería como si alguien te arrancara el libro de las manos para leerte un cartel. Para eso existen las <b>regiones vivas</b> (<i>live regions</i>): zonas de la página que el lector de pantalla vigila y cuyos cambios anuncia sin mover el foco. WCAG lo pide en el criterio 4.1.3, <b>Mensajes de estado</b>, agregado en la versión 2.1: los mensajes de estado tienen que poder anunciarse sin recibir el foco.</p><p>Una región viva se declara con <code>aria-live</code>, y tiene dos niveles:</p><ul><li><code>aria-live="polite"</code> (cortés): espera a que el lector termine lo que está diciendo. Es el normal. El rol <code>status</code> lo trae incluido.</li><li><code>aria-live="assertive"</code> (enérgico): interrumpe. Solo para lo que no puede esperar, como un error que impide seguir. El rol <code>alert</code> lo trae incluido.</li></ul><p>El panel tiene una de cada una, juntas sobre la tabla:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;p role="status" className="aviso"&gt;{mensaje}&lt;/p&gt;      {/* «Se muestran 10 de 40 pedidos.», «El pedido 59530 quedó cancelado.» */}</span>
+<span class="ln">&lt;p role="alert" className="aviso aviso-error"&gt;{error}&lt;/p&gt;  {/* «El pedido 59521 está entregado y ya no se puede cancelar.» */}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La regla que más se rompe: <b>la región tiene que existir antes que el mensaje</b>. El lector vigila los cambios dentro de una región que ya conoce; si la región aparece en el DOM junto con su texto (un <code>{error &amp;&amp; &lt;p role="alert"&gt;…}</code>), muchos lectores no la anuncian. Por eso los dos párrafos se dibujan siempre, vacíos, y lo que cambia es su contenido. Dos reglas más: el mensaje tiene que ser corto y completo («El pedido 59530 quedó cancelado.», no «Listo»), y no se abusa: una región que cambia con cada tecla vuelve inutilizable al lector. Para estados que no son mensajes, como una tabla que se está recargando, está <code>aria-busy="true"</code>, que le dice al lector que espere antes de leer esa parte.</p></div><figure class="fig fig-esquema" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="Cortés o enérgico. Línea de tiempo de lo que dice el lector de pantalla. Arriba, la persona recorre la tabla y el lector va leyendo 59534, 12-10-2026, entregado. En el segundo 2 llega un cambio a la región role status: El pedido 59530 quedó cancelado. El mensaje entra a una cola y se dice cuando termina la frase en curso. Abajo, llega un cambio a role alert: El pedido 59521 está entregado y ya no se puede cancelar. Corta la frase en curso y se dice de inmediato. A la derecha, una regla: la región existe vacía desde el primer render; cambia su texto, no su presencia.">
+<defs>
+<marker id="f09d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<path d="M120 46H660" class="ln" marker-end="url(#f09d5-a)"/>
+<g class="t t-xs t-m" text-anchor="middle"><text x="140" y="36">0 S</text><text x="270" y="36">1 S</text><text x="400" y="36">2 S</text><text x="530" y="36">3 S</text></g>
+<text x="10" y="50" class="t t-xs t-m">TIEMPO</text>
+<text x="10" y="100" class="t t-s t-b">status</text>
+<text x="10" y="116" class="t t-xs t-m">CORTÉS</text>
+<rect x="140" y="82" width="300" height="34" rx="6" class="caja"/>
+<text x="150" y="104" class="t t-s" style="font-style:italic">«59534, 12-10-2026, entregado, 50.70»</text>
+<path d="M400 64V82" class="ln" style="stroke:var(--accent)" marker-end="url(#f09d5-a)"/>
+<text x="404" y="62" class="t t-s" style="fill:var(--accent)">llega el aviso</text>
+<rect x="444" y="82" width="216" height="34" rx="6" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="454" y="104" class="t t-s" style="font-style:italic">«El pedido 59530 quedó cancelado.»</text>
+<text x="140" y="140" class="t t-s t-m">espera a que termine la frase en curso, y después lo dice</text>
+<text x="10" y="210" class="t t-s t-b">alert</text>
+<text x="10" y="226" class="t t-xs t-m">ENÉRGICO</text>
+<rect x="140" y="192" width="260" height="34" rx="6" class="caja"/>
+<text x="150" y="214" class="t t-s" style="font-style:italic">«59534, 12-10-2026, entr…»</text>
+<path d="M394 186L406 232" class="ln" style="stroke:var(--warm);stroke-width:2.5"/>
+<path d="M400 174V192" class="ln" style="stroke:var(--warm)" marker-end="url(#f09d5-a)"/>
+<text x="404" y="172" class="t t-s" style="fill:var(--warm)">llega el error</text>
+<rect x="410" y="192" width="250" height="52" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="420" y="213" class="t t-s" style="font-style:italic">«El pedido 59521 está entregado</text>
+<text x="420" y="232" class="t t-s" style="font-style:italic">y ya no se puede cancelar.»</text>
+<text x="140" y="266" class="t t-s t-m">corta la frase en curso y lo dice de inmediato: solo para lo urgente</text>
+<rect x="690" y="70" width="198" height="200" rx="8" class="c-enl"/>
+<text x="704" y="94" class="t t-xs k-enl">LA REGLA QUE MÁS SE ROMPE</text>
+<text x="704" y="122" class="t t-s">La región existe vacía</text>
+<text x="704" y="139" class="t t-s">desde el primer render.</text>
+<text x="704" y="164" class="t t-s">Cambia su texto,</text>
+<text x="704" y="181" class="t t-s">no su presencia.</text>
+<text x="704" y="210" class="t t-s t-mono">{error &amp;&amp; &lt;p role=</text>
+<text x="704" y="226" class="t t-s t-mono">"alert"&gt;} </text>
+<text x="704" y="250" class="t t-s" style="fill:var(--warm)">→ muchos lectores no lo dicen</text>
+<rect x="10" y="300" width="880" height="64" rx="8" class="caja"/>
+<text x="26" y="326" class="t t-s"><tspan class="t-mono t-b">role="status"</tspan> = <tspan class="t-mono">aria-live="polite"</tspan>: resultados, cargas, confirmaciones.</text>
+<text x="26" y="348" class="t t-s"><tspan class="t-mono t-b">role="alert"</tspan> = <tspan class="t-mono">aria-live="assertive"</tspan>: errores que impiden seguir. <tspan class="t-mono t-b">aria-busy="true"</tspan>: «espera, esto se está cargando».</text>
+</svg></div><figcaption><b>Cortés o enérgico.</b> Una línea de tiempo horizontal con lo que dice el lector de pantalla. Arriba, la persona recorre la tabla y el lector va leyendo «59534, 12-10-2026, entregado…». En el segundo 2 llega un cambio a la región <code>role="status"</code> («El pedido 59530 quedó cancelado.»): el mensaje entra a una cola y se dice cuando termina la frase en curso. Abajo, en otra fila, llega un cambio a <code>role="alert"</code> («El pedido 59521 está entregado y ya no se puede cancelar.»): corta la frase en curso (marca naranja) y se dice de inmediato. A la derecha, una regla en un recuadro: «la región existe vacía desde el primer render; cambia su texto, no su presencia».</figcaption></figure><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un lector de pantalla simulado: lo que oye una persona al abrir un diálogo, con y sin ARIA</h3></div><p class="hint">Elige cómo está hecho el diálogo de cancelación (un <code>&lt;div&gt;</code> sin nada, un <code>&lt;div&gt;</code> con <code>role="dialog"</code> que no mueve el foco, el <code>&lt;dialog&gt;</code> nativo con el foco al abrir, o el nativo con descripción y región viva) y recorre los pasos: abrir el diálogo, Tab, confirmar y escuchar el resultado. A la izquierda ves el árbol de accesibilidad de cada momento; a la derecha, la transcripción de lo que diría el lector. Simulado: cada lector real lo dice con sus propias palabras.</p><style>
+[id="09-lab-2"] .f9l2-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:6px 0 6px}
+[id="09-lab-2"] .f9l2-acc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+[id="09-lab-2"] .f9l2-acc button{font:700 .85rem var(--f-display);padding:7px 14px;border-radius:8px;border:1.5px solid var(--accent);background:var(--accent);color:var(--paper);cursor:pointer}
+[id="09-lab-2"] .f9l2-acc button.f9l2-sec{background:transparent;color:var(--accent)}
+[id="09-lab-2"] .f9l2-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+[id="09-lab-2"] .f9l2-col{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="09-lab-2"] .f9l2-col h4{margin:0 0 8px;font:700 .92rem var(--f-body)}
+[id="09-lab-2"] ul.f9l2-arbol{list-style:none;margin:0;padding:0;font:500 .78rem/1.6 var(--f-mono)}
+[id="09-lab-2"] ul.f9l2-arbol li{padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+[id="09-lab-2"] ul.f9l2-arbol li.f9l2-in{padding-left:22px}
+[id="09-lab-2"] ul.f9l2-arbol li.f9l2-f{background:var(--accent-soft);outline:2px solid var(--accent)}
+[id="09-lab-2"] ul.f9l2-arbol li.f9l2-inerte{color:var(--muted);text-decoration:line-through}
+[id="09-lab-2"] ul.f9l2-arbol .f9l2-rol{color:var(--accent);font-weight:700}
+[id="09-lab-2"] ol.f9l2-voz{margin:0;padding-left:0;list-style:none;font:400 .84rem/1.5 var(--f-body);max-height:16em;overflow:auto}
+[id="09-lab-2"] ol.f9l2-voz li{margin-bottom:4px}
+[id="09-lab-2"] ol.f9l2-voz .f9l2-t{font:700 .72rem var(--f-mono);color:var(--muted);margin-right:4px}
+[id="09-lab-2"] ol.f9l2-voz .f9l2-dice{font-style:italic}
+[id="09-lab-2"] ol.f9l2-voz .f9l2-mudo{color:var(--warm)}
+[id="09-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">El pedido 59530 (48,90 USD). El foco empieza en el botón «Acciones del pedido 59530», desde donde se eligió «Cancelar pedido». Simulado: la transcripción imita a un lector de pantalla típico.</p>
+<span class="f9l2-rot">¿Cómo está hecho el diálogo?</span>
+<div class="btns" id="f9l2-ver" role="group" aria-label="Versión del diálogo">
+  <button type="button" data-v="1" aria-pressed="true">&lt;div&gt; sin nada</button>
+  <button type="button" data-v="2" aria-pressed="false">&lt;div role="dialog"&gt;</button>
+  <button type="button" data-v="3" aria-pressed="false">&lt;dialog&gt; + foco</button>
+  <button type="button" data-v="4" aria-pressed="false">+ descripción y región viva</button>
+</div>
+<div class="f9l2-acc" role="group" aria-label="Pasos">
+  <button type="button" data-p="abrir">Abrir el diálogo</button>
+  <button type="button" data-p="tab">Tab</button>
+  <button type="button" data-p="enter">Enter</button>
+  <button type="button" data-p="esc">Escape</button>
+  <button type="button" class="f9l2-sec" data-p="reini">Reiniciar</button>
+</div>
+<div class="f9l2-cols">
+  <div class="f9l2-col"><h4>Árbol de accesibilidad</h4><ul class="f9l2-arbol" id="f9l2-arbol"></ul></div>
+  <div class="f9l2-col"><h4>Lo que dice el lector</h4><ol class="f9l2-voz" id="f9l2-voz"></ol></div>
+</div>
+<div class="readout texto" id="f9l2-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El árbol de accesibilidad y un lector de pantalla de verdad</h3></div><p>Con el panel del capítulo levantado como en la práctica anterior, vas a mirar el árbol de accesibilidad en las DevTools y a escuchar el panel con el lector de pantalla que trae tu sistema. No hay que instalar nada: Windows trae Narrador, macOS trae VoiceOver y en muchas distribuciones de Linux con GNOME viene Orca.</p><ol class="steps"><li><span>En <code>http://localhost:5173/</code>, abre las DevTools (F12), elige con el selector el botón «Acciones» del pedido 59530 y busca la pestaña «Accesibilidad» del panel Elementos. Anota su rol, su nombre y su estado. Ábrelo con Enter y mira cómo cambia el estado.</span></li><li><span>Haz lo mismo en <code>http://localhost:5173/?version=mala</code> con el texto «Cancelar» de la primera fila.</span></li><li><span>Enciende el lector: en Windows, Ctrl+Windows+Enter (Narrador); en macOS, Cmd+F5 (VoiceOver); en Linux con GNOME, Super+Alt+S (Orca). Recorre con Tab la versión accesible, cancela el pedido 59530 y escucha. Vuelve a apagarlo con la misma combinación.</span></li></ol><p><b>Qué observar:</b> el botón accesible tiene rol «button», nombre «Acciones del pedido 59530» (calculado del <code>aria-label</code>) y el estado expandido cambia de <code>false</code> a <code>true</code>. El «Cancelar» de la versión mala aparece como texto genérico, sin rol ni posibilidad de foco. Con el lector encendido, al abrir el diálogo se oye su título y su descripción, y al confirmar se oye «El pedido 59530 quedó cancelado.» sin que el foco se haya movido: es la región <code>status</code>. Las palabras exactas cambian de un lector a otro.</p></div></section>
+<section><h2>Auditar con axe y Lighthouse. La accesibilidad del marcado está en Páginas web</h2><div class="prose"><p>Revisar a mano cada pantalla en cada versión no escala. Para lo que se puede comprobar con reglas existe <b>axe-core</b>, un motor de reglas de accesibilidad de código abierto, publicado por la empresa Deque Systems. Recorre el DOM y aplica reglas como «todo <code>&lt;select&gt;</code> tiene nombre», «el contraste del texto alcanza 4,5:1», «no hay <code>id</code> repetidos», «los atributos <code>aria-*</code> existen y tienen valores válidos». Lo usan las extensiones axe DevTools, el panel Lighthouse de Chrome (que calcula su nota de accesibilidad como un promedio ponderado de auditorías basadas en axe) y las integraciones con las bibliotecas de pruebas. En el proyecto, <code>axe-core</code> ya está instalado, y el panel lo puede correr de dos formas.</p><p><b>En el navegador.</b> Si la dirección lleva <code>?auditar</code>, el panel carga axe-core con un <code>import()</code> dinámico (no pesa en la carga normal), lo corre sobre la página entera y escribe en la consola cuántas reglas se incumplen y cuáles. En esta máquina, con Chrome, el panel accesible da <code>0 reglas incumplidas</code> y la versión mala da cuatro: <code>landmark-one-main</code> (no hay región principal), <code>page-has-heading-one</code> (no hay <code>&lt;h1&gt;</code>), <code>region</code> (hay contenido fuera de toda región) y <code>select-name</code> (el filtro no tiene nombre).</p><p><b>En las pruebas.</b> El mismo motor corre dentro de Vitest, sobre el DOM simulado de jsdom, después de montar el componente. Así cada cambio al panel pasa por la auditoría antes de llegar a nadie:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import axe from "axe-core";</span>
+<span class="ln"></span>
+<span class="ln">it("axe-core no encuentra infracciones", async () =&gt; {</span>
+<span class="ln">  const { container } = await montar();                 // el panel con una API falsa y dos pedidos</span>
+<span class="ln">  const { violations } = await axe.run(container);</span>
+<span class="ln">  expect(violations.map((v) =&gt; v.id)).toEqual([]);</span>
+<span class="ln">});</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>jsdom no calcula estilos ni dibuja, así que axe no puede medir el contraste dentro de las pruebas: esa regla queda como «incompleta» y se revisa en el navegador. Cómo se combinan estas pruebas con Testing Library y Playwright, y cómo entran como un paso obligatorio de la integración continua, está en el <a href="11-pruebas.html">capítulo 11</a>.</p><p>Ahora lo importante. La versión mala tiene <b>seis</b> errores puestos a propósito: el filtro sin etiqueta, el estado solo con color, «Cancelar» como texto con <code>onClick</code>, el diálogo hecho con un <code>&lt;div&gt;</code> que no recibe el foco ni deja inerte el resto, el resultado en un texto que nadie anuncia y el contorno de foco borrado. axe en jsdom encuentra <b>uno</b>: el filtro sin etiqueta. axe en el navegador encuentra el mismo y tres problemas de estructura que no estaban en la lista. Ninguna de las dos ve que no se puede cancelar un pedido con el teclado. El propio proyecto de axe-core estima que encuentra, en promedio, un 57 % de los problemas de WCAG de forma automática; el resto exige criterio humano: si el orden del foco tiene sentido, si el nombre de un botón dice lo que hace, si el aviso llega en el momento justo.</p></div><figure class="fig fig-comparacion" id="09-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:780px" role="img" aria-label="Quién encuentra cada error de la versión mala. Tabla de seis errores y cuatro columnas: axe en jsdom, axe en el navegador, pruebas de Testing Library por rol y con el teclado y una persona con teclado y lector. Filtro sin etiqueta: lo encuentran las cuatro. Estado solo con color: solo la persona. Cancelar como span con onClick: Testing Library y la persona. Diálogo de div sin foco ni inerte: solo la persona. Resultado sin región viva: solo la persona. Contorno de foco borrado: solo la persona. Debajo, los tres hallazgos extra de axe en el navegador: landmark-one-main, page-has-heading-one y region. Al pie: axe-core estima que encuentra un 57 por ciento de los problemas; el resto pide una persona.">
+<rect x="10" y="10" width="880" height="56" rx="8" class="caja"/>
+<text x="24" y="43" class="t t-s t-b">Error de la versión mala</text>
+<g class="t t-s t-b" text-anchor="middle">
+<text x="420" y="34">axe en</text><text x="420" y="50">jsdom</text>
+<text x="545" y="34">axe en el</text><text x="545" y="50">navegador</text>
+<text x="670" y="34">Testing Library</text><text x="670" y="50">(rol y teclado)</text>
+<text x="805" y="34">persona con</text><text x="805" y="50">teclado y lector</text>
+</g>
+<path d="M10 106H890M10 146H890M10 186H890M10 226H890M10 266H890M10 306H890" class="ln" style="stroke-width:.6"/>
+<text x="24" y="92" class="t t-s"><tspan class="t-mono">&lt;select&gt;</tspan> sin etiqueta</text>
+<text x="24" y="132" class="t t-s">estado solo con color</text>
+<text x="24" y="172" class="t t-s">«Cancelar» como <tspan class="t-mono">&lt;span onClick&gt;</tspan></text>
+<text x="24" y="212" class="t t-s">diálogo de <tspan class="t-mono">&lt;div&gt;</tspan>: sin foco ni inerte</text>
+<text x="24" y="252" class="t t-s">resultado sin región viva</text>
+<text x="24" y="292" class="t t-s">contorno de foco borrado</text>
+<g class="t t-b" text-anchor="middle" style="fill:var(--good)">
+<text x="420" y="92">✓</text><text x="545" y="92">✓</text><text x="670" y="92">✓</text><text x="805" y="92">✓</text>
+<text x="805" y="132">✓</text>
+<text x="670" y="172">✓</text><text x="805" y="172">✓</text>
+<text x="805" y="212">✓</text>
+<text x="805" y="252">✓</text>
+<text x="805" y="292">✓</text>
+</g>
+<g class="t t-s" text-anchor="middle" style="fill:var(--warm)">
+<text x="420" y="132">—</text><text x="545" y="132">—</text><text x="670" y="132">—</text>
+<text x="420" y="172">—</text><text x="545" y="172">—</text>
+<text x="420" y="212">—</text><text x="545" y="212">—</text><text x="670" y="212">—</text>
+<text x="420" y="252">—</text><text x="545" y="252">—</text><text x="670" y="252">—</text>
+<text x="420" y="292">—</text><text x="545" y="292">—</text><text x="670" y="292">—</text>
+</g>
+<g class="t t-s t-b" text-anchor="middle">
+<text x="420" y="330">1 de 6</text><text x="545" y="330">1 de 6</text><text x="670" y="330">2 de 6</text><text x="805" y="330">6 de 6</text>
+</g>
+<rect x="10" y="346" width="880" height="44" rx="8" class="c-tra"/>
+<text x="24" y="373" class="t t-s">Además, axe en el navegador ve la página entera: <tspan class="t-mono">landmark-one-main</tspan>, <tspan class="t-mono">page-has-heading-one</tspan> y <tspan class="t-mono">region</tspan>.</text>
+<text x="450" y="420" class="t t-s t-m" text-anchor="middle">axe-core estima que encuentra, en promedio, un 57 % de los problemas de WCAG; el resto pide una persona.</text>
+<text x="450" y="440" class="t t-xs t-m" text-anchor="middle">MEDIDO EN ESTA MÁQUINA CON AXE-CORE 4.14.1 (VITEST Y JSDOM; CHROME)</text>
+</svg></div><figcaption><b>Quién encuentra cada error de la versión mala.</b> Una tabla de seis filas, una por error: filtro sin etiqueta, estado solo con color, «Cancelar» como <code>&lt;span&gt;</code> con <code>onClick</code>, diálogo de <code>&lt;div&gt;</code> sin foco ni inerte, resultado sin región viva, contorno de foco borrado. Cuatro columnas: «axe en jsdom», «axe en el navegador», «Testing Library, por rol y con el teclado» y «una persona con teclado y lector». La primera fila tiene marca en las cuatro columnas; la tercera, en las dos últimas; las demás, solo en la última. Debajo, una franja aparte con los tres hallazgos extra de axe en el navegador (<code>landmark-one-main</code>, <code>page-has-heading-one</code>, <code>region</code>). Al pie: «axe-core estima que encuentra un 57 % de los problemas; el resto pide una persona».</figcaption></figure><div class="prose"><p>Lighthouse, en las DevTools de Chrome, agrega una nota de 0 a 100 y una lista de lo que conviene revisar a mano. Es útil para comparar versiones y para mostrar avances, pero la nota se calcula solo con las auditorías automáticas que fallan; lo que necesita una persona aparece aparte, sin puntaje, en «Elementos adicionales para revisar manualmente». Una nota de 100 dice que pasaron las reglas, no que la pantalla se pueda usar sin ratón. Por eso la auditoría completa tiene tres capas: las reglas automáticas en cada cambio (axe en las pruebas), las pruebas que recorren el teclado como una persona (Testing Library, <code>user.tab()</code> y <code>user.keyboard()</code>) y, antes de entregar una pantalla nueva, una persona que la usa con el teclado y con un lector de pantalla.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>axe en el navegador, axe en las pruebas y la prueba roja</h3></div><p>Vas a correr la auditoría de las dos versiones en el navegador, las pruebas del capítulo y las dos pruebas que fallan a propósito. Necesitas la API y el panel levantados como en la primera práctica, y una tercera terminal en <code>panel-ejemplo</code>.</p><ol class="steps"><li><span>Abre <code>http://localhost:5173/?auditar</code> y, después, <code>http://localhost:5173/?version=mala&amp;auditar</code>, cada una con la consola de las DevTools abierta (F12, pestaña «Consola»). Espera dos segundos.</span></li><li><span>Abre Lighthouse en las DevTools, deja marcada solo la categoría «Accesibilidad» y analiza las dos direcciones (sin <code>?auditar</code>). Anota las dos notas.</span></li><li><span>En la tercera terminal, corre las pruebas del capítulo y las dos pruebas rojas:</span></li></ol><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run cap09_accesibilidad</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap09_accesibilidad/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> en la consola, <code>axe-core 4.14.1: 0 reglas incumplidas</code> en la versión accesible y <code>4 reglas incumplidas landmark-one-main (1), page-has-heading-one (1), region (1), select-name (1)</code> en la mala. En Lighthouse, la versión mala pierde puntos solo por reglas automáticas como las de axe (el filtro sin nombre, por ejemplo); los «Cancelar» que no se alcanzan con el teclado no le restan nada, y la revisión del teclado figura en la lista de elementos para revisar a mano. Las pruebas del capítulo terminan con <code>Tests  6 passed (6)</code> (jsdom avisa que no implementa <code>getContext()</code> del lienzo; axe lo intenta y sigue). Las rojas fallan las dos: la de axe con <code>expected [ 'select-name (1)' ] to deeply equal []</code>, un solo hallazgo de seis errores; la del teclado, porque después de dos Tab el foco no llega a «Cancelar».</p></div><div class="ml"><b>En la práctica</b><p>Pocos equipos escriben a mano un menú o un diálogo accesible: usan bibliotecas de componentes que ya implementan los patrones de la APG y dejan el estilo libre. React Aria, de Adobe, ofrece hooks y componentes con el teclado, el foco y los anuncios resueltos, probados con varios lectores de pantalla; Radix UI y Headless UI hacen lo mismo con otros enfoques. Los sistemas de diseño públicos, como el del gobierno del Reino Unido (GOV.UK Design System), documentan junto a cada componente cómo se probó con tecnologías de apoyo. Olga puede tomar una de esas bibliotecas para el panel, y aun así necesita saber lo de este capítulo: para elegir bien, para no romper con su propio código lo que la biblioteca resolvió y para revisar, con el teclado y con axe, que el resultado se puede usar.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Usar elementos nativos primero y manejar el foco en cada cambio de pantalla.</b> Una aplicación cambia sin recargarse, y cada cambio es invisible para el lector de pantalla y peligroso para el foco del teclado si nadie lo maneja. El navegador traduce el DOM a un árbol de accesibilidad con roles, nombres y estados; ARIA cambia ese árbol, pero no agrega comportamiento, y por eso la primera regla es usar <code>&lt;button&gt;</code>, <code>&lt;select&gt;</code>, <code>&lt;table&gt;</code> y <code>&lt;dialog&gt;</code> antes que ARIA. ARIA queda para los patrones que el HTML no tiene, como el menú de acciones, siguiendo la APG con su teclado completo. El diálogo recibe el foco al abrir, deja inerte lo demás, cierra con Escape y devuelve el foco al botón que lo abrió; el cambio de pantalla lleva el foco al título nuevo; los avisos van en regiones vivas que existen desde el principio. Y la auditoría tiene tres capas: axe en cada cambio, pruebas que recorren el teclado y una persona con un lector de pantalla, porque las reglas automáticas encuentran solo una parte. En el capítulo siguiente, el mismo panel con 10 000 pedidos: cómo se mide y se mejora lo rápido que carga y responde.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué <code>role="button"</code> en un <code>&lt;div&gt;</code> no lo convierte en un botón?</summary><p>Porque ARIA solo cambia lo que el navegador pone en el árbol de accesibilidad: el lector dirá «botón», pero el <code>&lt;div&gt;</code> no recibe el foco con Tab, no responde a Enter ni a Espacio y no se puede deshabilitar. Todo eso hay que programarlo a mano; <code>&lt;button&gt;</code> lo trae.</p></details><details><summary>¿Qué diferencia hay entre un estado y una propiedad de ARIA? Da un ejemplo de cada uno en el menú del panel.</summary><p>El estado cambia mientras se usa la interfaz (<code>aria-expanded</code>, que pasa de <code>false</code> a <code>true</code> al abrir el menú); la propiedad es más estable y suele describir una relación (<code>aria-controls</code>, que dice cuál es la lista que el botón abre, o <code>aria-haspopup</code>).</p></details><details><summary>¿Adónde va el foco al cerrar el diálogo de cancelación, y por qué no al principio de la página?</summary><p>Al botón «Acciones» del pedido 59530, que es donde estaba antes de abrirlo. Si cae al principio de la página, la persona que usa el teclado o un lector pierde su lugar y tiene que recorrer otra vez la tabla.</p></details><details><summary>¿Por qué el párrafo con <code>role="status"</code> se dibuja vacío desde el principio, en lugar de aparecer junto con el mensaje?</summary><p>Porque los lectores de pantalla anuncian los cambios dentro de una región viva que ya conocen; si la región aparece en el DOM junto con su texto, muchos no la anuncian.</p></details><details><summary>axe-core no encuentra infracciones en una pantalla. ¿Ya es accesible?</summary><p>No necesariamente. axe comprueba reglas automáticas (y estima encontrar un 57 % de los problemas); no sabe si el orden del foco tiene sentido, si se puede completar la tarea con el teclado ni si los avisos llegan a tiempo. En la versión mala del panel encontró uno solo de sus seis errores.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué diferencia hay entre los niveles A, AA y AAA de WCAG, y por qué la mayoría de las leyes y contratos piden el nivel AA?<small>Pista: busca «WCAG conformance levels».</small></li><li>¿Qué es el Acta Europea de Accesibilidad (<i>European Accessibility Act</i>) y desde qué fecha obliga a las tiendas en línea que venden en la Unión Europea?<small>Pista: busca «European Accessibility Act e-commerce 2025».</small></li><li>¿Qué son el modo de exploración y el modo de foco de lectores como NVDA y JAWS, y por qué cambian lo que hacen las flechas?<small>Pista: busca «NVDA browse mode focus mode».</small></li><li>¿Cómo calcula WCAG la relación de contraste entre dos colores, y de dónde salen los umbrales 4,5:1 y 3:1?<small>Pista: busca «WCAG relative luminance contrast ratio».</small></li><li>¿Qué es la preferencia <code>prefers-reduced-motion</code> y qué animaciones de una aplicación conviene apagar cuando está activa?<small>Pista: busca «prefers-reduced-motion vestibular».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.w3.org/TR/using-aria/" target="_blank" rel="noopener">Using ARIA <small>la nota del W3C con la primera regla de ARIA y las otras cuatro, en inglés</small></a><a class="vid" href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/" target="_blank" rel="noopener">Dialog (Modal) Pattern <small>el patrón de la APG: roles, foco y teclado del diálogo, con un ejemplo que funciona, en inglés</small></a><a class="vid" href="https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" target="_blank" rel="noopener">Menu Button Pattern <small>el patrón del botón de menú que sigue el panel, en inglés</small></a><a class="vid" href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">Web Content Accessibility Guidelines (WCAG) 2.2 <small>la norma, con los criterios citados en el capítulo, en inglés</small></a><a class="vid" href="https://developer.mozilla.org/es/docs/Web/HTML/Element/dialog" target="_blank" rel="noopener"><code>&lt;dialog&gt;</code>: el elemento de diálogo <small>la referencia de MDN: <code>showModal()</code>, el evento <code>cancel</code> y la accesibilidad</small></a><a class="vid" href="https://github.com/dequelabs/axe-core" target="_blank" rel="noopener">axe-core <small>el motor de reglas, su lista de reglas y cómo integrarlo en las pruebas, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const PEDIDOS=[['59530','pagado','48.90'],['59521','entregado','173.70'],['59540','cancelado','119.60']];
+  const ar={boton:false,entra:false,inerte:false,vuelve:false,visible:false};
+  let foco='barra', dialogo=null, cancelado=false, hist=[];
+  function focosPagina(){
+    const l=['filtro'];
+    if(ar.boton) PEDIDOS.forEach(p=>l.push('c'+p[0]));
+    return l;
+  }
+  function orden(){
+    if(dialogo && ar.inerte) return ['no','si'];
+    let l=focosPagina();
+    if(dialogo) l=l.concat(['no','si']);
+    return l;
+  }
+  const nombre=id=>({barra:'la barra de direcciones del navegador',inicio:'el principio de la página (nada enfocado)',filtro:'el filtro «Estado»',no:'«No, volver»',si:'«Sí, cancelar el pedido»'}[id]||('«Cancelar» del pedido '+id.slice(1)));
+  function anotar(txt,clase){hist.push({txt,clase:clase||''});}
+  function tecla(k){
+    if(k==='reini'){foco='barra';dialogo=null;cancelado=false;hist=[];pintar();return;}
+    if(k==='tab'||k==='stab'){
+      const l=orden();
+      let i=l.indexOf(foco);
+      if(foco==='barra'||foco==='inicio'){ i = k==='tab'? -1 : l.length; }
+      else if(i<0){ i = k==='tab'? -1 : l.length; }
+      let j = k==='tab'? i+1 : i-1;
+      if(dialogo && ar.inerte){ j=(j+l.length)%l.length; foco=l[j]; }
+      else if(j>=l.length||j<0){ foco='barra'; }
+      else foco=l[j];
+      let txt=(k==='tab'?'Tab':'Mayús+Tab')+' → '+nombre(foco), cl='';
+      if(dialogo && (foco==='filtro'||foco[0]==='c')){ txt+=' (detrás del diálogo: no se ve dónde está)'; cl='mal'; }
+      if(!dialogo && foco==='barra' && !ar.boton){ txt+=' (se saltó los «Cancelar»: no se pueden enfocar)'; cl='mal'; }
+      anotar(txt,cl);
+    } else if(k==='enter'){
+      if(foco[0]==='c' && !dialogo){
+        dialogo=foco.slice(1);
+        if(ar.entra){ foco='no'; anotar('Enter → se abre el diálogo y el foco va a «No, volver»','bien'); }
+        else anotar('Enter → se abre el diálogo, pero el foco se queda en '+nombre(foco)+', detrás','mal');
+      } else if(foco==='no' && dialogo){ cerrar('«No, volver»'); }
+      else if(foco==='si' && dialogo){ cancelado=dialogo; anotar('Enter → el pedido '+dialogo+' quedó cancelado','bien'); cerrar(null); }
+      else if(foco==='filtro'){ anotar('Enter en el filtro: se abre la lista de estados (las flechas la recorren)'); }
+      else anotar('Enter → no pasa nada: el foco está en '+nombre(foco));
+    } else if(k==='esc'){
+      if(dialogo) cerrar('Escape'); else anotar('Escape → no hay nada que cerrar');
+    }
+    pintar();
+  }
+  function cerrar(como){
+    const p=dialogo; dialogo=null;
+    if(ar.vuelve && ar.boton){ foco='c'+p; anotar((como?como+' → ':'')+'el diálogo se cierra y el foco vuelve al «Cancelar» del '+p,'bien'); }
+    else { foco='inicio'; anotar((como?como+' → ':'')+'el diálogo se cierra y el foco cae al principio de la página','mal'); }
+  }
+  function cls(id,base){
+    let c=base;
+    if(foco===id){ c+= ar.visible? ' f9l1-foco' : ''; }
+    return c;
+  }
+  function pintar(){
+    const filas=PEDIDOS.map(p=>{
+      const est=(cancelado===p[0])?'cancelado':p[1];
+      const ctl=ar.boton?'<span class="'+cls('c'+p[0],'f9l1-el')+'">Cancelar</span>':'<span class="f9l1-el f9l1-txt">Cancelar</span>';
+      return '<div class="f9l1-fila"><span class="f9l1-num">'+p[0]+'</span><span class="f9l1-estado">'+est+'</span><span class="f9l1-num">'+p[2]+'</span>'+ctl+'</div>';
+    }).join('');
+    let html='<div class="'+cls('barra','f9l1-barra')+'">localhost:5173 (barra del navegador)</div>'+
+      '<div style="margin-bottom:6px">Estado <span class="'+cls('filtro','f9l1-el')+'">Todos ▾</span></div>'+filas;
+    if(dialogo){
+      html+='<div class="f9l1-velo"></div><div class="f9l1-dlg"><b>Cancelar el pedido '+dialogo+'</b><p>Se avisará a la persona que lo compró.</p><div class="f9l1-bs"><span class="'+cls('no','f9l1-el')+'">No, volver</span><span class="'+cls('si','f9l1-el')+'">Sí, cancelar el pedido</span></div></div>';
+    }
+    $('#f9l1-pant').innerHTML=html;
+    $('#f9l1-hist').innerHTML=hist.slice(-12).map(h=>'<li class="'+h.clase+'">'+h.txt+'</li>').join('');
+    const h=$('#f9l1-hist'); h.scrollTop=h.scrollHeight;
+    let txt='<b>Foco:</b> '+nombre(foco)+(ar.visible||foco==='barra'?'':' <span style="color:var(--warm)">(sin contorno: en la pantalla no se ve)</span>')+'. ';
+    const faltan=Object.keys(ar).filter(k=>!ar[k]).length;
+    if(cancelado && faltan===0) txt+='Cancelaste el pedido '+cancelado+' solo con el teclado y el foco nunca se perdió: así se comporta el panel del capítulo.';
+    else if(cancelado) txt+='Lograste cancelar el pedido '+cancelado+', pero quedan '+faltan+' arreglo'+(faltan===1?'':'s')+' sin marcar: revisa el historial en naranja.';
+    else if(!ar.boton) txt+='Con «Cancelar» hecho de texto, Tab pasa del filtro a la barra del navegador: con el teclado no hay forma de abrir el diálogo.';
+    else if(dialogo && !ar.entra && foco!=='no' && foco!=='si') txt+='El diálogo está abierto, pero el foco sigue detrás: quien usa el teclado no sabe que hay un diálogo.';
+    else if(dialogo && !ar.inerte) txt+='Prueba Tab varias veces dentro del diálogo: sin inerte, el foco se va a la tabla tapada.';
+    else txt+='Intenta cancelar el pedido 59530: Tab hasta su «Cancelar», Enter, Tab hasta «Sí» y Enter.';
+    $('#f9l1-out').innerHTML=txt;
+  }
+  raiz.querySelector('.f9l1-teclas').addEventListener('click',e=>{const b=e.target.closest('button');if(b) tecla(b.dataset.k);});
+  $('#f9l1-arr').addEventListener('change',e=>{const c=e.target.closest('input');if(!c)return; ar[c.dataset.a]=c.checked; if(!ar.boton && foco[0]==='c') foco='barra'; pintar();});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const VERS={1:{rol:false,foco:false,inerte:false,vuelve:false,desc:false,viva:false},
+              2:{rol:true,foco:false,inerte:false,vuelve:false,desc:false,viva:false},
+              3:{rol:true,foco:true,inerte:true,vuelve:true,desc:false,viva:false},
+              4:{rol:true,foco:true,inerte:true,vuelve:true,desc:true,viva:true}};
+  const TITULO='Cancelar el pedido 59530';
+  const DESC='Se avisará a la persona que lo compró. El total de 48.90 USD se reembolsa con el mismo medio de pago.';
+  let v=1, abierto=false, foco='a59530', cancelado=false, voz=[], t=0;
+  const NODOS={a59530:'Acciones del pedido 59530',a59521:'Acciones del pedido 59521',a59540:'Acciones del pedido 59540',no:'No, volver',si:'Sí, cancelar el pedido',barra:'(barra del navegador)',inicio:'Pedidos'};
+  function decir(txt){ t++; voz.push({t,txt}); }
+  function anunciar(id,entrando){
+    const c=VERS[v];
+    if(id==='barra'){ decir('«Barra de direcciones» (fuera de la página)'); return; }
+    if(id==='inicio'){ decir('«Pedidos, documento» (el foco cayó al principio de la página)'); return; }
+    if(id[0]==='a'){ decir('«'+NODOS[id]+', botón de menú, contraído»'); return; }
+    let pre='';
+    if(entrando && c.rol) pre=TITULO+', diálogo. '+(c.desc?DESC+' ':'');
+    decir('«'+pre+NODOS[id]+', botón»');
+  }
+  function orden(){
+    const c=VERS[v];
+    if(abierto && c.inerte) return ['no','si','barra'];
+    const l=['a59530','a59521','a59540'];
+    return abierto ? l.concat(['no','si','barra']) : l.concat(['barra']);
+  }
+  function paso(p){
+    const c=VERS[v];
+    if(p==='reini'){ abierto=false; foco='a59530'; cancelado=false; voz=[]; t=0; pintar(); return; }
+    if(p==='abrir'){
+      if(abierto){ decir('(el diálogo ya está abierto)'); }
+      else { abierto=true; if(c.foco){ foco='no'; anunciar('no',true); } else decir('(silencio: el diálogo apareció, pero el foco sigue en «Acciones del pedido 59530»)'); }
+    } else if(p==='tab'){
+      const l=orden(); let i=l.indexOf(foco); if(foco==='inicio') i=-1;
+      const antes=foco; foco=l[(i+1)%l.length];
+      const entra=(foco==='no'||foco==='si')&&!(antes==='no'||antes==='si');
+      anunciar(foco,entra);
+    } else if(p==='enter'){
+      if(foco==='si'&&abierto){ cancelado=true; cerrar(); }
+      else if(foco==='no'&&abierto){ cerrar(); }
+      else if(foco[0]==='a'){ decir('(se abre el menú de acciones; para este laboratorio usa «Abrir el diálogo»)'); }
+      else decir('(Enter: no pasa nada aquí)');
+    } else if(p==='esc'){
+      if(abierto && c.inerte) cerrar(); else if(abierto) decir('(Escape: un <div> no se cierra solo; nadie programó la tecla)'); else decir('(Escape: nada que cerrar)');
+    }
+    pintar();
+  }
+  function cerrar(){
+    const c=VERS[v]; abierto=false;
+    const estabaDentro=(foco==='no'||foco==='si');
+    if(c.vuelve){ foco='a59530'; anunciar('a59530'); }
+    else if(estabaDentro){ foco='inicio'; anunciar('inicio'); }
+    if(cancelado){
+      if(c.viva) decir('«El pedido 59530 quedó cancelado.» (región viva, cortés)');
+      else decir('(silencio: el aviso «Pedido 59530 cancelado» apareció en pantalla, pero nadie lo anuncia)');
+    }
+  }
+  function nodo(id,html,clase){
+    const c=VERS[v];
+    let cl=clase||''; if(foco===id) cl+=' f9l2-f';
+    if(abierto && c.inerte && id[0]==='a') cl+=' f9l2-inerte';
+    return '<li class="'+cl+'">'+html+'</li>';
+  }
+  function pintar(){
+    const c=VERS[v];
+    let h=nodo('inicio','<span class="f9l2-rol">documento</span> «Pedidos»');
+    ['59530','59521','59540'].forEach(n=>{ h+=nodo('a'+n,'<span class="f9l2-rol">botón</span> «Acciones del pedido '+n+'» contraído','f9l2-in'); });
+    if(abierto){
+      if(c.rol) h+=nodo('dlg','<span class="f9l2-rol">diálogo</span> «'+TITULO+'»'+(c.desc?' · descripción: «'+DESC.slice(0,32)+'…»':'')+(c.inerte?' · modal':''));
+      else h+=nodo('dlg','<span class="f9l2-rol">genérico</span> (sin nombre) · texto «'+TITULO+'»');
+      h+=nodo('no','<span class="f9l2-rol">botón</span> «No, volver»','f9l2-in');
+      h+=nodo('si','<span class="f9l2-rol">botón</span> «Sí, cancelar el pedido»','f9l2-in');
+    }
+    h+=nodo('viva',c.viva?'<span class="f9l2-rol">estado</span> (región viva) «'+(cancelado&&!abierto?'El pedido 59530 quedó cancelado.':'')+'»':'<span class="f9l2-rol">texto</span> «'+(cancelado&&!abierto?'Pedido 59530 cancelado':'')+'»');
+    $('#f9l2-arbol').innerHTML=h;
+    $('#f9l2-voz').innerHTML=voz.length?voz.map(x=>'<li><span class="f9l2-t">'+x.t+'</span><span class="'+(x.txt[0]==='('?'f9l2-mudo':'f9l2-dice')+'">'+x.txt.replace(/</g,'&lt;')+'</span></li>').join(''):'<li><span class="f9l2-mudo">(todavía nada: presiona «Abrir el diálogo»)</span></li>';
+    const vz=$('#f9l2-voz'); vz.scrollTop=vz.scrollHeight;
+    const mudos=voz.filter(x=>x.txt[0]==='('&&x.txt.indexOf('silencio')>=0).length;
+    let txt='<b>Versión '+v+'.</b> ';
+    if(v===1) txt+='Sin rol, sin nombre y sin mover el foco: el diálogo existe solo para quien lo ve. Con Tab, el foco recorre primero la tabla tapada.';
+    else if(v===2) txt+='El rol y el nombre ayudan cuando el foco llega al diálogo, pero nada lo lleva ahí: hay que adivinar que se abrió algo y buscarlo con Tab.';
+    else if(v===3) txt+='Al abrir se oye el título y el primer botón, y la tabla queda inerte. Falta la descripción (qué pasa si confirmas) y el aviso del resultado.';
+    else txt+='Se oye el título, la consecuencia, el botón y, al confirmar, el resultado, sin que el foco se mueva: es el diálogo del panel.';
+    if(mudos) txt+=' Momentos en silencio hasta ahora: '+mudos+'.';
+    $('#f9l2-out').innerHTML=txt;
+  }
+  $('#f9l2-ver').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return; $('#f9l2-ver').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); v=+b.dataset.v; abierto=false; foco='a59530'; cancelado=false; voz=[]; t=0; pintar();});
+  raiz.querySelector('.f9l2-acc').addEventListener('click',e=>{const b=e.target.closest('button');if(b) paso(b.dataset.p);});
+  pintar();
+})();
+</script>
+</body>
+</html>

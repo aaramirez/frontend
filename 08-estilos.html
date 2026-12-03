@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estilos · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="estilos">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 08 DE 13</span><h1>Estilos y sistemas de diseño</h1><p class="lede">El panel de pedidos de Tienda Ejemplo ya tiene decenas de componentes, y dos equipos acaban de descubrir que los dos llamaron .boton a su botón: el que se importó último ganó y el otro cambió de aspecto sin que nadie lo tocara. Este capítulo recorre las formas de dar estilo a una aplicación entera, del CSS global a CSS Modules, Tailwind y CSS-in-JS, con lo que pesa cada una medido en el proyecto, y termina en lo que mantiene coherente una interfaz grande: los tokens de diseño, el modo oscuro, los sistemas de diseño y un catálogo de componentes como Storybook.</p></header>
+<section><h2>El problema: CSS global en una aplicación con cientos de componentes</h2><div class="prose"><p>El panel de pedidos de Tienda Ejemplo empezó con un archivo de estilos y una pantalla. Hoy tiene la lista con su filtro, el detalle de un pedido, el formulario de pedido nuevo y la cancelación, y pronto lo va a usar todo el equipo de atención de la tienda. Olga Montoya escribió el botón discreto de cada fila de la tabla con la clase <code>.boton</code>. Meses después, otra persona hizo el botón grande del formulario y, sin saberlo, también lo llamó <code>.boton</code>. Un lunes, los botones «Ver» de la tabla amanecieron azules y enormes.</p></div><div class="analogia"><b>Imagínalo así</b><p>En la heladera compartida de una oficina, cada uno marca su botella de leche con la palabra «leche». Mientras son tres personas, alcanza. Cuando son cincuenta, alguien se toma la leche de otro, y nadie se anima a tirar la botella vieja del fondo porque no sabe de quién es. La solución no es pedir más cuidado: es que cada botella lleve el nombre de su dueño, o que cada uno tenga su propio estante.</p></div><div class="prose"><p>El problema está en la naturaleza de CSS: todas las reglas viven en un único espacio de nombres, el documento entero. Un selector <code>.boton</code> se aplica a cualquier elemento con esa clase, venga de donde venga. Cuando dos reglas tienen la misma <b>especificidad</b> (<i>specificity</i>), gana la que aparece después, y en una aplicación empaquetada «después» depende del orden en que se importaron los archivos. Cómo decide el navegador entre reglas que chocan, y qué es la cascada, está en <a href="https://aaramirez.github.io/paginas-web/temario.html" target="_blank" rel="noopener">Páginas web</a>. Aquí importa lo que pasa cuando hay cientos de componentes y varias personas escribiendo CSS a la vez. El proyecto <code>panel-ejemplo</code> reproduce el caso en <code>cap08_estilos/</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/* src/global/tabla.css (equipo A) */</span>
+<span class="ln">.boton {</span>
+<span class="ln">  background: transparent;</span>
+<span class="ln">  border: 1px solid var(--color-borde);</span>
+<span class="ln">  padding: 2px 8px;</span>
+<span class="ln">}</span>
+<span class="ln"></span>
+<span class="ln">/* src/global/formulario.css (equipo B, meses después) */</span>
+<span class="ln">.boton {</span>
+<span class="ln">  background: var(--color-accion);</span>
+<span class="ln">  border: 0;</span>
+<span class="ln">  padding: 10px 20px;</span>
+<span class="ln">  font-size: 1.1rem;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>App.jsx</code> importa primero <code>tabla.css</code> y después <code>formulario.css</code>, así que los dos botones salen con el estilo del formulario. Y ese choque es solo el síntoma más visible. Con CSS global aparecen otros tres: la <b>guerra de especificidad</b>, en la que cada arreglo agrega un selector más largo o un <code>!important</code> para ganarle al anterior; el <b>CSS muerto</b>, reglas que quizás ya nadie usa pero que nadie se anima a borrar porque no sabe qué rompería; y el <b>acoplamiento por orden</b>, en el que mover un <code>import</code> cambia el aspecto de una pantalla lejana.</p></div><figure class="fig fig-esquema" id="08-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Dos equipos, una misma clase. A la izquierda, dos archivos: tabla.css del equipo A, con un botón discreto con borde, y formulario.css del equipo B, con un botón azul y grande; los dos definen la regla punto boton. En el centro, el paquete: un solo archivo CSS donde las dos reglas quedan una debajo de la otra, en el orden de los import, y gana la última. A la derecha, la pantalla: el botón Ver de la fila y el botón Crear pedido salen los dos azules y grandes, con una marca naranja sobre Ver: esperaba un botón discreto. Abajo, los otros tres síntomas: guerra de especificidad con important, CSS muerto y acoplamiento por orden.">
+<defs>
+<marker id="f08d1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-m">FUENTES</text>
+<rect x="20" y="36" width="230" height="96" rx="8" class="caja"/>
+<text x="34" y="58" class="t t-s t-b">tabla.css · equipo A</text>
+<text x="34" y="82" class="t t-s t-mono">.boton {</text>
+<text x="46" y="100" class="t t-s t-mono">background: transparent;</text>
+<text x="46" y="118" class="t t-s t-mono">padding: 2px 8px; }</text>
+<rect x="20" y="148" width="230" height="96" rx="8" class="caja"/>
+<text x="34" y="170" class="t t-s t-b">formulario.css · equipo B</text>
+<text x="34" y="194" class="t t-s t-mono">.boton {</text>
+<text x="46" y="212" class="t t-s t-mono">background: azul;</text>
+<text x="46" y="230" class="t t-s t-mono">padding: 10px 20px; }</text>
+<path d="M250 84C280 84 280 120 318 128" class="ln" marker-end="url(#f08d1-a)"/>
+<path d="M250 196C280 196 280 170 318 162" class="ln" marker-end="url(#f08d1-a)"/>
+<text x="330" y="24" class="t t-xs t-m">EL PAQUETE (UN SOLO CSS)</text>
+<rect x="320" y="36" width="250" height="208" rx="8" class="caja"/>
+<text x="334" y="60" class="t t-s t-m">en el orden de los import:</text>
+<rect x="334" y="74" width="222" height="56" rx="5" class="caja apagado"/>
+<text x="346" y="96" class="t t-s t-mono t-m">1. .boton { transparent;</text>
+<text x="346" y="116" class="t t-s t-mono t-m">   2px 8px }  ← pierde</text>
+<rect x="334" y="140" width="222" height="56" rx="5" class="c-red"/>
+<text x="346" y="162" class="t t-s t-mono k-red">2. .boton { azul;</text>
+<text x="346" y="182" class="t t-s t-mono k-red">   10px 20px }  ← gana</text>
+<text x="334" y="226" class="t t-s t-m">misma especificidad: gana la última</text>
+<path d="M570 140H618" class="ln" marker-end="url(#f08d1-a)"/>
+<text x="630" y="24" class="t t-xs t-m">LA PANTALLA</text>
+<rect x="620" y="36" width="260" height="208" rx="8" class="caja"/>
+<text x="636" y="62" class="t t-s t-m">fila del pedido 59521</text>
+<rect x="636" y="74" width="120" height="40" rx="5" class="c-red" style="stroke-width:2"/>
+<text x="696" y="99" class="t t-b k-red" text-anchor="middle">Ver</text>
+<rect x="630" y="68" width="132" height="52" rx="8" style="fill:none;stroke:var(--warm);stroke-width:2;stroke-dasharray:5 4"/>
+<text x="772" y="88" class="t t-s" style="fill:var(--warm)">esperaba un</text>
+<text x="772" y="104" class="t t-s" style="fill:var(--warm)">botón discreto</text>
+<text x="636" y="150" class="t t-s t-m">formulario de pedido nuevo</text>
+<rect x="636" y="162" width="190" height="44" rx="5" class="c-red" style="stroke-width:2"/>
+<text x="731" y="189" class="t t-b k-red" text-anchor="middle">Crear pedido</text>
+<text x="20" y="290" class="t t-xs t-m">LOS OTROS SÍNTOMAS DEL CSS GLOBAL</text>
+<rect x="20" y="302" width="276" height="96" rx="8" class="caja"/>
+<text x="36" y="326" class="t t-s t-b">Guerra de especificidad</text>
+<text x="36" y="348" class="t t-s">cada arreglo agrega un selector</text>
+<text x="36" y="366" class="t t-s">más largo o un</text>
+<text x="36" y="384" class="t t-s t-mono">!important</text>
+<rect x="312" y="302" width="276" height="96" rx="8" class="caja"/>
+<text x="328" y="326" class="t t-s t-b">CSS muerto</text>
+<text x="328" y="348" class="t t-s">reglas que quizás nadie usa y</text>
+<text x="328" y="366" class="t t-s">que nadie se anima a borrar</text>
+<rect x="604" y="302" width="276" height="96" rx="8" class="caja"/>
+<text x="620" y="326" class="t t-s t-b">Acoplamiento por orden</text>
+<text x="620" y="348" class="t t-s">mover un import cambia el</text>
+<text x="620" y="366" class="t t-s">aspecto de una pantalla lejana</text>
+</svg></div><figcaption><b>Dos equipos, una misma clase.</b> A la izquierda, dos archivos: <code>tabla.css</code> (equipo A, botón discreto con borde) y <code>formulario.css</code> (equipo B, botón azul y grande), los dos con la regla <code>.boton</code>. En el centro, el paquete: un solo archivo CSS donde las dos reglas quedan una debajo de la otra, en el orden de los <code>import</code>. A la derecha, la pantalla: el botón «Ver» de la fila y el botón «Crear pedido», los dos azules y grandes, con una marca naranja sobre «Ver»: «esperaba un botón discreto». Abajo, los otros tres síntomas en tres recuadros: guerra de especificidad (<code>!important</code>), CSS muerto y acoplamiento por orden.</figcaption></figure><div class="prose"><p>La primera respuesta de la industria fueron las <b>convenciones de nombres</b>. La más conocida es <b>BEM</b> (<i>Block, Element, Modifier</i>, bloque, elemento y modificador), que nació en la empresa rusa de buscadores Yandex: cada clase lleva el nombre de su bloque, <code>.tabla-pedidos__boton--discreto</code>, y así es poco probable que dos equipos elijan el mismo. Funciona, pero depende de la disciplina de todos y nadie la verifica: un descuido y vuelve el choque. Las técnicas de este capítulo hacen que la herramienta garantice lo que la convención solo pide.</p></div></section>
+<section><h2>CSS Modules y el alcance por componente</h2><div class="prose"><p>Un <b>CSS Module</b> (módulo de CSS) es un archivo de CSS común en el que cada clase es <b>local</b> al archivo: la herramienta de construcción le cambia el nombre por uno único y le entrega al JavaScript un objeto con la traducción. Es la botella con el nombre de su dueño, puesto automáticamente. La idea se publicó en 2015 como una especificación abierta, y Vite la trae incorporada: cualquier archivo que termine en <code>.module.css</code> se trata como un módulo, sin instalar nada. El botón del panel queda así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/* src/componentes/Boton.module.css (resumido) */</span>
+<span class="ln">.boton {</span>
+<span class="ln">  font: inherit;</span>
+<span class="ln">  border-radius: var(--boton-radio);</span>
+<span class="ln">  padding: var(--boton-relleno);</span>
+<span class="ln">}</span>
+<span class="ln">.primario {</span>
+<span class="ln">  background: var(--boton-fondo);</span>
+<span class="ln">  color: var(--boton-texto);</span>
+<span class="ln">}</span>
+<span class="ln">.secundario {</span>
+<span class="ln">  background: transparent;</span>
+<span class="ln">  color: var(--color-accion);</span>
+<span class="ln">  border-color: var(--color-borde);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">// src/componentes/Boton.jsx</span>
+<span class="ln">import estilos from "./Boton.module.css";</span>
+<span class="ln"></span>
+<span class="ln">export default function Boton({ variante = "primario", children, ...resto }) {</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;button type="button" className={`${estilos.boton} ${estilos[variante]}`} {...resto}&gt;</span>
+<span class="ln">      {children}</span>
+<span class="ln">    &lt;/button&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>estilos.boton</code> no vale <code>"boton"</code>: en el paquete de producción del proyecto vale <code>"_boton_1eq0c_2"</code>, y <code>estilos.primario</code>, <code>"_primario_1eq0c_10"</code>. El sufijo sale de un resumen del nombre del archivo, así que otra clase <code>.boton</code> en otro módulo recibe otro nombre, y las dos conviven sin enterarse. El CSS que se escribe sigue siendo CSS: las mismas propiedades, las mismas variables, las mismas herramientas del navegador. Lo único que cambia es el alcance. Para lo poco que sí debe ser global, como el estilo del <code>body</code>, se usa un archivo común sin <code>.module</code>, o el selector <code>:global(...)</code> dentro del módulo.</p></div><figure class="fig fig-flujo" id="08-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:780px" role="img" aria-label="Cómo Vite convierte un CSS Module. Uno: Boton.module.css con las clases boton, primario y secundario. Dos: Vite ve el sufijo .module.css y renombra cada clase con un resumen del archivo: _boton_1eq0c_2, _primario_1eq0c_10 y _secundario_1eq0c_14. Tres: dos salidas; arriba, el CSS del paquete con los nombres nuevos; abajo, el objeto que recibe Boton.jsx al importar el módulo, con boton igual a _boton_1eq0c_2 y primario igual a _primario_1eq0c_10. Cuatro: en el DOM, un button con las clases _boton_1eq0c_2 y _primario_1eq0c_10. Aparte, en gris, otro módulo, Insignia.module.css, con su clase convertida en _insignia_vbixw_1: ningún choque posible.">
+<defs>
+<marker id="f08d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="15" y="40" width="190" height="150" rx="8" class="caja"/>
+<text x="110" y="64" class="t t-s t-b" text-anchor="middle">① Boton.module.css</text>
+<text x="30" y="96" class="t t-s t-mono">.boton { … }</text>
+<text x="30" y="120" class="t t-s t-mono">.primario { … }</text>
+<text x="30" y="144" class="t t-s t-mono">.secundario { … }</text>
+<text x="30" y="174" class="t t-s t-m">CSS común y corriente</text>
+<path d="M205 115H233" class="ln" marker-end="url(#f08d2-a)"/>
+<rect x="235" y="40" width="190" height="150" rx="8" class="c-tra"/>
+<text x="330" y="64" class="t t-s t-b k-tra" text-anchor="middle">② Vite</text>
+<text x="330" y="92" class="t t-s k-tra" text-anchor="middle">ve el sufijo .module.css</text>
+<text x="330" y="112" class="t t-s k-tra" text-anchor="middle">y renombra cada clase:</text>
+<text x="330" y="136" class="t t-s t-mono k-tra" text-anchor="middle">_[clase]_[resumen]_[n]</text>
+<text x="330" y="166" class="t t-s k-tra" text-anchor="middle">igual en desarrollo y</text>
+<text x="330" y="182" class="t t-s k-tra" text-anchor="middle">en el paquete</text>
+<path d="M425 90C445 90 445 70 463 70" class="ln" marker-end="url(#f08d2-a)"/>
+<path d="M425 140C445 140 445 170 463 170" class="ln" marker-end="url(#f08d2-a)"/>
+<text x="470" y="24" class="t t-xs t-m">③ DOS SALIDAS</text>
+<rect x="465" y="36" width="230" height="74" rx="8" class="caja"/>
+<text x="478" y="56" class="t t-s t-b">el CSS del paquete</text>
+<text x="478" y="76" class="t t-s t-mono">._boton_1eq0c_2 { … }</text>
+<text x="478" y="96" class="t t-s t-mono">._primario_1eq0c_10 { … }</text>
+<rect x="465" y="126" width="230" height="92" rx="8" class="caja"/>
+<text x="478" y="146" class="t t-s t-b">lo que recibe Boton.jsx</text>
+<text x="478" y="166" class="t t-s t-mono">{ boton: "_boton_1eq0c_2",</text>
+<text x="478" y="184" class="t t-s t-mono">  primario: "_primario_1eq…",</text>
+<text x="478" y="202" class="t t-s t-mono">  secundario: "…" }</text>
+<path d="M695 140H723" class="ln" marker-end="url(#f08d2-a)"/>
+<rect x="725" y="80" width="160" height="120" rx="8" class="caja"/>
+<text x="805" y="104" class="t t-s t-b" text-anchor="middle">④ en el DOM</text>
+<text x="740" y="130" class="t t-s t-mono">&lt;button class=</text>
+<text x="740" y="148" class="t t-s t-mono">"_boton_1eq0c_2</text>
+<text x="740" y="166" class="t t-s t-mono"> _primario_1eq0c_10"&gt;</text>
+<rect x="15" y="250" width="870" height="120" rx="10" class="caja apagado"/>
+<text x="35" y="276" class="t t-s t-b t-m">Otro módulo del mismo proyecto</text>
+<text x="35" y="302" class="t t-s t-mono t-m">Insignia.module.css   .insignia { … }   →   ._insignia_vbixw_1 { … }</text>
+<text x="35" y="328" class="t t-s t-m">Cada archivo recibe su propio resumen. Aunque otro equipo escriba .boton en otro módulo,</text>
+<text x="35" y="346" class="t t-s t-m">su nombre final será distinto: ningún choque posible, sin convenciones que recordar.</text>
+</svg></div><figcaption><b>Cómo Vite convierte un CSS Module.</b> De izquierda a derecha. ① <code>Boton.module.css</code> con las clases <code>.boton</code>, <code>.primario</code> y <code>.secundario</code>. ② Vite ve el sufijo <code>.module.css</code> y renombra cada clase con un resumen del archivo: <code>._boton_1eq0c_2</code>, <code>._primario_1eq0c_10</code>, <code>._secundario_1eq0c_14</code>. ③ Dos salidas: arriba, el CSS del paquete con los nombres nuevos; abajo, el objeto que recibe <code>Boton.jsx</code> al importar el módulo, <code>{ boton: "_boton_1eq0c_2", primario: "_primario_1eq0c_10", … }</code>. ④ En el DOM, <code>&lt;button class="_boton_1eq0c_2 _primario_1eq0c_10"&gt;</code>. A la derecha, en gris, otro módulo, <code>Insignia.module.css</code>, con su propia clase convertida en <code>._insignia_vbixw_1</code>: ningún choque posible.</figcaption></figure><div class="prose"><p>Los CSS Modules son la opción más conservadora y la más barata: no agregan nada al JavaScript del navegador, no exigen aprender una sintaxis nueva y funcionan igual en React, Vue o Svelte. Vue y Svelte, de hecho, tienen su propia versión incorporada: el bloque <code>&lt;style scoped&gt;</code> de un componente de Vue y el <code>&lt;style&gt;</code> de un componente de Svelte, que es local por defecto, como se vio en el <a href="07-angular-vue-svelte.html">capítulo 7</a>. Angular hace lo mismo con el <b>encapsulamiento de vista</b> (<i>view encapsulation</i>) de sus componentes. El navegador también va en esa dirección por su cuenta, con la regla <code>@scope</code> de CSS y con el Shadow DOM de los Web Components, que cuenta <a href="https://aaramirez.github.io/aplicaciones-web/13-despues-de-react.html" target="_blank" rel="noopener">Aplicaciones web, cap. 13</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El choque de <code>.boton</code> y los nombres que inventa CSS Modules</h3></div><p>Vas a levantar la pantalla del capítulo, que tiene en la misma página los dos botones globales que chocan y el panel hecho con CSS Modules y tokens, y a mirarla con las herramientas de desarrollador. Necesitas Node 22.18 o más nuevo y el proyecto <code>panel-ejemplo</code> con su <code>npm install</code> hecho (las instrucciones de descarga están en el <a href="01-frontend-moderno.html">capítulo 1</a>). Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run cap08_estilos</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite cap08_estilos --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Las pruebas deberían terminar con <code>Tests  8 passed (8)</code>. Después abre <code>http://localhost:5173</code>.</span></li><li><span>En la sección 1, haz clic derecho sobre el botón «Ver (fila de la tabla)» y elige «Inspeccionar». En el panel <b>Estilos</b> (<i>Styles</i>) de la pestaña <b>Elementos</b> (<i>Elements</i>), mira las dos reglas <code>.boton</code> y cuál está tachada.</span></li><li><span>En la sección 2, inspecciona un botón «Ver» y mira su atributo <code>class</code>.</span></li><li><span>Toca «Modo oscuro» y mira el atributo <code>data-tema</code> de la etiqueta <code>&lt;html&gt;</code>. Selecciona <code>&lt;html&gt;</code> y busca en <b>Estilos</b> las variables <code>--color-accion</code> y <code>--color-fondo</code>.</span></li><li><span>Detén el servidor con Ctrl+C y arma el paquete con <code>npx vite build cap08_estilos --config vite.config.js</code>. Abre el <code>.css</code> de <code>cap08_estilos/dist/assets/</code> en un editor y busca <code>boton</code>.</span></li></ol><p><b>Qué observar:</b> los dos botones de la sección 1 tienen <code>class="boton"</code> y salen iguales; en <b>Estilos</b>, la regla de <code>tabla.css</code> aparece tachada debajo de la de <code>formulario.css</code>, que ganó solo por importarse después. Los botones de la sección 2 tienen dos clases, <code>_boton_1eq0c_2</code> y <code>_secundario_1eq0c_14</code>, los mismos nombres que tendrá el paquete. En modo oscuro, <code>data-tema="oscuro"</code> hace que <code>--color-accion</code> pase de <code>var(--azul-600)</code> a <code>var(--azul-300)</code>, y todos los componentes cambian sin que su CSS se toque. En el paquete, las reglas de los módulos aparecen como <code>._boton_1eq0c_2</code> y las globales siguen siendo <code>.boton</code>.</p></div></section>
+<section><h2>Tailwind y las clases utilitarias</h2><div class="prose"><p><b>Tailwind CSS</b> propone lo contrario de ponerle un nombre a cada cosa: no nombrar nada. En lugar de escribir una clase <code>.boton</code> con seis propiedades, se combinan en el marcado <b>clases utilitarias</b> (<i>utility classes</i>), cada una con una sola propiedad: <code>px-3</code> es el relleno horizontal, <code>rounded-md</code> el borde redondeado, <code>bg-accion</code> el fondo con el color de acción. Lo creó Adam Wathan; su primera versión es de noviembre de 2017 y la 4.0, una reescritura, salió el 22 de enero de 2025. El mismo botón del panel:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;button</span>
+<span class="ln">  type="button"</span>
+<span class="ln">  className="bg-accion text-white rounded-md px-3 py-2 cursor-pointer hover:bg-accion-oscuro"</span>
+<span class="ln">&gt;</span>
+<span class="ln">  Crear pedido</span>
+<span class="ln">&lt;/button&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/* tailwind.css */</span>
+<span class="ln">@import "tailwindcss";</span>
+<span class="ln"></span>
+<span class="ln">@theme {</span>
+<span class="ln">  --color-accion: #2457c5;</span>
+<span class="ln">  --color-accion-oscuro: #1b4396;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Desde la versión 4, Tailwind se configura en el propio CSS: el bloque <code>@theme</code> declara los valores del diseño (colores, espaciados, fuentes) y cada uno se convierte en una variable de CSS y en una familia de clases; <code>--color-accion</code> habilita <code>bg-accion</code>, <code>text-accion</code> y <code>border-accion</code>. Con Vite se usa su plugin, <code>@tailwindcss/vite</code>. Al empaquetar, Tailwind <b>recorre los archivos del proyecto</b> buscando palabras que parezcan clases suyas y genera el CSS solo de las que encontró, así que el CSS crece con las utilidades que se usan, no con la cantidad de componentes.</p></div><figure class="fig fig-flujo" id="08-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:780px" role="img" aria-label="Cómo Tailwind genera solo lo que usas. Uno: los archivos del proyecto, tailwind.jsx, styled.jsx y global.jsx, con palabras resaltadas: bg-accion, px-3, rounded-md y también la palabra border, que aparece en el CSS de styled.jsx. Dos: el motor de Tailwind recorre el texto y busca candidatos. Tres: los cruza con el bloque theme y con su catálogo de utilidades. Cuatro: el CSS de salida en capas, con su tamaño medido en el proyecto: la hoja base preflight, unos 3,7 kilobytes; las variables del tema que se usan, 0,5 kilobytes; y las utilidades encontradas, 0,4 kilobytes, entre ellas punto border, generada por una palabra que no era una clase. Advertencia: un nombre armado por partes, como bg- más una variable, no aparece completo en el texto y no se genera.">
+<defs>
+<marker id="f08d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-m">① LOS ARCHIVOS DEL PROYECTO</text>
+<rect x="20" y="36" width="260" height="76" rx="8" class="caja"/>
+<text x="32" y="56" class="t t-s t-b">tailwind.jsx</text>
+<text x="32" y="78" class="t t-s t-mono">className="<tspan class="k-tra t-b">bg-accion</tspan> <tspan class="k-tra t-b">px-3</tspan></text>
+<text x="32" y="96" class="t t-s t-mono">  <tspan class="k-tra t-b">rounded-md</tspan> <tspan class="k-tra t-b">py-2</tspan> …"</text>
+<rect x="20" y="122" width="260" height="62" rx="8" class="caja"/>
+<text x="32" y="142" class="t t-s t-b">styled.jsx (otra técnica)</text>
+<text x="32" y="164" class="t t-s t-mono">  <tspan style="fill:var(--warm);font-weight:700">border</tspan>: 0;</text>
+<rect x="20" y="194" width="260" height="50" rx="8" class="caja apagado"/>
+<text x="32" y="224" class="t t-s t-m">global.jsx, modulos.jsx…</text>
+<path d="M280 140H318" class="ln" marker-end="url(#f08d3-a)"/>
+<rect x="320" y="70" width="180" height="140" rx="8" class="c-tra"/>
+<text x="410" y="94" class="t t-s t-b k-tra" text-anchor="middle">② motor de Tailwind</text>
+<text x="410" y="122" class="t t-s k-tra" text-anchor="middle">recorre el texto y</text>
+<text x="410" y="140" class="t t-s k-tra" text-anchor="middle">junta candidatos</text>
+<text x="410" y="166" class="t t-s k-tra" text-anchor="middle">③ los cruza con</text>
+<text x="410" y="184" class="t t-s t-mono k-tra" text-anchor="middle">@theme y su catálogo</text>
+<path d="M500 140H538" class="ln" marker-end="url(#f08d3-a)"/>
+<text x="545" y="24" class="t t-xs t-m">④ EL CSS DE SALIDA (5,00 kB)</text>
+<rect x="540" y="36" width="340" height="96" rx="8" class="caja"/>
+<text x="554" y="58" class="t t-s t-b">@layer base · preflight</text>
+<text x="866" y="58" class="t t-s t-mono" text-anchor="end">3,7 kB</text>
+<rect x="554" y="70" width="312" height="14" rx="3" class="c-tra"/>
+<text x="554" y="110" class="t t-s t-m">normaliza márgenes, listas y botones</text>
+<text x="554" y="124" class="t t-s t-m">del navegador</text>
+<rect x="540" y="142" width="340" height="56" rx="8" class="caja"/>
+<text x="554" y="164" class="t t-s t-b">@layer theme · variables usadas</text>
+<text x="866" y="164" class="t t-s t-mono" text-anchor="end">0,5 kB</text>
+<rect x="554" y="176" width="44" height="12" rx="3" class="c-tra"/>
+<rect x="540" y="208" width="340" height="110" rx="8" class="caja"/>
+<text x="554" y="230" class="t t-s t-b">@layer utilities · lo encontrado</text>
+<text x="866" y="230" class="t t-s t-mono" text-anchor="end">0,4 kB</text>
+<rect x="554" y="240" width="36" height="12" rx="3" class="c-tra"/>
+<text x="554" y="274" class="t t-s t-mono">.bg-accion .px-3 .py-2 .rounded-md</text>
+<text x="554" y="292" class="t t-s t-mono">.text-white .cursor-pointer</text>
+<text x="554" y="310" class="t t-s t-mono" style="fill:var(--warm);font-weight:700">.border  ← nadie la usa</text>
+<rect x="20" y="346" width="860" height="66" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="38" y="372" class="t t-s t-b" style="fill:var(--warm)">Tailwind busca palabras, no entiende el código.</text>
+<text x="38" y="394" class="t t-s" style="fill:var(--warm)">Una clase armada por partes (bg- más el valor de una variable) nunca aparece completa en el texto, así que no se genera.</text>
+</svg></div><figcaption><b>Cómo Tailwind genera solo lo que usas.</b> ① Los archivos del proyecto (<code>tailwind.jsx</code>, <code>styled.jsx</code>, <code>global.jsx</code>…), con palabras resaltadas: <code>bg-accion</code>, <code>px-3</code>, <code>rounded-md</code> y también la palabra <code>border</code>, que aparece en otro archivo. ② El motor de Tailwind recorre el texto y busca candidatos. ③ Los cruza con el <code>@theme</code> y con su catálogo de utilidades. ④ El CSS de salida, en tres capas con su tamaño medido en el proyecto: la hoja base (<i>preflight</i>, unos 3,7 kB), las variables del tema que se usan (0,5 kB) y las utilidades encontradas (0,4 kB), entre ellas <code>.border</code>, generada por una palabra que no era una clase. Abajo, una advertencia: un nombre armado por partes, como <code>bg-</code> más una variable, no aparece completo en el texto y no se genera.</figcaption></figure><div class="prose"><p>El proyecto tiene una carpeta opcional, <code>cap08_estilos/tecnicas/</code>, con el mismo botón hecho con cada técnica, y al empaquetarla se ve qué genera Tailwind. De los 5,00 kB de su CSS, unos 3,7 kB son la <b>hoja base</b> (<i>preflight</i>), un conjunto de reglas que normaliza los estilos por defecto de los navegadores (márgenes, listas, botones); las utilidades del botón ocupan unos 0,4 kB. Y aparece una sorpresa: una regla <code>.border</code> que el botón no usa. Tailwind la generó porque la palabra <code>border</code> aparece en otros archivos del proyecto, por ejemplo en el CSS de <code>styled.jsx</code> y de <code>global.css</code>. Esa es la contracara de recorrer el texto: no entiende el código, busca palabras. Por la misma razón, un nombre de clase armado por partes, como <code>bg-${color}</code>, no se genera nunca: la clase tiene que aparecer completa en algún archivo.</p><p>Las ventajas que defienden sus usuarios son concretas: no hay que inventar nombres, no queda CSS muerto (si se borra el componente, sus clases dejan de generarse), los valores salen de una escala acotada en lugar de números sueltos, y se puede cambiar el estilo sin saltar a otro archivo. La crítica también: el marcado se llena de clases largas, la misma combinación se repite en muchos lugares y quien lee tiene que traducir abreviaturas. La respuesta habitual a la repetición es la misma de todo el curso: si el botón aparece en veinte lugares, se escribe una vez como componente <code>&lt;Boton&gt;</code> y las clases quedan adentro. Tailwind no reemplaza a los componentes; los necesita.</p></div></section>
+<section><h2>CSS-in-JS y su costo en ejecución</h2><div class="prose"><p>La tercera familia mueve el CSS adentro del JavaScript. Con <b>CSS-in-JS</b> (CSS en JavaScript), el estilo se escribe en el mismo archivo del componente, como una cadena o un objeto, y puede depender de sus props. La biblioteca más conocida es <b>styled-components</b>, cuya versión 1.0 salió en octubre de 2016; otra muy usada es Emotion. El botón:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import styled from "styled-components";</span>
+<span class="ln"></span>
+<span class="ln">const Boton = styled.button.attrs({ type: "button" })`</span>
+<span class="ln">  background: #2457c5;</span>
+<span class="ln">  color: #fff;</span>
+<span class="ln">  border: 0;</span>
+<span class="ln">  border-radius: 6px;</span>
+<span class="ln">  padding: 0.5rem 0.75rem;</span>
+<span class="ln">  &amp;:hover { background: #1b4396; }</span>
+<span class="ln">`;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Resolvía de una vez el alcance (cada componente recibe un nombre de clase único, como <code>sc-bdnzMm</code>), el CSS muerto (el estilo vive y muere con su componente) y los estilos dinámicos (un <code>${props =&gt; props.urgente ? … : …}</code> dentro del CSS). Por eso fue la opción de moda en React durante años. Pero cobra en el navegador lo que las otras técnicas cobran al empaquetar. Las bibliotecas clásicas de CSS-in-JS <b>inyectan estilos en tiempo de ejecución</b> (<i>runtime injection</i>): cuando un componente se dibuja, la biblioteca toma el texto del CSS, le aplica los valores de las props, calcula un resumen para el nombre de la clase y escribe la regla en una etiqueta <code>&lt;style&gt;</code> del documento.</p></div><figure class="fig fig-flujo" id="08-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:780px" role="img" aria-label="El costo de CSS-in-JS en ejecución, comparado con extraer el CSS. Carril de arriba, CSS-in-JS en ejecución con styled-components, todo en el navegador: uno, baja el JavaScript con la biblioteca, unos 26 kilobytes en el proyecto; dos, React dibuja Boton; tres, la biblioteca arma el CSS con las props; cuatro, calcula el resumen sc-bdnzMm; cinco, inserta la regla en una etiqueta style; seis, el navegador recalcula los estilos. Los pasos tres a seis se repiten cuando cambian las props. Carril de abajo, CSS extraído al empaquetar, con CSS Modules, Tailwind o vanilla-extract: en tu máquina, el CSS se genera una vez a un archivo .css; en el navegador, baja el CSS con la página y React solo pone nombres de clase. Al pie: la documentación de React no recomienda inyectar etiquetas style en ejecución.">
+<defs>
+<marker id="f08d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+<marker id="f08d4-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="10" y="12" width="880" height="180" rx="10" class="d-casa"/>
+<text x="26" y="34" class="t t-xs k-casa">CSS-IN-JS EN EJECUCIÓN (STYLED-COMPONENTS) · TODO EN EL NAVEGADOR</text>
+<rect x="26" y="50" width="128" height="78" rx="8" class="caja"/>
+<text x="90" y="72" class="t t-s t-b" text-anchor="middle">① baja el JS</text>
+<text x="90" y="92" class="t t-s" text-anchor="middle">con la biblioteca</text>
+<text x="90" y="114" class="t t-s t-mono" text-anchor="middle">+26 kB</text>
+<path d="M154 89H168" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="170" y="50" width="128" height="78" rx="8" class="caja"/>
+<text x="234" y="72" class="t t-s t-b" text-anchor="middle">② React dibuja</text>
+<text x="234" y="96" class="t t-s t-mono" text-anchor="middle">&lt;Boton&gt;</text>
+<path d="M298 89H312" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="314" y="50" width="128" height="78" rx="8" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="378" y="72" class="t t-s t-b" text-anchor="middle">③ arma el CSS</text>
+<text x="378" y="92" class="t t-s" text-anchor="middle">con las props</text>
+<path d="M442 89H456" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="458" y="50" width="128" height="78" rx="8" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="522" y="72" class="t t-s t-b" text-anchor="middle">④ resumen</text>
+<text x="522" y="96" class="t t-s t-mono" text-anchor="middle">sc-bdnzMm</text>
+<path d="M586 89H600" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="602" y="50" width="128" height="78" rx="8" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="666" y="72" class="t t-s t-b" text-anchor="middle">⑤ inserta</text>
+<text x="666" y="92" class="t t-s" text-anchor="middle">la regla en</text>
+<text x="666" y="112" class="t t-s t-mono" text-anchor="middle">&lt;style&gt;</text>
+<path d="M730 89H744" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="746" y="50" width="128" height="78" rx="8" class="caja" style="stroke:var(--warm);stroke-width:2"/>
+<text x="810" y="72" class="t t-s t-b" text-anchor="middle">⑥ el navegador</text>
+<text x="810" y="92" class="t t-s" text-anchor="middle">recalcula</text>
+<text x="810" y="112" class="t t-s" text-anchor="middle">los estilos</text>
+<path d="M810 128V160H378V134" class="ln ln-d" style="stroke:var(--warm)" marker-end="url(#f08d4-w)"/>
+<text x="460" y="178" class="t t-s" style="fill:var(--warm)">③ a ⑥ se repiten cuando cambian las props, en el hilo principal</text>
+<rect x="10" y="208" width="880" height="150" rx="10" class="d-sis"/>
+<text x="26" y="230" class="t t-xs k-sis">CSS EXTRAÍDO AL EMPAQUETAR (CSS MODULES, TAILWIND, VANILLA-EXTRACT)</text>
+<rect x="26" y="246" width="260" height="90" rx="8" class="caja"/>
+<text x="156" y="270" class="t t-s t-b" text-anchor="middle">① en tu máquina, una vez</text>
+<text x="156" y="294" class="t t-s" text-anchor="middle">el CSS se genera a</text>
+<text x="156" y="314" class="t t-s t-mono" text-anchor="middle">un archivo .css</text>
+<path d="M286 291H324" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="326" y="246" width="260" height="90" rx="8" class="caja"/>
+<text x="456" y="270" class="t t-s t-b" text-anchor="middle">② en el navegador</text>
+<text x="456" y="294" class="t t-s" text-anchor="middle">baja el CSS con la página</text>
+<text x="456" y="314" class="t t-s t-mono" text-anchor="middle">(0,16 kB el botón)</text>
+<path d="M586 291H624" class="ln" marker-end="url(#f08d4-a)"/>
+<rect x="626" y="246" width="248" height="90" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="750" y="270" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">③ React solo pone</text>
+<text x="750" y="294" class="t t-s" text-anchor="middle" style="fill:var(--good)">nombres de clase:</text>
+<text x="750" y="314" class="t t-s" text-anchor="middle" style="fill:var(--good)">ningún trabajo extra</text>
+<text x="20" y="390" class="t t-s t-m">La documentación de React (useInsertionEffect) no recomienda inyectar etiquetas &lt;style&gt; en ejecución:</text>
+<text x="20" y="410" class="t t-s t-m">obliga al navegador a recalcular estilos mucho más seguido. Recomienda archivos CSS y estilos en línea para lo dinámico.</text>
+</svg></div><figcaption><b>El costo de CSS-in-JS en ejecución, comparado con extraer el CSS.</b> Dos carriles. Arriba, «CSS-in-JS en ejecución (styled-components)», en el navegador: ① baja el JavaScript con la biblioteca (unos 26 kB en el proyecto) → ② React dibuja <code>&lt;Boton&gt;</code> → ③ la biblioteca arma el CSS con las props → ④ calcula el resumen <code>sc-bdnzMm</code> → ⑤ inserta la regla en una etiqueta <code>&lt;style&gt;</code> → ⑥ el navegador recalcula los estilos. Los pasos ③ a ⑥ se repiten cuando cambian las props. Abajo, «CSS extraído al empaquetar (CSS Modules, Tailwind, vanilla-extract)»: en tu máquina, ① el CSS se genera una vez a un archivo <code>.css</code>; en el navegador, ② baja el CSS junto con la página y ③ React solo pone nombres de clase. Al pie, la cita de la documentación de React: no recomiendan inyectar <code>&lt;style&gt;</code> en ejecución.</figcaption></figure><div class="prose"><p>Ese trabajo tiene tres costos. El primero es el peso: en el proyecto, la página del botón con styled-components lleva 26 kB más de JavaScript (10,6 kB con gzip) que las otras tres, que es la biblioteca. El segundo es el trabajo en cada render: armar el CSS, calcular el resumen y, si cambió, insertar una regla nueva, todo en el hilo principal mientras la persona espera. El tercero es el más profundo, y lo dice la propia documentación de React en la página de <code>useInsertionEffect</code>, un hook que existe solo para estas bibliotecas: no recomiendan inyectar etiquetas <code>&lt;style&gt;</code> en ejecución, porque obliga al navegador a recalcular los estilos mucho más seguido y puede ser muy lento si ocurre en el momento equivocado del ciclo de React; recomiendan archivos de CSS para los estilos fijos y estilos en línea para los dinámicos. A eso se sumó que el modelo de styled-components no encaja con los <b>componentes de servidor de React</b> (<i>React Server Components</i>), que se dibujan en el servidor sin el contexto del que depende la biblioteca. El 17 de marzo de 2025, su mantenedor principal anunció que styled-components entraba en <b>modo de mantenimiento</b>: correcciones ocasionales y ninguna función nueva, y recomendó no elegirlo para proyectos nuevos. La biblioteca sigue publicando versiones (la 6.7.0 es de noviembre de 2026), pero la tendencia está clara.</p><p>La industria no abandonó la idea de escribir estilos junto al componente; cambió cuándo se procesan. Las bibliotecas de <b>CSS-in-JS sin tiempo de ejecución</b> (<i>zero-runtime</i>), como vanilla-extract (versión 1.0 en mayo de 2021), Linaria, Panda CSS o StyleX, que Meta publicó como código abierto, se escriben en JavaScript o TypeScript con la misma comodidad, pero un compilador extrae todo a archivos <code>.css</code> al empaquetar. En el navegador no queda biblioteca ni trabajo extra: queda CSS, como con CSS Modules.</p></div><div class="lab" id="08-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El mismo botón con cada técnica: el código, el CSS generado y lo que pesa</h3></div><p class="hint">Elige una técnica (CSS global, CSS Modules, Tailwind o styled-components) y mira tres cosas del mismo botón «Crear pedido»: el código que escribes, el CSS que llega al navegador y lo que pesa. Las cifras de peso son las del paquete de <code>cap08_estilos/tecnicas/</code>, medido en el proyecto. Después sube la cantidad de botones que se dibujan y cambia sus props: el contador muestra cuánto trabajo se hace en el navegador con cada técnica, según un modelo simplificado y simulado.</p><style>
+[id="08-lab-1"] .c08a-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:12px 0 6px}
+[id="08-lab-1"] .c08a-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+[id="08-lab-1"] .c08a-caja{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0}
+[id="08-lab-1"] .c08a-caja h4{margin:0 0 6px;font:700 .9rem var(--f-body)}
+[id="08-lab-1"] pre.c08a-cod{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);overflow-x:auto;font:500 .74rem/1.5 var(--f-mono);white-space:pre}
+[id="08-lab-1"] .c08a-vista{display:flex;align-items:center;justify-content:center;min-height:70px;border:1px dashed var(--line);border-radius:8px;background:var(--paper);margin-bottom:8px}
+[id="08-lab-1"] .c08a-boton{background:#2457c5;color:#fff;border:0;border-radius:6px;padding:.5rem .75rem;font:600 .95rem var(--f-body);cursor:pointer}
+[id="08-lab-1"] .c08a-boton:hover{background:#1b4396}
+[id="08-lab-1"] .c08a-boton.c08a-urg{background:#b4530b}
+[id="08-lab-1"] .c08a-tbl{overflow-x:auto}
+[id="08-lab-1"] .c08a-tbl table{border-collapse:collapse;width:100%;font:500 .8rem var(--f-body)}
+[id="08-lab-1"] .c08a-tbl th,[id="08-lab-1"] .c08a-tbl td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right;white-space:nowrap}
+[id="08-lab-1"] .c08a-tbl th:first-child,[id="08-lab-1"] .c08a-tbl td:first-child{text-align:left;white-space:normal}
+[id="08-lab-1"] .c08a-tbl thead th{font:700 .68rem var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+[id="08-lab-1"] .c08a-tbl tr.c08a-sel td,[id="08-lab-1"] .c08a-tbl tr.c08a-sel th{background:var(--accent-soft)}
+[id="08-lab-1"] .c08a-barra{height:10px;border-radius:4px;background:var(--accent);display:inline-block;vertical-align:middle;margin-left:6px}
+[id="08-lab-1"] .c08a-ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px 16px;align-items:end}
+[id="08-lab-1"] .c08a-cont{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;margin-top:8px}
+[id="08-lab-1"] .c08a-cont div{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--card)}
+[id="08-lab-1"] .c08a-cont b{display:block;font:700 1.2rem var(--f-display)}
+[id="08-lab-1"] .c08a-cont span{font:500 .74rem var(--f-body);color:var(--muted)}
+[id="08-lab-1"] .c08a-cont div.c08a-caro b{color:var(--warm)}
+[id="08-lab-1"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">El mismo botón «Crear pedido» de <code>cap08_estilos/tecnicas/</code>. Pesos medidos en el proyecto con <code>npx vite build</code>; el trabajo en el navegador es un modelo simplificado y simulado.</p>
+<div class="btns" id="c08a-tec" role="group" aria-label="Técnica">
+  <button type="button" data-v="global" aria-pressed="true">CSS global</button>
+  <button type="button" data-v="modulos" aria-pressed="false">CSS Modules</button>
+  <button type="button" data-v="tailwind" aria-pressed="false">Tailwind</button>
+  <button type="button" data-v="styled" aria-pressed="false">styled-components</button>
+</div>
+<div class="c08a-cols" style="margin-top:10px">
+  <div class="c08a-caja"><h4>Lo que escribes</h4><pre class="c08a-cod" id="c08a-fuente" tabindex="0" aria-label="Código fuente"></pre></div>
+  <div class="c08a-caja"><h4>Lo que llega al navegador</h4>
+    <div class="c08a-vista"><button type="button" class="c08a-boton" id="c08a-muestra">Crear pedido</button></div>
+    <pre class="c08a-cod" id="c08a-salida" tabindex="0" aria-label="CSS generado"></pre></div>
+</div>
+<span class="c08a-rot">Lo que pesa lo propio de cada técnica (sin React, común a las cuatro: 220,02 kB)</span>
+<div class="c08a-tbl"><table>
+  <thead><tr><th scope="col">Técnica</th><th scope="col">CSS</th><th scope="col">JS propio</th><th scope="col">Total</th></tr></thead>
+  <tbody id="c08a-pesos"></tbody>
+</table></div>
+<span class="c08a-rot">El trabajo en el navegador al dibujar (simulado)</span>
+<div class="c08a-ctls">
+  <label class="ctl">Botones en la pantalla <output id="c08a-on">20</output><input type="range" id="c08a-n" min="1" max="500" step="1" value="20"></label>
+  <div class="btns"><button type="button" id="c08a-dibujar">Volver a dibujar</button><button type="button" id="c08a-urgente" aria-pressed="false">Prop urgente</button></div>
+</div>
+<div class="c08a-cont" id="c08a-cont"></div>
+<div class="readout texto" id="c08a-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El mismo botón con cuatro técnicas, empaquetado y medido</h3></div><p>Vas a instalar la carpeta opcional <code>tecnicas/</code>, que tiene su propio <code>package.json</code> con Tailwind y styled-components y no toca el de la raíz, a empaquetarla y a mirar qué genera cada técnica. Necesitas el proyecto <code>panel-ejemplo</code> con su <code>npm install</code> hecho. La instalación baja unos 66 MB. Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npm install --prefix cap08_estilos/tecnicas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite build cap08_estilos/tecnicas</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vite cap08_estilos/tecnicas</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la salida del empaquetado, anota el tamaño de cada <code>.css</code> y cada <code>.js</code> que empieza con <code>global</code>, <code>modulos</code>, <code>tailwind</code> y <code>styled</code>, y el de <code>montar-…js</code>.</span></li><li><span>Con el servidor levantado, abre <code>http://localhost:5173/styled.html</code>, inspecciona el botón y busca la etiqueta <code>&lt;style data-styled&gt;</code> dentro de <code>&lt;head&gt;</code>.</span></li><li><span>Abre <code>http://localhost:5173/tailwind.html</code>, inspecciona el botón y mira, en <b>Estilos</b>, de qué regla sale cada propiedad.</span></li><li><span>Detén el servidor y abre en un editor el <code>.css</code> de Tailwind de <code>cap08_estilos/tecnicas/dist/assets/</code>: busca <code>@layer base</code> y <code>@layer utilities</code>. Al terminar, borra <code>cap08_estilos/tecnicas/node_modules</code>.</span></li></ol><p><b>Qué observar:</b> <code>montar-…js</code> (220 kB) es React, el mismo para las cuatro páginas. Lo propio de cada técnica es lo demás: CSS global y CSS Modules, 0,16 kB de CSS cada uno; Tailwind, 5,00 kB de CSS, casi todo su hoja base; styled-components, ningún <code>.css</code> y 26 kB de JavaScript. En <code>styled.html</code> la etiqueta <code>&lt;style data-styled&gt;</code> se ve vacía en <b>Elementos</b>: en producción, la biblioteca escribe las reglas directamente en la hoja de estilos con <code>insertRule</code>, y solo se ven en el panel <b>Estilos</b>, con un nombre de clase como <code>dgRRCh</code>. En la capa de utilidades de Tailwind está <code>.border</code>, que ningún botón usa: salió de la palabra <code>border</code> que aparece en otros archivos, como el CSS de <code>styled.jsx</code>.</p></div></section>
+<section><h2>Tokens de diseño, temas y modo oscuro</h2><div class="prose"><p>Las cuatro técnicas resuelven dónde vive el CSS y cómo no chocar. Ninguna resuelve, sola, el otro problema de una interfaz grande: que el azul del botón sea el mismo azul en las cien pantallas, y que cambiarlo sea un cambio, no cien.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una cadena de tiendas pinta todos sus locales con el mismo «azul de la marca». El manual no le dice al pintor «usa el pigmento 2457C5»; le dice «las puertas van en azul de la marca» y, en otra página, qué pigmento es hoy el azul de la marca. Si mañana la marca se renueva, se cambia esa página y cada pintor, al leer «azul de la marca», pinta el nuevo. Nadie recorre los locales cambiando puertas una por una.</p></div><div class="prose"><p>Un <b>token de diseño</b> (<i>design token</i>) es eso: una decisión de diseño con nombre. Un color, un espaciado, un radio, una fuente o una duración de animación, guardados en un solo lugar y usados por su nombre en todos los demás. El nombre se popularizó hacia 2014 en el equipo de diseño de Salesforce, y hoy hay un formato estándar para intercambiarlos entre herramientas: el del grupo comunitario de tokens de diseño del W3C, cuya primera versión estable, la 2025.10, se publicó en octubre de 2025. En el navegador, la forma natural de un token es una <b>propiedad personalizada de CSS</b> (<i>custom property</i>), las variables <code>--nombre</code> que se leen con <code>var(--nombre)</code>.</p><p>La clave es organizarlos en niveles. El panel tiene tres, en <code>src/tokens.css</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">:root {</span>
+<span class="ln">  /* 1. Primitivos: la paleta cruda, sin significado */</span>
+<span class="ln">  --azul-600: #2457c5;</span>
+<span class="ln">  --azul-300: #8fb0f5;</span>
+<span class="ln">  /* 2. Semánticos: para qué se usa cada color */</span>
+<span class="ln">  --color-accion: var(--azul-600);</span>
+<span class="ln">  --color-fondo: var(--gris-50);</span>
+<span class="ln">  /* 3. De componente: lo que lee el botón */</span>
+<span class="ln">  --boton-fondo: var(--color-accion);</span>
+<span class="ln">}</span>
+<span class="ln">:root[data-tema="oscuro"] {</span>
+<span class="ln">  --color-accion: var(--azul-300);   /* en oscuro cambian solo los semánticos */</span>
+<span class="ln">  --color-fondo: var(--gris-950);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los <b>primitivos</b> (<i>primitive tokens</i>) son la paleta: <code>--azul-600</code> no dice para qué sirve. Los <b>semánticos</b> (<i>semantic tokens</i>) dicen el propósito: <code>--color-accion</code>, <code>--color-fondo</code>, <code>--color-alerta</code>. Los <b>de componente</b> (<i>component tokens</i>) son los que lee cada pieza: <code>--boton-fondo</code>. Los componentes solo leen semánticos o los suyos, nunca un primitivo ni un color escrito a mano; el proyecto lo verifica con una prueba, <code>tokens.test.js</code>, que falla si un <code>.module.css</code> tiene un <code>#2457c5</code> suelto. Así, un <b>tema</b> (<i>theme</i>) es solo otro juego de valores para los semánticos.</p></div><figure class="fig fig-esquema" id="08-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:780px" role="img" aria-label="Los tokens de diseño en tres niveles y dos temas. Primera columna, primitivos: azul-600, azul-300, gris-50 y gris-950, con su muestra de color. Segunda columna, semánticos, con dos subcolumnas, claro y oscuro: color-accion apunta a azul-600 en claro y a azul-300 en oscuro; color-fondo apunta a gris-50 en claro y a gris-950 en oscuro. Tercera columna, de componente: boton-fondo apunta a color-accion. A la derecha, el botón Crear pedido dibujado en claro y en oscuro. Abajo, quién decide el tema: prefers-color-scheme del sistema operativo, salvo que la persona haya elegido otro con el botón, que se guarda en el navegador y se marca en html data-tema.">
+<defs>
+<marker id="f08d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="24" class="t t-xs t-m">1. PRIMITIVOS</text>
+<text x="20" y="40" class="t t-s t-m">la paleta, sin significado</text>
+<rect x="20" y="56" width="180" height="40" rx="6" class="caja"/>
+<rect x="30" y="64" width="24" height="24" rx="4" style="fill:#2457c5"/>
+<text x="64" y="81" class="t t-s t-mono">--azul-600</text>
+<rect x="20" y="106" width="180" height="40" rx="6" class="caja"/>
+<rect x="30" y="114" width="24" height="24" rx="4" style="fill:#8fb0f5"/>
+<text x="64" y="131" class="t t-s t-mono">--azul-300</text>
+<rect x="20" y="166" width="180" height="40" rx="6" class="caja"/>
+<rect x="30" y="174" width="24" height="24" rx="4" style="fill:#f4f6fa;stroke:var(--line)"/>
+<text x="64" y="191" class="t t-s t-mono">--gris-50</text>
+<rect x="20" y="216" width="180" height="40" rx="6" class="caja"/>
+<rect x="30" y="224" width="24" height="24" rx="4" style="fill:#0d1017;stroke:var(--line)"/>
+<text x="64" y="241" class="t t-s t-mono">--gris-950</text>
+<text x="260" y="24" class="t t-xs t-m">2. SEMÁNTICOS</text>
+<text x="260" y="40" class="t t-s t-m">para qué se usa</text>
+<rect x="260" y="56" width="200" height="40" rx="6" class="c-tra"/>
+<text x="360" y="81" class="t t-s t-mono k-tra" text-anchor="middle">--color-accion</text>
+<rect x="260" y="166" width="200" height="40" rx="6" class="c-tra"/>
+<text x="360" y="191" class="t t-s t-mono k-tra" text-anchor="middle">--color-fondo</text>
+<path d="M260 70H202" class="ln" marker-end="url(#f08d5-a)"/>
+<path d="M260 84C230 84 230 124 202 124" class="ln ln-d" marker-end="url(#f08d5-a)"/>
+<path d="M260 180H202" class="ln" marker-end="url(#f08d5-a)"/>
+<path d="M260 194C230 194 230 234 202 234" class="ln ln-d" marker-end="url(#f08d5-a)"/>
+<text x="260" y="128" class="t t-s t-m">también: --color-texto,</text>
+<text x="260" y="146" class="t t-s t-m">--color-borde, --color-alerta…</text>
+<text x="260" y="246" class="t t-s t-m">flecha continua: claro</text>
+<text x="260" y="264" class="t t-s t-m">flecha punteada: oscuro</text>
+<text x="520" y="24" class="t t-xs t-m">3. DE COMPONENTE</text>
+<text x="520" y="40" class="t t-s t-m">lo que lee cada pieza</text>
+<rect x="520" y="56" width="160" height="40" rx="6" class="caja" style="stroke-width:2"/>
+<text x="600" y="81" class="t t-s t-mono" text-anchor="middle">--boton-fondo</text>
+<path d="M520 76H462" class="ln" marker-end="url(#f08d5-a)"/>
+<text x="720" y="24" class="t t-xs t-m">EL RESULTADO</text>
+<rect x="720" y="56" width="160" height="80" rx="8" style="fill:#f4f6fa;stroke:var(--line)"/>
+<rect x="740" y="78" width="120" height="36" rx="6" style="fill:#2457c5"/>
+<text x="800" y="101" class="t t-s t-b" text-anchor="middle" style="fill:#ffffff">Crear pedido</text>
+<text x="800" y="152" class="t t-xs t-m" text-anchor="middle">CLARO</text>
+<rect x="720" y="166" width="160" height="80" rx="8" style="fill:#0d1017;stroke:var(--line)"/>
+<rect x="740" y="188" width="120" height="36" rx="6" style="fill:#8fb0f5"/>
+<text x="800" y="211" class="t t-s t-b" text-anchor="middle" style="fill:#0d1017">Crear pedido</text>
+<text x="800" y="262" class="t t-xs t-m" text-anchor="middle">OSCURO</text>
+<path d="M680 76H700V96" class="ln"/>
+<rect x="20" y="290" width="860" height="142" rx="10" class="caja"/>
+<text x="38" y="316" class="t t-s t-b">¿Quién decide el tema?</text>
+<rect x="38" y="330" width="250" height="84" rx="8" class="c-tra"/>
+<text x="163" y="354" class="t t-s t-b k-tra" text-anchor="middle">el sistema operativo</text>
+<text x="163" y="376" class="t t-s t-mono k-tra" text-anchor="middle">prefers-color-scheme</text>
+<text x="163" y="398" class="t t-s k-tra" text-anchor="middle">si no hay elección guardada</text>
+<text x="310" y="378" class="t t-b">salvo que</text>
+<rect x="386" y="330" width="250" height="84" rx="8" class="c-tra"/>
+<text x="511" y="354" class="t t-s t-b k-tra" text-anchor="middle">la persona elija otro</text>
+<text x="511" y="376" class="t t-s k-tra" text-anchor="middle">con el botón «Modo oscuro»,</text>
+<text x="511" y="398" class="t t-s k-tra" text-anchor="middle">guardado en localStorage</text>
+<path d="M636 372H664" class="ln" marker-end="url(#f08d5-a)"/>
+<rect x="666" y="330" width="196" height="84" rx="8" class="caja" style="stroke-width:2"/>
+<text x="764" y="360" class="t t-s t-mono" text-anchor="middle">&lt;html</text>
+<text x="764" y="380" class="t t-s t-mono" text-anchor="middle">data-tema="oscuro"&gt;</text>
+<text x="764" y="402" class="t t-s t-m" text-anchor="middle">cambian los semánticos</text>
+</svg></div><figcaption><b>Los tokens de diseño en tres niveles y dos temas.</b> Tres columnas de izquierda a derecha. «Primitivos»: muestras de color con su nombre, <code>--azul-600</code>, <code>--azul-300</code>, <code>--gris-50</code>, <code>--gris-950</code>. «Semánticos», con dos subcolumnas, claro y oscuro: <code>--color-accion</code> apunta a <code>--azul-600</code> en claro y a <code>--azul-300</code> en oscuro; <code>--color-fondo</code> apunta a <code>--gris-50</code> y a <code>--gris-950</code>. «De componente»: <code>--boton-fondo</code> apunta a <code>--color-accion</code>. A la derecha, el botón «Crear pedido» dibujado dos veces, en claro y en oscuro. Abajo, quién decide el tema: <code>prefers-color-scheme</code> del sistema operativo, salvo que la persona haya elegido otro con el botón, que se guarda en el navegador y se marca en <code>&lt;html data-tema&gt;</code>.</figcaption></figure><div class="prose"><p>El <b>modo oscuro</b> (<i>dark mode</i>) sale de ahí casi gratis. El panel lo resuelve con dos reglas: la consulta de medios <code>prefers-color-scheme: dark</code>, que sigue la preferencia del sistema operativo, y el atributo <code>data-tema</code> en <code>&lt;html&gt;</code>, para cuando la persona elige otra cosa con el botón «Modo oscuro». <code>src/tema.js</code> decide: si hay una elección guardada en <code>localStorage</code>, gana; si no, manda el sistema. Dos detalles que el proyecto deja para el lector curioso: la propiedad <code>color-scheme</code> le avisa al navegador que pinte también sus propios controles (barras de desplazamiento, campos) en oscuro, y, si el tema se aplica desde React, la página puede mostrarse un instante en claro antes de cambiar; se evita con un pequeño script en el <code>&lt;head&gt;</code> que pone <code>data-tema</code> antes de dibujar nada.</p><p>Los tokens no son exclusivos de CSS. Una herramienta como Style Dictionary, de código abierto, toma un archivo de tokens en JSON y genera las variables de CSS para la web, las constantes para iOS y los recursos para Android, de modo que la app y el panel usan el mismo azul. Y las otras técnicas los usan igual: el <code>@theme</code> de Tailwind es un archivo de tokens, y un <code>styled-component</code> puede leer <code>var(--color-accion)</code> como cualquier otro CSS.</p></div><div class="lab" id="08-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cambia un token de diseño y mira cómo se propaga a todo el panel, en modo claro y oscuro</h3></div><p class="hint">El panel de pedidos dibujado con tokens: la cabecera, la lista con los estados, los botones y un aviso. Cambia el valor de un token primitivo (el azul, el radio, el espaciado), reasigna un token semántico a otro primitivo o pasa de modo claro a oscuro, y mira qué partes del panel cambian y cuáles componentes leyeron ese token. También puedes «romper» un componente con un color escrito a mano y ver que es el único que no sigue el cambio.</p><style>
+[id="08-lab-2"] .c08b-ctls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 16px;align-items:end}
+[id="08-lab-2"] .c08b-sel{display:grid;gap:4px;font:600 .82rem var(--f-display);color:var(--muted);min-width:0}
+[id="08-lab-2"] .c08b-cas{display:flex;gap:8px;align-items:center;font:600 .85rem var(--f-body)}
+[id="08-lab-2"] .c08b-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+[id="08-lab-2"] .c08b-panel{
+  --p-fondo:var(--t-fondo);background:var(--t-fondo);color:var(--t-texto);border:1px solid var(--t-borde);
+  border-radius:calc(var(--t-radio) + 4px);padding:calc(var(--t-esp) * 2);font:500 .88rem var(--f-body);min-width:0;transition:background .2s,color .2s}
+@media (prefers-reduced-motion: reduce){[id="08-lab-2"] .c08b-panel{transition:none}}
+[id="08-lab-2"] .c08b-cab{display:flex;justify-content:space-between;align-items:center;gap:var(--t-esp);border-bottom:2px solid var(--t-accion);padding-bottom:var(--t-esp);margin-bottom:calc(var(--t-esp) * 1.5)}
+[id="08-lab-2"] .c08b-cab b{font-size:1.05rem}
+[id="08-lab-2"] .c08b-lista{list-style:none;margin:0;padding:0;display:grid;gap:var(--t-esp)}
+[id="08-lab-2"] .c08b-lista li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--t-esp);background:var(--t-superficie);border:1px solid var(--t-borde);border-radius:var(--t-radio);padding:var(--t-esp) calc(var(--t-esp) * 1.5)}
+[id="08-lab-2"] .c08b-ins{font-weight:700;color:var(--t-texto-suave)}
+[id="08-lab-2"] .c08b-ins.ok{color:var(--t-exito)} [id="08-lab-2"] .c08b-ins.alerta{color:var(--t-alerta)}
+[id="08-lab-2"] .c08b-btn{font:600 .85rem var(--f-body);border-radius:var(--t-radio);padding:calc(var(--t-esp) * .8) calc(var(--t-esp) * 1.6);cursor:pointer;border:1px solid transparent}
+[id="08-lab-2"] .c08b-btn.prim{background:var(--t-accion);color:var(--t-accion-texto)}
+[id="08-lab-2"] .c08b-btn.sec{background:transparent;color:var(--t-accion);border-color:var(--t-borde)}
+[id="08-lab-2"] .c08b-aviso{margin-top:calc(var(--t-esp) * 1.5);border-left:4px solid var(--t-alerta);background:var(--t-superficie);border-radius:var(--t-radio);padding:var(--t-esp) calc(var(--t-esp) * 1.5)}
+[id="08-lab-2"] .c08b-aviso.roto{border-left-color:#b4530b;color:#3b4456;background:#ffffff}
+[id="08-lab-2"] .c08b-pie{display:flex;justify-content:flex-end;gap:var(--t-esp);margin-top:calc(var(--t-esp) * 1.5)}
+[id="08-lab-2"] .c08b-mapa{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:10px 12px;min-width:0;font:500 .78rem/1.5 var(--f-mono)}
+[id="08-lab-2"] .c08b-mapa div{padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+[id="08-lab-2"] .c08b-mapa div.on{background:var(--accent-soft);outline:1px solid var(--accent)}
+[id="08-lab-2"] .c08b-mapa h4{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 0 4px}
+[id="08-lab-2"] .c08b-mapa h4:first-child{margin-top:0}
+[id="08-lab-2"] .readout.texto{display:block;line-height:1.55}
+</style>
+<p class="hint">El panel de la derecha lee solo tokens semánticos. Los colores son los de <code>cap08_estilos/src/tokens.css</code>; el resto es del laboratorio.</p>
+<div class="c08b-ctls">
+  <label class="ctl">Matiz del azul primitivo <output id="c08b-oh">221°</output><input type="range" id="c08b-h" min="0" max="359" step="1" value="221"></label>
+  <label class="ctl">Radio <output id="c08b-or">6 px</output><input type="range" id="c08b-r" min="0" max="18" step="1" value="6"></label>
+  <label class="ctl">Espaciado base <output id="c08b-oe">8 px</output><input type="range" id="c08b-e" min="4" max="14" step="1" value="8"></label>
+  <label class="c08b-sel"><span>El token semántico de acción apunta a</span><select id="c08b-acc"><option value="azul">--azul (el de la marca)</option><option value="verde">--verde</option><option value="naranja">--naranja</option></select></label>
+</div>
+<div class="c08b-ctls" style="margin-top:8px">
+  <div class="btns" id="c08b-tema" role="group" aria-label="Tema"><button type="button" data-v="claro" aria-pressed="true">Claro</button><button type="button" data-v="oscuro" aria-pressed="false">Oscuro</button></div>
+  <label class="c08b-cas"><input type="checkbox" id="c08b-roto"> Romper: el aviso usa colores escritos a mano</label>
+</div>
+<div class="c08b-cols">
+  <div class="c08b-panel" id="c08b-panel" aria-label="Panel de pedidos de ejemplo">
+    <div class="c08b-cab"><b>Pedidos</b><button type="button" class="c08b-btn sec" tabindex="-1">Modo oscuro</button></div>
+    <ul class="c08b-lista">
+      <li><b>59521</b><span class="c08b-ins ok">entregado</span><span>173.70 USD</span><button type="button" class="c08b-btn sec" tabindex="-1">Ver</button></li>
+      <li><b>59530</b><span class="c08b-ins">pagado</span><span>48.90 USD</span><button type="button" class="c08b-btn sec" tabindex="-1">Ver</button></li>
+      <li><b>59540</b><span class="c08b-ins alerta">cancelado</span><span>119.60 USD</span><button type="button" class="c08b-btn sec" tabindex="-1">Ver</button></li>
+    </ul>
+    <div class="c08b-aviso" id="c08b-aviso">El pedido 59540 se canceló: avisa a la clienta.</div>
+    <div class="c08b-pie"><button type="button" class="c08b-btn prim" tabindex="-1">Crear pedido</button></div>
+  </div>
+  <div class="c08b-mapa" id="c08b-mapa" aria-label="Qué token lee cada parte"></div>
+</div>
+<div class="readout texto" id="c08b-out" aria-live="polite"></div></div></section>
+<section><h2>Sistemas de diseño y bibliotecas de componentes</h2><div class="prose"><p>Los tokens son la base de algo más grande. Un <b>sistema de diseño</b> (<i>design system</i>) es el conjunto completo que hace que una organización construya interfaces coherentes: los tokens, una biblioteca de componentes hechos con ellos (botón, campo, diálogo, tabla, aviso), las reglas de uso (cuándo un botón es primario, cómo se escribe un mensaje de error), la documentación y un equipo que lo cuida y decide qué entra. Hay varios públicos, abiertos para leer y usar, que conviene mirar como ejemplos: Material Design, que Google presentó en 2014; Carbon, de IBM; Primer, de GitHub; Fluent, de Microsoft, y Polaris, de Shopify.</p></div><figure class="fig fig-capas" id="08-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Las capas de un sistema de diseño. Cuatro franjas apiladas de abajo hacia arriba. Abajo, tokens: color, espacio, tipografía, radio y movimiento. Encima, componentes base: botón, campo, casilla e insignia, construidos solo con tokens. Encima, patrones: formulario con validación, tabla con filtro y diálogo de confirmación, hechos con componentes base. Arriba, pantallas del producto: la lista de pedidos, el detalle y el pedido nuevo. A la derecha, una columna que atraviesa todas las capas: documentación y catálogo con Storybook, reglas de uso y accesibilidad. A la izquierda, una flecha hacia arriba: un cambio en un token llega a todas las pantallas.">
+<defs>
+<marker id="f08d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="110" y="20" width="560" height="80" rx="8" class="c-apl"/>
+<text x="130" y="46" class="t t-b k-apl">4. Pantallas del producto</text>
+<text x="130" y="70" class="t t-s k-apl">lista de pedidos · detalle del pedido 59521 · pedido nuevo 60234</text>
+<rect x="110" y="110" width="560" height="80" rx="8" class="c-tra"/>
+<text x="130" y="136" class="t t-b k-tra">3. Patrones</text>
+<text x="130" y="160" class="t t-s k-tra">formulario con validación · tabla con filtro · diálogo de confirmación</text>
+<rect x="110" y="200" width="560" height="80" rx="8" class="c-red"/>
+<text x="130" y="226" class="t t-b k-red">2. Componentes base</text>
+<text x="130" y="250" class="t t-s k-red">botón · campo · casilla · insignia · aviso (solo leen tokens)</text>
+<rect x="110" y="290" width="560" height="80" rx="8" class="c-enl"/>
+<text x="130" y="316" class="t t-b k-enl">1. Tokens de diseño</text>
+<text x="130" y="340" class="t t-s k-enl">color · espacio · tipografía · radio · movimiento (claro y oscuro)</text>
+<path d="M60 360V30" class="ln" style="stroke-width:2" marker-end="url(#f08d6-a)"/>
+<text x="48" y="200" class="t t-s t-m" text-anchor="middle" transform="rotate(-90 48 200)">un cambio en un token llega a todas las pantallas</text>
+<rect x="690" y="20" width="190" height="350" rx="10" class="caja" style="stroke-width:2"/>
+<text x="785" y="48" class="t t-xs t-m" text-anchor="middle">ATRAVIESA TODO</text>
+<rect x="706" y="62" width="158" height="92" rx="6" class="caja"/>
+<text x="785" y="88" class="t t-s t-b" text-anchor="middle">documentación</text>
+<text x="785" y="108" class="t t-s t-b" text-anchor="middle">y catálogo</text>
+<text x="785" y="132" class="t t-s t-m" text-anchor="middle">(Storybook)</text>
+<rect x="706" y="166" width="158" height="84" rx="6" class="caja"/>
+<text x="785" y="194" class="t t-s t-b" text-anchor="middle">reglas de uso</text>
+<text x="785" y="216" class="t t-s t-m" text-anchor="middle">cuándo es primario,</text>
+<text x="785" y="234" class="t t-s t-m" text-anchor="middle">cómo se escribe un error</text>
+<rect x="706" y="262" width="158" height="92" rx="6" class="caja"/>
+<text x="785" y="292" class="t t-s t-b" text-anchor="middle">accesibilidad</text>
+<text x="785" y="314" class="t t-s t-m" text-anchor="middle">foco, teclado, ARIA</text>
+<text x="785" y="332" class="t t-s t-m" text-anchor="middle">y contraste</text>
+<text x="110" y="402" class="t t-s t-m">Ejemplos públicos: Material Design (Google), Carbon (IBM), Primer (GitHub), Fluent (Microsoft), Polaris (Shopify).</text>
+</svg></div><figcaption><b>Las capas de un sistema de diseño.</b> Cuatro franjas apiladas de abajo hacia arriba. Abajo, «tokens» (color, espacio, tipografía, radio, movimiento). Encima, «componentes base» (botón, campo, casilla, insignia), construidos solo con tokens. Encima, «patrones» (formulario con validación, tabla con filtro, diálogo de confirmación), hechos con componentes base. Encima, «pantallas del producto» (la lista de pedidos, el detalle, el pedido nuevo). A la derecha, una columna vertical que atraviesa todas las capas: «documentación y catálogo (Storybook)», «reglas de uso» y «accesibilidad». A la izquierda, una flecha hacia arriba: «un cambio en un token llega a todas las pantallas».</figcaption></figure><div class="prose"><p>Para el código, hay tres caminos, y cada equipo elige según cuánto quiere decidir:</p><ul><li><b>Una biblioteca con estilo propio</b>, lista para usar: MUI (que implementa Material Design en React), Ant Design, Chakra UI, Angular Material o Vuetify. Se gana velocidad y se paga con su apariencia, que hay que ajustar con su sistema de temas para que no parezca la aplicación de otro.</li><li><b>Una biblioteca sin estilo</b> (<i>headless</i>), que trae el comportamiento y la accesibilidad (el foco de un diálogo, la navegación con teclado de un menú, los atributos ARIA) y deja el aspecto por tu cuenta: Radix UI, React Aria o Headless UI. Es lo que eligen muchos equipos con un diseño propio, porque el comportamiento accesible es lo más difícil de hacer bien, como verá el <a href="09-accesibilidad.html">capítulo 9</a>.</li><li><b>Componentes copiados al proyecto</b>, como propone shadcn/ui: en lugar de instalar una dependencia, se copia el código de cada componente (hecho con Radix y Tailwind) al repositorio, y desde ahí es tuyo para cambiarlo.</li></ul><p>El panel de Tienda Ejemplo no necesita todavía un sistema de diseño completo: tiene diez componentes y un equipo. Pero los tokens de <code>tokens.css</code> y los componentes <code>Boton</code> e <code>Insignia</code> son su semilla, y el día que la tienda tenga un segundo panel, o una app, se separan en un paquete propio que los dos usan.</p></div></section>
+<section><h2>Storybook: catálogo de componentes</h2><div class="prose"><p>Con decenas de componentes, aparece una pregunta práctica: ¿cómo se ve el botón secundario deshabilitado en modo oscuro? Para verlo en la aplicación hay que entrar, navegar hasta una pantalla que lo tenga y provocar el estado. <b>Storybook</b> responde de otra forma: es un taller aparte, que corre en su propio servidor de desarrollo, donde cada componente se muestra solo, en cada uno de sus estados, sin la aplicación alrededor. Empezó en 2016, funciona con React, Angular, Vue, Svelte y Web Components, y su versión 11 salió el 1 de diciembre de 2026. Este curso lo explica sin instalarlo; la práctica de la sección mira uno público.</p><p>Cada estado se describe en una <b>historia</b> (<i>story</i>): un objeto con las props de ese caso. Las historias del botón del panel se escribirían así, en un archivo <code>Boton.stories.jsx</code> junto al componente, con el formato de Storybook (<i>Component Story Format</i>, CSF):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import Boton from "./Boton.jsx";</span>
+<span class="ln"></span>
+<span class="ln">export default { title: "Panel/Boton", component: Boton };   // el componente y dónde va en el catálogo</span>
+<span class="ln"></span>
+<span class="ln">export const Primario = { args: { children: "Crear pedido" } };</span>
+<span class="ln">export const Secundario = { args: { variante: "secundario", children: "Ver" } };</span>
+<span class="ln">export const Deshabilitado = { args: { children: "Crear pedido", disabled: true } };</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con eso, Storybook arma un catálogo navegable con una página por historia, un panel de <b>controles</b> (<i>controls</i>) para cambiar las props a mano, una página de documentación generada y, con sus complementos, una revisión automática de accesibilidad con axe, pruebas de interacción y la comparación de capturas de la <b>regresión visual</b> que verá el <a href="11-pruebas.html">capítulo 11</a>. Para el equipo, el catálogo es el lugar donde diseño y desarrollo hablan del mismo botón; para un sistema de diseño, es su vidriera. Las historias son, además, casos de prueba ya escritos: los mismos estados que se revisan a ojo se pueden probar con Vitest.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Recorrer el catálogo de un sistema de diseño público</h3></div><p>Vas a recorrer el Storybook público de Primer, el sistema de diseño de GitHub, para ver cómo se organiza un catálogo de componentes real. No necesitas instalar nada ni registrarte.</p><ol class="steps"><li><span>Abre <a href="https://primer.style/react/storybook/?path=/story/components-button--playground" target="_blank" rel="noopener">el Storybook de Primer React</a>. A la izquierda está el índice de componentes; en el centro, la historia «Playground» del botón.</span></li><li><span>En el panel inferior, abre <b>Controls</b> y cambia <code>variant</code> entre sus opciones, y <code>size</code> y <code>disabled</code>. Mira el botón en el centro.</span></li><li><span>Abre la pestaña <b>Accessibility</b> del mismo panel y lee qué reglas revisó y si alguna falló.</span></li><li><span>Con el clic derecho sobre el botón, elige «Inspeccionar» y busca en <b>Estilos</b> las variables que empiezan con <code>--button-</code> o <code>--bgColor-</code>.</span></li><li><span>En el índice de la izquierda, abre otro componente, por ejemplo <code>ActionList</code>, y mira cuántas historias tiene.</span></li></ol><p><b>Qué observar:</b> cada combinación de props es un estado que alguien decidió mostrar, y el catálogo deja verlos todos sin entrar a GitHub. En <b>Estilos</b>, los colores del botón no son valores sueltos: son variables con nombres semánticos, los tokens de Primer, que cambian con el tema. La pestaña de accesibilidad corre axe sobre la historia, la misma herramienta del <a href="09-accesibilidad.html">capítulo 9</a>. El sitio puede cambiar de aspecto con las versiones de Storybook y de Primer; si el enlace no abre el botón, búscalo en el índice como «Button».</p></div></section>
+<section><h2>La cascada, el modelo de caja y el diseño adaptable están en Páginas web</h2><div class="prose"><p>Este capítulo dio por sabido el CSS de una página: cómo la cascada decide entre reglas que chocan, qué es la especificidad, cómo se calcula el tamaño de una caja con su relleno y su borde, cómo se organiza una pantalla con flexbox y grid, y cómo se adapta a un celular con consultas de medios y de contenedor. Todo eso es de <a href="https://aaramirez.github.io/paginas-web/temario.html" target="_blank" rel="noopener">Páginas web</a>, que lo enseña con las herramientas del navegador. Lo que agrega una aplicación es la escala: cientos de componentes, varios equipos y años de cambios, y para eso son las técnicas de este capítulo.</p><p>Una aclaración útil al elegir: el CSS moderno resolvió por su cuenta varios problemas que antes justificaban una herramienta. Las variables de CSS reemplazaron a las de los preprocesadores como Sass para los tokens; el anidamiento de reglas ya es parte del lenguaje; las capas en cascada (<code>@layer</code>), que Tailwind usa para ordenar su hoja base, sus temas y sus utilidades, dan control sobre el orden sin pelear con la especificidad. Antes de agregar una dependencia para estilos, conviene revisar si el CSS del navegador ya lo hace.</p></div><div class="ml"><b>En la práctica</b><p><b>Una tienda con un panel y una app.</b> En un comercio en línea como Tienda Ejemplo, la marca vive en muchos lugares a la vez: la web, la app del celular, los correos y el panel de atención. Un caso típico: el equipo de diseño decide subir el contraste del color de acción, porque en una auditoría de accesibilidad el azul claro sobre blanco no alcanzaba la relación mínima. Si cada equipo escribió <code>#2457c5</code> en sus archivos, el cambio es una búsqueda en cuatro repositorios con resultados dudosos. Si todos leen <code>--color-accion</code> de un paquete de tokens, generado con una herramienta como Style Dictionary para la web, iOS y Android, el cambio es una línea, una versión nueva del paquete y una revisión en el catálogo de Storybook antes de publicarla. Los equipos que trabajan así suelen agregar una prueba como la de <code>tokens.test.js</code> a la integración continua: el día que alguien escribe un color suelto, la prueba lo detiene.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Tokens de diseño como fuente única de la apariencia.</b> El CSS global choca en una aplicación grande: dos clases con el mismo nombre, guerras de especificidad, reglas que nadie se anima a borrar. CSS Modules lo resuelve sin costo en el navegador, renombrando cada clase al empaquetar (Vite lo trae: basta el sufijo <code>.module.css</code>). Tailwind no nombra nada: combina utilidades en el marcado y genera solo las que encuentra en el texto, con una hoja base de unos 3,7 kB. CSS-in-JS en ejecución, como styled-components, junta estilo y componente, pero cobra en el navegador (26 kB de biblioteca en el proyecto y trabajo en cada render), React no recomienda su inyección de estilos y su biblioteca más conocida está en modo de mantenimiento; las variantes sin tiempo de ejecución extraen el CSS al empaquetar. Sea cual sea la técnica, la coherencia sale de los tokens: primitivos, semánticos y de componente, como variables de CSS, con el modo oscuro como otro juego de valores semánticos. Encima de los tokens se arma un sistema de diseño (componentes, reglas, documentación), y Storybook es su catálogo, con cada estado de cada componente a la vista. En el capítulo siguiente, esos componentes tienen que servir también a quien usa el teclado o un lector de pantalla.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>Dos archivos de CSS global definen <code>.boton</code> con la misma especificidad. ¿Cuál gana?</summary><p>La regla que aparece después en el CSS final, que en una aplicación empaquetada depende del orden de los <code>import</code>. Por eso mover un <code>import</code> puede cambiar el aspecto de una pantalla lejana.</p></details><details><summary>¿Qué hace Vite con un archivo <code>Boton.module.css</code>?</summary><p>Le cambia el nombre a cada clase por uno único que incluye un resumen del archivo (por ejemplo <code>._boton_1eq0c_2</code>) y le entrega al JavaScript un objeto con la traducción, así que las clases no chocan con las de otros archivos.</p></details><details><summary>¿Por qué Tailwind generó una regla <code>.border</code> que ningún botón usa?</summary><p>Porque busca palabras que parecen clases en todos los archivos del proyecto, sin entender el código, y la palabra <code>border</code> aparecía en el CSS de otros archivos.</p></details><details><summary>¿Cuáles son los costos de CSS-in-JS en tiempo de ejecución?</summary><p>El peso de la biblioteca en el JavaScript, el trabajo de armar el CSS e insertar reglas en cada render en el hilo principal, y los recálculos de estilos que provoca la inyección, que la documentación de React desaconseja.</p></details><details><summary>¿Por qué los componentes del panel no leen <code>--azul-600</code> directamente?</summary><p>Porque es un token primitivo, sin significado. Si leen el semántico <code>--color-accion</code>, el modo oscuro y un cambio de marca se hacen redefiniendo los semánticos, sin tocar ningún componente.</p></details><details><summary>¿Qué diferencia hay entre una biblioteca de componentes con estilo propio y una sin estilo (<i>headless</i>)?</summary><p>La primera trae comportamiento y apariencia listos; la segunda trae solo el comportamiento y la accesibilidad (foco, teclado, ARIA) y deja el aspecto a tus tokens y tu CSS.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la regla <code>@scope</code> de CSS y en qué se parece y se diferencia de CSS Modules?<small>Pista: busca «CSS @scope rule MDN».</small></li><li>¿Qué es el espacio de color OKLCH y por qué Tailwind 4 lo usa para su paleta?<small>Pista: busca «OKLCH color space perceptual uniformity».</small></li><li>¿Cómo se evita el destello del tema claro (<i>flash of incorrect theme</i>) al cargar una página en modo oscuro?<small>Pista: busca «prevent dark mode flash script in head».</small></li><li>¿Qué es Sass y qué ofrecía antes de que existieran las variables y el anidamiento nativos de CSS?<small>Pista: busca «Sass mixins variables nesting history».</small></li><li>¿Cómo hace vanilla-extract para que estilos escritos en TypeScript terminen en un archivo <code>.css</code> sin código en el navegador?<small>Pista: busca «vanilla-extract zero-runtime build time».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://vite.dev/guide/features.html" target="_blank" rel="noopener">CSS Modules en la guía de Vite <small>la sección «CSS» explica los archivos <code>.module.css</code>, <code>@import</code> y las variables, en inglés</small></a><a class="vid" href="https://tailwindcss.com/blog/tailwindcss-v4" target="_blank" rel="noopener">Tailwind CSS v4.0 <small>el anuncio oficial del 22 de enero de 2025: configuración en CSS con <code>@theme</code>, el plugin de Vite y la detección automática de clases, en inglés</small></a><a class="vid" href="https://react.dev/reference/react/useInsertionEffect" target="_blank" rel="noopener">useInsertionEffect <small>la documentación de React sobre la inyección de estilos de CSS-in-JS y por qué no la recomiendan, en inglés</small></a><a class="vid" href="https://www.designtokens.org/" target="_blank" rel="noopener">Design Tokens Community Group <small>el grupo del W3C que publica el formato estándar de tokens de diseño, en inglés</small></a><a class="vid" href="https://storybook.js.org/docs/get-started/why-storybook" target="_blank" rel="noopener">Why Storybook? <small>qué problema resuelve un catálogo de componentes, en la documentación de Storybook, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="08-lab-1"]');
+  if(!raiz)return;
+  const $=s=>raiz.querySelector(s);
+  const T={
+    global:{nombre:'CSS global',css:0.16,js:0.14,
+      fuente:'/* global.css */\n.boton-primario {\n  background: #2457c5;\n  color: #fff;\n  border: 0;\n  border-radius: 6px;\n  padding: 0.5rem 0.75rem;\n}\n.boton-primario:hover { background: #1b4396; }\n\n// global.jsx\n<button className="boton-primario">Crear pedido</button>',
+      salida:'/* assets/global-….css (0,16 kB) */\n.boton-primario{color:#fff;font:inherit;\n  cursor:pointer;background:#2457c5;border:0;\n  border-radius:6px;padding:.5rem .75rem}\n.boton-primario:hover{background:#1b4396}\n\n<button class="boton-primario">',
+      nota:'El nombre es global: si otro archivo usa .boton-primario, chocan.'},
+    modulos:{nombre:'CSS Modules',css:0.16,js:0.16,
+      fuente:'/* Boton.module.css */\n.boton {\n  background: #2457c5;\n  color: #fff;\n  border: 0;\n  border-radius: 6px;\n  padding: 0.5rem 0.75rem;\n}\n.boton:hover { background: #1b4396; }\n\n// modulos.jsx\nimport estilos from "./Boton.module.css";\n<button className={estilos.boton}>…</button>',
+      salida:'/* assets/modulos-….css (0,16 kB) */\n._boton_dz3e3_1{color:#fff;font:inherit;\n  cursor:pointer;background:#2457c5;border:0;\n  border-radius:6px;padding:.5rem .75rem}\n._boton_dz3e3_1:hover{background:#1b4396}\n\n<button class="_boton_dz3e3_1">',
+      nota:'Mismo CSS, nombre único: el resumen dz3e3 sale del archivo.'},
+    tailwind:{nombre:'Tailwind',css:5.00,js:0.21,
+      fuente:'/* tailwind.css */\n@import "tailwindcss";\n@theme {\n  --color-accion: #2457c5;\n  --color-accion-oscuro: #1b4396;\n}\n\n// tailwind.jsx\n<button className="bg-accion text-white\n  rounded-md px-3 py-2 cursor-pointer\n  hover:bg-accion-oscuro">Crear pedido</button>',
+      salida:'/* assets/tailwind-….css (5,00 kB) */\n@layer base{ … 3,7 kB de preflight … }\n@layer theme{:root{--color-accion:#2457c5; …}}\n@layer utilities{\n  .bg-accion{background-color:var(--color-accion)}\n  .px-3{padding-inline:calc(var(--spacing)*3)}\n  .rounded-md{border-radius:var(--radius-md)}\n  .border{…}  ← salió de la palabra «border»\n  … }',
+      nota:'Casi todo el CSS es la hoja base; las utilidades del botón ocupan unos 0,4 kB.'},
+    styled:{nombre:'styled-components',css:0,js:25.99,
+      fuente:'// styled.jsx\nimport styled from "styled-components";\n\nconst Boton = styled.button`\n  background: #2457c5;\n  color: #fff;\n  border: 0;\n  border-radius: 6px;\n  padding: 0.5rem 0.75rem;\n  &:hover { background: #1b4396; }\n`;',
+      salida:'/* ningún archivo .css */\n/* assets/styled-….js (25,99 kB): la biblioteca */\n\n// al dibujar, en el navegador:\n<style data-styled="active"></style>\n// insertRule(".dgRRCh{background:#2457c5; …}")\n\n<button class="sc-bdnzMm dgRRCh">',
+      nota:'El CSS se arma e inserta en el navegador, al dibujar.'}
+  };
+  const ORDEN=['global','modulos','tailwind','styled'];
+  const fmt=v=>v.toFixed(2).replace('.',',')+' kB';
+  let tec='global',urgente=false,combos=new Set(),hecho=null;
+
+  function pintarPesos(){
+    const max=26.2;
+    $('#c08a-pesos').innerHTML=ORDEN.map(k=>{const t=T[k],tot=t.css+t.js;return '<tr'+(k===tec?' class="c08a-sel"':'')+'><th scope="row" style="font:600 .8rem var(--f-body);text-transform:none;letter-spacing:0;color:var(--ink)">'+t.nombre+'</th><td>'+fmt(t.css)+'</td><td>'+fmt(t.js)+'</td><td>'+fmt(tot)+'<span class="c08a-barra" style="width:'+Math.max(2,Math.round(tot/max*90))+'px"></span></td></tr>';}).join('');
+  }
+  function pintarTecnica(){
+    const t=T[tec];
+    $('#c08a-fuente').textContent=t.fuente;
+    $('#c08a-salida').textContent=t.salida;
+    raiz.querySelectorAll('#c08a-tec button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===tec)));
+    pintarPesos();
+  }
+  // Modelo: con CSS ya extraído, dibujar N botones solo asigna clases. Con CSS-in-JS en ejecución,
+  // cada render evalúa el CSS y calcula su resumen; solo las combinaciones nuevas insertan reglas.
+  function dibujar(){
+    const n=+$('#c08a-n').value;
+    let r;
+    if(tec==='styled'){
+      const clave=urgente?'urgente':'normal';
+      const nueva=!combos.has(clave);combos.add(clave);
+      r={eval:n,res:n,ins:nueva?1:0,recalc:nueva?1:0};
+    }else r={eval:0,res:0,ins:0,recalc:0};
+    hecho=r;
+    $('#c08a-muestra').classList.toggle('c08a-urg',urgente);
+    const caro=v=>v>0?' class="c08a-caro"':'';
+    $('#c08a-cont').innerHTML=
+      '<div'+caro(r.eval)+'><b>'+r.eval+'</b><span>plantillas de CSS evaluadas</span></div>'+
+      '<div'+caro(r.res)+'><b>'+r.res+'</b><span>resúmenes calculados</span></div>'+
+      '<div'+caro(r.ins)+'><b>'+r.ins+'</b><span>reglas insertadas</span></div>'+
+      '<div'+caro(r.recalc)+'><b>'+r.recalc+'</b><span>recálculos de estilo provocados</span></div>';
+    const t=T[tec];
+    let msg='<b>'+t.nombre+'</b>, '+n+' '+(n===1?'botón':'botones')+(urgente?' con la prop urgente':'')+'. '+t.nota+' ';
+    if(tec==='styled')msg+='En este render, la biblioteca evaluó '+r.eval+' veces la plantilla de CSS y calculó '+r.res+' resúmenes'+(r.ins?'; la combinación de props era nueva, así que insertó una regla y el navegador recalculó estilos.':'; la combinación ya existía, así que no insertó nada, pero el trabajo de evaluar se hizo igual.');
+    else msg+='En el navegador no se hace nada con el CSS: React solo pone el nombre de la clase, y el cambio de color es otra clase que ya estaba en el archivo.';
+    $('#c08a-out').innerHTML=msg;
+  }
+  $('#c08a-tec').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tec=b.dataset.v;combos=new Set();pintarTecnica();dibujar();});
+  $('#c08a-n').addEventListener('input',()=>{$('#c08a-on').textContent=$('#c08a-n').value;dibujar();});
+  $('#c08a-dibujar').addEventListener('click',dibujar);
+  $('#c08a-urgente').addEventListener('click',()=>{urgente=!urgente;$('#c08a-urgente').setAttribute('aria-pressed',String(urgente));dibujar();});
+  pintarTecnica();dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="08-lab-2"]');
+  if(!raiz)return;
+  const $=s=>raiz.querySelector(s);
+  const panel=$('#c08b-panel');
+  // Quién lee qué token semántico (o de nivel 1, para radio y espacio).
+  const LECTORES={
+    '--color-accion':['línea de la cabecera','texto de los botones «Ver» y «Modo oscuro»','fondo de «Crear pedido»'],
+    '--color-fondo':['fondo del panel'],
+    '--color-superficie':['filas de la lista','fondo del aviso'],
+    '--color-texto':['textos del panel'],
+    '--color-borde':['bordes de filas y botones secundarios'],
+    '--color-exito':['estado «entregado»'],
+    '--color-alerta':['estado «cancelado»','borde del aviso'],
+    '--radio-2':['esquinas de filas, botones y aviso'],
+    '--espacio-2':['rellenos y separaciones de todo el panel']
+  };
+  let tema='claro',ultimo='--color-accion';
+  const prim=(h)=>({'azul-600':'hsl('+h+' 69% 46%)','azul-300':'hsl('+h+' 82% 76%)'});
+  function semanticos(){
+    const h=+$('#c08b-h').value, p=prim(h), acc=$('#c08b-acc').value, osc=tema==='oscuro';
+    const ACC={azul:osc?p['azul-300']:p['azul-600'],verde:osc?'#7fd1a6':'#1f7a4d',naranja:osc?'#f3a964':'#b4530b'};
+    return {
+      '--t-fondo':osc?'#0d1017':'#f4f6fa','--t-superficie':osc?'#161b26':'#ffffff','--t-texto':osc?'#f4f6fa':'#161b26',
+      '--t-texto-suave':osc?'#d5dae4':'#3b4456','--t-borde':osc?'#3b4456':'#d5dae4','--t-accion':ACC[acc],
+      '--t-accion-texto':osc?'#0d1017':'#ffffff','--t-exito':osc?'#7fd1a6':'#1f7a4d','--t-alerta':osc?'#f3a964':'#b4530b',
+      '--t-radio':$('#c08b-r').value+'px','--t-esp':$('#c08b-e').value+'px'
+    };
+  }
+  function pintarMapa(){
+    const acc=$('#c08b-acc').value, osc=tema==='oscuro';
+    const filas=[
+      ['h','Primitivos'],
+      ['--azul-600 / --azul-300','matiz '+$('#c08b-h').value+'°','--color-accion'],
+      ['--radio-2',$('#c08b-r').value+' px','--radio-2'],['--espacio-2',$('#c08b-e').value+' px','--espacio-2'],
+      ['h','Semánticos ('+tema+')'],
+      ['--color-accion','→ --'+acc+(acc==='azul'?(osc?'-300':'-600'):(osc?'-300':'-600')),'--color-accion'],
+      ['--color-fondo','→ '+(osc?'--gris-950':'--gris-50'),'--color-fondo'],
+      ['--color-alerta','→ '+(osc?'--naranja-300':'--naranja-600'),'--color-alerta'],
+      ['h','Lo leen ('+ultimo+')'],
+    ];
+    let html='';
+    for(const f of filas){
+      if(f[0]==='h'){html+='<h4>'+f[1]+'</h4>';continue;}
+      html+='<div class="'+(f[2]===ultimo?'on':'')+'">'+f[0]+' '+f[1]+'</div>';
+    }
+    html+=(LECTORES[ultimo]||[]).map(t=>'<div class="on">· '+t+'</div>').join('');
+    $('#c08b-mapa').innerHTML=html;
+  }
+  function aplicar(token,msg){
+    if(token)ultimo=token;
+    const v=semanticos();
+    for(const k in v)panel.style.setProperty(k,v[k]);
+    const roto=$('#c08b-roto').checked;
+    $('#c08b-aviso').classList.toggle('roto',roto);
+    raiz.querySelectorAll('#c08b-tema button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===tema)));
+    pintarMapa();
+    const n=(LECTORES[ultimo]||[]).length;
+    let t=msg||'';
+    if(roto)t+=' El aviso tiene colores escritos a mano: cambia el tema o el color de alerta y míralo quedarse igual, blanco y con su naranja fijo. Es el error que la prueba tokens.test.js detecta.';
+    $('#c08b-out').innerHTML=t+(token?' <b>'+n+'</b> '+(n===1?'parte del panel lee':'partes del panel leen')+' <code>'+ultimo+'</code>, y ningún componente se tocó.':'');
+  }
+  $('#c08b-h').addEventListener('input',()=>{$('#c08b-oh').textContent=$('#c08b-h').value+'°';aplicar('--color-accion','Cambiaste un primitivo: el matiz del azul de la marca.'+($('#c08b-acc').value==='azul'?' Llega al panel porque --color-accion apunta al azul.':' No cambia nada visible: --color-accion ahora apunta a otro primitivo, así que nadie lee el azul.'));});
+  $('#c08b-r').addEventListener('input',()=>{$('#c08b-or').textContent=$('#c08b-r').value+' px';aplicar('--radio-2','Cambiaste el radio.');});
+  $('#c08b-e').addEventListener('input',()=>{$('#c08b-oe').textContent=$('#c08b-e').value+' px';aplicar('--espacio-2','Cambiaste el espaciado base.');});
+  $('#c08b-acc').addEventListener('change',()=>aplicar('--color-accion','Reasignaste un token semántico: --color-accion apunta ahora a --'+$('#c08b-acc').value+'. Es un cambio de marca en una línea.'));
+  $('#c08b-tema').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tema=b.dataset.v;aplicar('--color-fondo','Modo '+tema+': cambiaron solo los valores de los semánticos (fondo, superficie, texto, borde, acción, éxito y alerta).');});
+  $('#c08b-roto').addEventListener('change',()=>aplicar(null,$('#c08b-roto').checked?'Rompiste el aviso.':'El aviso vuelve a leer --color-alerta y --color-superficie.'));
+  aplicar(null,'Mueve un control. El panel se dibuja con <code>var(--…)</code>: cambiar un token cambia todo lo que lo lee.');
+})();
+</script>
+</body>
+</html>

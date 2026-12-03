@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Componentes · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="componentes">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 13</span><h1>Componentes: props, composición y ciclo de vida</h1><p class="lede">Una pantalla de una aplicación no se escribe de una pieza: se arma con piezas que reciben datos, se combinan y se vuelven a dibujar cuando algo cambia. Este capítulo parte la pantalla del panel de pedidos de Tienda Ejemplo en componentes: la lista, la fila, el filtro y el detalle. Muestra cómo bajan los datos por props, cómo suben los avisos por eventos, cómo un componente deja huecos para que otro los llene, qué pasa cuando se monta, se actualiza y se desmonta, y por qué cada fila de una lista necesita una clave que diga quién es.</p></header>
+<section><h2>Qué es un componente y cómo partir una pantalla en componentes</h2><div class="prose"><p>La versión cero del panel, la del capítulo 1, cabe en un solo archivo: un título, una lista de cinco pedidos y un contador. El equipo de atención de Tienda Ejemplo necesita más. Quiere ver los pedidos recientes, filtrarlos por estado, elegir uno y ver su detalle: el cliente, las líneas y el total. Olga Montoya podría escribir todo eso en <code>App.jsx</code>, y funcionaría. Pero ese archivo crecería con cada capítulo hasta tener cientos de líneas en las que todo toca todo. Antes de escribir, Olga dibuja la pantalla en un papel y empieza a encerrar partes en recuadros.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una cocina de muebles modulares. Nadie la fabrica como un bloque: se arma con módulos (un bajo mesada, una alacena, un cajonero) que se hacen una vez y se repiten. Cada módulo tiene medidas estándar y unos pocos puntos de contacto con los demás: dónde se atornilla, por dónde pasa el caño. Puedes cambiar el color de las puertas sin tocar el resto, y si necesitas cuatro cajoneros, no diseñas cuatro: fabricas el mismo cuatro veces. Una pantalla hecha de componentes funciona igual. Los módulos son los componentes; las medidas estándar, sus props; y el plano que dice qué va dentro de qué, el árbol de componentes.</p></div><div class="prose"><p>Un <b>componente</b> (<i>component</i>) es una pieza de interfaz con nombre propio, que recibe datos y devuelve lo que debe verse. En React, un componente es una función de JavaScript que empieza con mayúscula y devuelve JSX:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function FilaPedido({ pedido, seleccionado = false, onSeleccionar }) {</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;li className={seleccionado ? "fila fila-elegida" : "fila"}&gt;</span>
+<span class="ln">      &lt;button type="button" aria-pressed={seleccionado} onClick={() =&gt; onSeleccionar(pedido.pedidoId)}&gt;</span>
+<span class="ln">        &lt;b&gt;{pedido.pedidoId}&lt;/b&gt;</span>
+<span class="ln">        &lt;span&gt;{formatearFecha(pedido.creadoEn)}&lt;/span&gt;</span>
+<span class="ln">        &lt;span className={`estado estado-${pedido.estado}`}&gt;{pedido.estado}&lt;/span&gt;</span>
+<span class="ln">        &lt;span className="total"&gt;{formatearDinero(pedido.total)}&lt;/span&gt;</span>
+<span class="ln">      &lt;/button&gt;</span>
+<span class="ln">    &lt;/li&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Una vez escrito, se usa como si fuera una etiqueta nueva de HTML: <code>&lt;FilaPedido pedido={p} onSeleccionar={elegir} /&gt;</code>. La mayúscula no es un capricho: así distingue JSX un componente propio (<code>&lt;FilaPedido&gt;</code>) de una etiqueta del navegador (<code>&lt;li&gt;</code>). La idea de describir la interfaz como una función de los datos, <code>UI = f(estado)</code>, y su historia están en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, capítulo 12</a>; aquí se usa para construir.</p><p>¿Dónde se trazan los recuadros? La guía oficial de React, «Pensar en React», propone empezar por la maqueta y tres criterios que Olga aplica uno por uno:</p><ul><li><b>Una responsabilidad por componente.</b> Si para describir lo que hace una pieza necesitas un «y», probablemente son dos. El filtro elige un estado; la lista muestra pedidos; el detalle muestra un pedido. Son tres.</li><li><b>Lo que se repite, una vez.</b> Las filas de la lista son todas iguales salvo por sus datos: una sola <code>FilaPedido</code>, usada tantas veces como pedidos haya.</li><li><b>Lo que cambia junto, junto.</b> El título del detalle, sus líneas y su total cambian a la vez cuando eliges otro pedido: van en el mismo componente, <code>DetallePedido</code>.</li></ul></div><figure class="fig fig-esquema" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="La pantalla del panel partida en componentes. Toda la pantalla es App, con el título y el botón para ocultar. Adentro, PanelPedidos reúne dos tarjetas. La de la izquierda es una Tarjeta con el título Pedidos; en su espacio de acciones va FiltroEstado, una lista desplegable de estados, y en su contenido va ListaPedidos, que repite el mismo componente FilaPedido una vez por pedido: 59530, 59521, 59540 y 59538. La de la derecha es DetallePedido, con el pedido 59521: cliente 1042, sus dos líneas y el total de 173,70 USD. A la derecha, el árbol que resulta.">
+<rect x="20" y="20" width="580" height="390" rx="10" class="caja" style="stroke-width:2"/>
+<text x="30" y="14" class="t t-xs" style="fill:var(--muted)">APP</text>
+<text x="36" y="48" class="t t-b">Panel de pedidos</text>
+<rect x="470" y="30" width="116" height="26" rx="6" class="caja"/>
+<text x="528" y="47" class="t t-s" text-anchor="middle">Ocultar el panel</text>
+<rect x="30" y="66" width="560" height="334" rx="9" style="fill:none;stroke:var(--warm);stroke-width:2;stroke-dasharray:6 4"/>
+<text x="38" y="80" class="t t-xs" style="fill:var(--warm)">PANELPEDIDOS</text>
+<rect x="40" y="88" width="320" height="300" rx="8" style="fill:none;stroke:var(--good);stroke-width:2"/>
+<text x="48" y="102" class="t t-xs" style="fill:var(--good)">TARJETA «PEDIDOS»</text>
+<text x="52" y="126" class="t t-s t-b">Pedidos</text>
+<rect x="210" y="108" width="140" height="28" rx="6" class="c-apl"/>
+<text x="218" y="126" class="t t-s">Estado [Todos ▾]</text>
+<text x="280" y="148" class="t t-xs k-apl" text-anchor="middle">FILTROESTADO</text>
+<rect x="50" y="156" width="300" height="222" rx="7" style="fill:none;stroke:var(--c-apl,var(--accent));stroke-width:1.5"/>
+<text x="58" y="170" class="t t-xs k-apl">LISTAPEDIDOS</text>
+<rect x="60" y="178" width="280" height="40" rx="5" class="c-apl"/><text x="70" y="203" class="t t-s t-b">59530</text><text x="124" y="203" class="t t-s t-m">16-10 12:10</text><text x="206" y="203" class="t t-s">pagado</text><text x="332" y="203" class="t t-s" text-anchor="end">48,90 USD</text>
+<rect x="60" y="226" width="280" height="40" rx="5" class="c-apl" style="stroke-width:2.5"/><text x="70" y="251" class="t t-s t-b">59521</text><text x="124" y="251" class="t t-s t-m">14-10 19:32</text><text x="206" y="251" class="t t-s">entregado</text><text x="332" y="251" class="t t-s" text-anchor="end">173,70 USD</text>
+<rect x="60" y="274" width="280" height="40" rx="5" class="c-apl"/><text x="70" y="299" class="t t-s t-b">59540</text><text x="124" y="299" class="t t-s t-m">14-10 19:24</text><text x="206" y="299" class="t t-s">cancelado</text><text x="332" y="299" class="t t-s" text-anchor="end">119,60 USD</text>
+<rect x="60" y="322" width="280" height="40" rx="5" class="c-apl"/><text x="70" y="347" class="t t-s t-b">59538</text><text x="124" y="347" class="t t-s t-m">13-10 17:39</text><text x="206" y="347" class="t t-s">pagado</text><text x="332" y="347" class="t t-s" text-anchor="end">115,80 USD</text>
+<text x="200" y="374" class="t t-xs k-apl" text-anchor="middle">FILAPEDIDO × 4 (EL MISMO COMPONENTE)</text>
+<rect x="374" y="88" width="206" height="228" rx="8" style="fill:none;stroke:var(--good);stroke-width:2"/>
+<text x="382" y="102" class="t t-xs" style="fill:var(--good)">DETALLEPEDIDO</text>
+<text x="386" y="126" class="t t-s t-b">Pedido 59521</text>
+<text x="572" y="126" class="t t-s t-m" text-anchor="end">entregado</text>
+<text x="386" y="150" class="t t-s t-m">Cliente 1042 · web</text>
+<path d="M386 162H570" class="ln"/>
+<text x="386" y="182" class="t t-s">Reloj de pared modelo C</text>
+<text x="570" y="200" class="t t-s" text-anchor="end">1 × 13,90 USD</text>
+<text x="386" y="222" class="t t-s">Parlante modelo D</text>
+<text x="570" y="240" class="t t-s" text-anchor="end">2 × 79,90 USD</text>
+<path d="M386 254H570" class="ln"/>
+<text x="386" y="276" class="t t-s t-b">Total</text>
+<text x="570" y="276" class="t t-s t-b" text-anchor="end">173,70 USD</text>
+<text x="620" y="40" class="t t-xs t-m">EL ÁRBOL QUE RESULTA</text>
+<rect x="620" y="50" width="260" height="250" rx="8" class="caja"/>
+<text x="636" y="76" class="t t-s t-mono t-b">App</text>
+<text x="652" y="100" class="t t-s t-mono" style="fill:var(--warm)">└ PanelPedidos</text>
+<text x="676" y="124" class="t t-s t-mono" style="fill:var(--good)">├ Tarjeta «Pedidos»</text>
+<text x="700" y="148" class="t t-s t-mono k-apl">├ FiltroEstado</text>
+<text x="700" y="172" class="t t-s t-mono k-apl">└ ListaPedidos</text>
+<text x="724" y="196" class="t t-s t-mono k-apl">└ FilaPedido ×4</text>
+<text x="676" y="220" class="t t-s t-mono" style="fill:var(--good)">└ DetallePedido</text>
+<text x="700" y="244" class="t t-s t-mono t-m">└ Tarjeta</text>
+<text x="636" y="282" class="t t-s t-m">6 componentes distintos</text>
+<text x="620" y="336" class="t t-s">Cada recuadro tiene</text>
+<text x="620" y="354" class="t t-s">una sola responsabilidad.</text>
+<text x="620" y="380" class="t t-s t-m">Lo que se repite (la fila)</text>
+<text x="620" y="398" class="t t-s t-m">se escribe una vez.</text>
+</svg></div><figcaption><b>La pantalla del panel partida en componentes.</b> Toda la pantalla es <code>App</code>, con el título y el botón «Ocultar el panel». Adentro, <code>PanelPedidos</code> reúne dos tarjetas. La de la izquierda es una <code>Tarjeta</code> con el título «Pedidos»: arriba a la derecha lleva <code>FiltroEstado</code>, y adentro, <code>ListaPedidos</code>, que repite <code>FilaPedido</code> una vez por pedido (59530, 59521, 59540 y 59538). La de la derecha es <code>DetallePedido</code>, con el pedido 59521: cliente 1042, sus dos líneas y el total de 173,70 USD. A la derecha, el árbol que resulta, con seis componentes distintos.</figcaption></figure><div class="prose"><p>Partir así tiene un costo: más archivos, y datos que hay que pasar de una pieza a otra. A cambio, cada pieza se entiende sola, se prueba sola y se reutiliza. Los capítulos siguientes del curso usan estos mismos componentes, que viven en <code>cap02_componentes/src/componentes/</code>: el 3 los mide con el visualizador de renders, el 5 les conecta la API de verdad y el 11 les escribe más pruebas. No hay una partición única correcta: el laboratorio te deja probar la tuya.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Parte una pantalla del panel en componentes arrastrando recuadros, y mira el árbol que resulta</h3></div><p class="hint">Dibuja recuadros sobre la maqueta del panel para decidir qué es un componente. El laboratorio reconoce las piezas conocidas (una fila, la lista, el filtro, el detalle), rechaza los recuadros que cortan una pieza por la mitad o se cruzan con otro, y dibuja el árbol que resulta. Compara tu partición con la de Olga.</p><style>
+[id="02-lab-1"] .p1-zona{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}
+@media (max-width:720px){[id="02-lab-1"] .p1-zona{grid-template-columns:minmax(0,1fr)}}
+[id="02-lab-1"] svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+[id="02-lab-1"] .p1-marco{fill:none;stroke:var(--line);stroke-width:1.2}
+[id="02-lab-1"] .p1-hoja{fill:var(--paper);stroke:var(--line);stroke-width:1}
+[id="02-lab-1"] .p1-txt{font:500 11px var(--f-body);fill:var(--ink);pointer-events:none}
+[id="02-lab-1"] .p1-txt.m{fill:var(--muted)}
+[id="02-lab-1"] .p1-txt.b{font-weight:700}
+[id="02-lab-1"] .p1-rect{fill:var(--accent);fill-opacity:.07;stroke:var(--accent);stroke-width:2}
+[id="02-lab-1"] .p1-rect.d1{stroke:var(--warm)} [id="02-lab-1"] .p1-rect.d2{stroke:var(--good)} [id="02-lab-1"] .p1-rect.d3{stroke:var(--accent)}
+[id="02-lab-1"] .p1-rect.copia{stroke-dasharray:4 3;fill-opacity:0}
+[id="02-lab-1"] .p1-nom{font:700 10px var(--f-mono);fill:var(--accent);pointer-events:none}
+[id="02-lab-1"] .p1-nom.d1{fill:var(--warm)} [id="02-lab-1"] .p1-nom.d2{fill:var(--good)}
+[id="02-lab-1"] .p1-prev{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 4}
+[id="02-lab-1"] .p1-arbol{font:500 .82rem/1.55 var(--f-mono);background:var(--paper);border-radius:8px;padding:10px 12px;min-height:8rem;overflow-x:auto}
+[id="02-lab-1"] .p1-arbol ul{list-style:none;margin:0;padding-left:1.1rem;border-left:1px dashed var(--line)}
+[id="02-lab-1"] .p1-arbol>ul{border-left:0;padding-left:0}
+[id="02-lab-1"] .p1-arbol small{color:var(--muted);font-family:var(--f-body)}
+[id="02-lab-1"] .readout.texto{display:block;line-height:1.55}
+[id="02-lab-1"] .p1-badge{fill:var(--card);stroke:var(--accent);stroke-width:1.5}
+[id="02-lab-1"] .p1-badge.d1{stroke:var(--warm)} [id="02-lab-1"] .p1-badge.d2{stroke:var(--good)}
+[id="02-lab-1"] .p1-num{font:700 10px var(--f-mono);fill:var(--ink);pointer-events:none}
+</style>
+<p class="hint">Arrastra sobre la pantalla para dibujar un recuadro alrededor de cada pieza que quieras convertir en componente. Un recuadro puede ir dentro de otro, pero no puede cortar una pieza por la mitad. El número de cada recuadro es el mismo que tiene en el árbol.</p>
+<div class="btns">
+  <button type="button" id="p1-olga">Ver la propuesta de Olga</button>
+  <button type="button" id="p1-fila">Dibujar solo una fila</button>
+  <button type="button" id="p1-deshacer">Deshacer</button>
+  <button type="button" id="p1-borrar">Borrar todo</button>
+</div>
+<div class="p1-zona">
+  <svg id="p1-svg" viewBox="0 0 600 380" role="img" aria-label="Maqueta del panel de pedidos: título, botón para ocultar, la tarjeta de pedidos con su filtro y cinco filas, y la tarjeta del detalle del pedido 59521. Los recuadros que dibujes aparecen encima."></svg>
+  <div class="p1-arbol" id="p1-arbol" aria-live="polite"></div>
+</div>
+<div class="readout texto" id="p1-out" aria-live="polite"></div></div></section>
+<section><h2>Props: datos que bajan por el árbol</h2><div class="prose"><p>Un componente recibe sus datos en un solo objeto, las <b>props</b> (de <i>properties</i>, propiedades). Cuando escribes <code>&lt;FilaPedido pedido={p} seleccionado={true} /&gt;</code>, React llama a la función <code>FilaPedido</code> con el objeto <code>{ pedido: p, seleccionado: true }</code>. Por eso las funciones de componente suelen desarmar ese objeto en la propia firma, como en el código de arriba: <code>function FilaPedido({ pedido, seleccionado = false, onSeleccionar })</code>. El <code>= false</code> es un parámetro por defecto de JavaScript, y es la forma de dar valores por defecto a una prop; el viejo <code>FilaPedido.defaultProps</code> dejó de funcionar en los componentes de función con React 19.</p><p>Las props tienen una regla que no se negocia: <b>son de solo lectura</b>. Un componente nunca modifica sus props, igual que una función bien escrita no modifica sus argumentos. <code>FilaPedido</code> no puede decidir que ahora el pedido está cancelado escribiendo <code>pedido.estado = "cancelado"</code>. Si algo tiene que cambiar, cambia en el componente que es dueño del dato, y la prop nueva baja otra vez. Gracias a esa regla, un componente con las mismas props dibuja siempre lo mismo: es predecible, y por eso se puede probar sin levantar toda la aplicación.</p><p>Las props pueden ser cualquier valor de JavaScript: textos, números, objetos como el <code>pedido</code>, arreglos como la lista de pedidos, otros elementos de JSX y funciones. Así es <code>ListaPedidos</code>, que recibe los pedidos y le pasa a cada fila lo suyo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function ListaPedidos({ pedidos, seleccionadoId = null, onSeleccionar }) {</span>
+<span class="ln">  if (pedidos.length === 0) {</span>
+<span class="ln">    return &lt;p className="vacio"&gt;No hay pedidos con este filtro.&lt;/p&gt;;</span>
+<span class="ln">  }</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;ul className="lista" aria-label="Pedidos"&gt;</span>
+<span class="ln">      {pedidos.map((pedido) =&gt; (</span>
+<span class="ln">        &lt;FilaPedido key={pedido.pedidoId} pedido={pedido}</span>
+<span class="ln">          seleccionado={pedido.pedidoId === seleccionadoId} onSeleccionar={onSeleccionar} /&gt;</span>
+<span class="ln">      ))}</span>
+<span class="ln">    &lt;/ul&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Dos detalles de ese código se repiten en todo el curso. <code>ListaPedidos</code> decide qué mostrar cuando no hay datos, en lugar de dejar una lista vacía en blanco: el estado vacío es parte del componente, y el capítulo 5 le suma los estados de carga y de error. Y no sabe de dónde vienen los pedidos: los recibe ya filtrados. Que la lista no sepa nada de la API ni del filtro es justamente lo que permite reutilizarla.</p></div></section>
+<section><h2>Eventos: avisos que suben</h2><div class="prose"><p>Si las props solo bajan, ¿cómo le dice la fila al resto del panel que la persona hizo clic en ella? Con una función que bajó como prop. <code>PanelPedidos</code> le pasa a la lista <code>onSeleccionar</code>, la lista se la pasa a cada fila, y la fila la llama con el número del pedido cuando alguien hace clic. El dato baja como prop; el aviso sube como una llamada a esa función. Esa llamada es un <b>evento</b> (<i>event</i>) del componente, y por costumbre su prop empieza con <code>on</code>: <code>onSeleccionar</code>, <code>onCambiar</code>, igual que los eventos del navegador (<code>onClick</code>, <code>onChange</code>).</p><p><code>FiltroEstado</code> muestra la idea en su forma más pura: no guarda nada. Recibe el valor actual y avisa cuando la persona elige otro:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function FiltroEstado({ valor, onCambiar, estados = ESTADOS_PEDIDO }) {</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;label className="filtro"&gt;</span>
+<span class="ln">      Estado{" "}</span>
+<span class="ln">      &lt;select value={valor} onChange={(e) =&gt; onCambiar(e.target.value)}&gt;</span>
+<span class="ln">        &lt;option value=""&gt;Todos&lt;/option&gt;</span>
+<span class="ln">        {estados.map((estado) =&gt; &lt;option key={estado} value={estado}&gt;{estado}&lt;/option&gt;)}</span>
+<span class="ln">      &lt;/select&gt;</span>
+<span class="ln">    &lt;/label&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>¿Quién guarda entonces el filtro y el pedido elegido? El componente que los necesita a los dos: <code>PanelPedidos</code>. Es el único con <b>estado</b> (<i>state</i>), la memoria propia de un componente, que se crea con <code>useState</code>. Con el estado calcula qué pedidos se ven y cuál va al detalle, y pasa a sus hijos los datos y las funciones que lo cambian:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function PanelPedidos({ pedidos }) {</span>
+<span class="ln">  const [estado, setEstado] = useState("");</span>
+<span class="ln">  const [seleccionadoId, setSeleccionadoId] = useState(null);</span>
+<span class="ln">  const visibles = estado ? pedidos.filter((p) =&gt; p.estado === estado) : pedidos;</span>
+<span class="ln">  const seleccionado = pedidos.find((p) =&gt; p.pedidoId === seleccionadoId) ?? null;</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;div className="panel-pedidos"&gt;</span>
+<span class="ln">      &lt;Tarjeta titulo="Pedidos" acciones={&lt;FiltroEstado valor={estado} onCambiar={setEstado} /&gt;}&gt;</span>
+<span class="ln">        &lt;ListaPedidos pedidos={visibles} seleccionadoId={seleccionadoId} onSeleccionar={setSeleccionadoId} /&gt;</span>
+<span class="ln">      &lt;/Tarjeta&gt;</span>
+<span class="ln">      &lt;DetallePedido pedido={seleccionado} /&gt;</span>
+<span class="ln">    &lt;/div&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-flujo" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:740px" role="img" aria-label="Datos hacia abajo, eventos hacia arriba, en el árbol del panel. Arriba, PanelPedidos guarda el estado: qué estado se filtra y qué pedido está elegido. De él bajan props, en flechas azules: a FiltroEstado le pasa valor y la función onCambiar; a ListaPedidos, los pedidos visibles, seleccionadoId y onSeleccionar; a DetallePedido, el pedido elegido. ListaPedidos le pasa a cada FilaPedido su pedido, si está seleccionado y onSeleccionar. Los eventos suben en flechas naranjas: FiltroEstado llama a onCambiar con pagado, y FilaPedido llama a onSeleccionar con 59521; las dos llamadas llegan a PanelPedidos, que cambia su estado y vuelve a pasar props nuevas hacia abajo.">
+<defs>
+<marker id="f02d2-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker>
+<marker id="f02d2-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker>
+</defs>
+<rect x="310" y="20" width="280" height="76" rx="10" class="c-apl"/>
+<text x="450" y="44" class="t t-b k-apl" text-anchor="middle">PanelPedidos</text>
+<text x="450" y="64" class="t t-s t-mono" text-anchor="middle">estado = "pagado"</text>
+<text x="450" y="82" class="t t-s t-mono" text-anchor="middle">seleccionadoId = 59521</text>
+<rect x="30" y="200" width="200" height="60" rx="8" class="caja"/>
+<text x="130" y="226" class="t t-s t-b" text-anchor="middle">FiltroEstado</text>
+<text x="130" y="246" class="t t-s t-m" text-anchor="middle">no guarda nada</text>
+<rect x="350" y="200" width="200" height="60" rx="8" class="caja"/>
+<text x="450" y="226" class="t t-s t-b" text-anchor="middle">ListaPedidos</text>
+<text x="450" y="246" class="t t-s t-m" text-anchor="middle">repite filas</text>
+<rect x="670" y="200" width="200" height="60" rx="8" class="caja"/>
+<text x="770" y="226" class="t t-s t-b" text-anchor="middle">DetallePedido</text>
+<text x="770" y="246" class="t t-s t-m" text-anchor="middle">muestra el elegido</text>
+<rect x="350" y="350" width="200" height="60" rx="8" class="caja"/>
+<text x="450" y="376" class="t t-s t-b" text-anchor="middle">FilaPedido</text>
+<text x="450" y="396" class="t t-s t-m" text-anchor="middle">una por pedido</text>
+<path d="M330 96C250 120 170 150 150 196" class="ln" style="stroke:var(--accent);stroke-width:2" marker-end="url(#f02d2-p)"/>
+<text x="206" y="184" class="t t-s t-mono" style="fill:var(--accent)">valor, onCambiar</text>
+<path d="M60 200C40 110 150 55 306 44" class="ln" style="stroke:var(--warm);stroke-width:2" marker-end="url(#f02d2-e)"/>
+<text x="96" y="36" class="t t-s t-mono" style="fill:var(--warm)">onCambiar("pagado")</text>
+<path d="M440 96V196" class="ln" style="stroke:var(--accent);stroke-width:2" marker-end="url(#f02d2-p)"/>
+<text x="434" y="128" class="t t-s t-mono" style="fill:var(--accent)" text-anchor="end">pedidos,</text>
+<text x="434" y="146" class="t t-s t-mono" style="fill:var(--accent)" text-anchor="end">seleccionadoId,</text>
+<text x="434" y="164" class="t t-s t-mono" style="fill:var(--accent)" text-anchor="end">onSeleccionar</text>
+<path d="M570 96C660 120 740 150 760 196" class="ln" style="stroke:var(--accent);stroke-width:2" marker-end="url(#f02d2-p)"/>
+<text x="690" y="128" class="t t-s t-mono" style="fill:var(--accent)">pedido</text>
+<path d="M430 260V346" class="ln" style="stroke:var(--accent);stroke-width:2" marker-end="url(#f02d2-p)"/>
+<text x="424" y="292" class="t t-s t-mono" style="fill:var(--accent)" text-anchor="end">pedido,</text>
+<text x="424" y="310" class="t t-s t-mono" style="fill:var(--accent)" text-anchor="end">seleccionado,</text>
+<text x="424" y="328" class="t t-s t-mono" style="fill:var(--accent)" text-anchor="end">onSeleccionar</text>
+<path d="M550 380C640 380 640 140 594 90" class="ln" style="stroke:var(--warm);stroke-width:2" marker-end="url(#f02d2-e)"/>
+<text x="636" y="330" class="t t-s t-mono" style="fill:var(--warm)">onSeleccionar(59521)</text>
+<text x="636" y="348" class="t t-s t-m">sube por la función que</text>
+<text x="636" y="364" class="t t-s t-m">bajó como prop</text>
+<rect x="20" y="420" width="860" height="26" rx="6" class="caja"/>
+<text x="450" y="438" class="t t-s" text-anchor="middle"><tspan style="fill:var(--accent)">Azul: props que bajan (datos y funciones).</tspan> <tspan style="fill:var(--warm)">Naranja: eventos que suben (llamadas a esas funciones).</tspan></text>
+</svg></div><figcaption><b>Datos hacia abajo, eventos hacia arriba.</b> Arriba, <code>PanelPedidos</code> con su estado: <code>estado = "pagado"</code> y <code>seleccionadoId = 59521</code>. Las flechas azules son props que bajan: <code>valor</code> y <code>onCambiar</code> a <code>FiltroEstado</code>; <code>pedidos</code>, <code>seleccionadoId</code> y <code>onSeleccionar</code> a <code>ListaPedidos</code>; <code>pedido</code> a <code>DetallePedido</code>; y de la lista a cada <code>FilaPedido</code>, su <code>pedido</code>, si está <code>seleccionado</code> y <code>onSeleccionar</code>. Las flechas naranjas son eventos que suben: <code>onCambiar("pagado")</code> desde el filtro y <code>onSeleccionar(59521)</code> desde una fila. Las dos llegan a <code>PanelPedidos</code>, que cambia su estado y vuelve a pasar props nuevas hacia abajo.</figcaption></figure><div class="prose"><p>Ese ciclo es el <b>flujo de datos en un solo sentido</b> (<i>one-way data flow</i>): el dato tiene un solo dueño, baja por props y cambia solo cuando el dueño recibe un aviso. Fíjate en lo que no pasa: el filtro no le habla a la lista ni la lista al detalle. Hablan con su padre, que decide. Cuando algo se ve mal en la pantalla, eso acota la búsqueda: el dato viene de un solo lugar. Mover el estado al antepasado común de quienes lo usan se llama <b>subir el estado</b> (<i>lifting state up</i>); cuándo deja de alcanzar, porque el antepasado común queda muy arriba, es el tema del capítulo 4.</p></div></section>
+<section><h2>Composición: <code>children</code> y espacios para contenido (<i>slots</i>)</h2><div class="prose"><p>El panel tiene dos recuadros con la misma forma: un borde, un título arriba a la izquierda, algo arriba a la derecha y contenido abajo. En la tarjeta «Pedidos», arriba a la derecha va el filtro y abajo la lista; en la del detalle, una insignia con el estado y abajo la tabla de líneas. Olga podría hacer dos componentes casi iguales, o uno con una prop para cada caso posible (<code>mostrarFiltro</code>, <code>mostrarInsignia</code>…) que crecería con cada pantalla nueva. Hace otra cosa: un componente <code>Tarjeta</code> que no sabe qué lleva adentro.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function Tarjeta({ titulo, acciones = null, children }) {</span>
+<span class="ln">  return (</span>
+<span class="ln">    &lt;section className="tarjeta" aria-label={titulo}&gt;</span>
+<span class="ln">      &lt;header className="tarjeta-cabecera"&gt;</span>
+<span class="ln">        &lt;h2&gt;{titulo}&lt;/h2&gt;</span>
+<span class="ln">        {acciones &amp;&amp; &lt;div className="tarjeta-acciones"&gt;{acciones}&lt;/div&gt;}</span>
+<span class="ln">      &lt;/header&gt;</span>
+<span class="ln">      {children}</span>
+<span class="ln">    &lt;/section&gt;</span>
+<span class="ln">  );</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>children</code> es una prop especial: React pone en ella lo que escribas entre la etiqueta de apertura y la de cierre. En <code>&lt;Tarjeta titulo="Pedidos"&gt;&lt;ListaPedidos … /&gt;&lt;/Tarjeta&gt;</code>, la lista llega como <code>children</code>. Y <code>acciones</code> es una prop común que recibe un elemento de JSX: un segundo hueco, con nombre. A esos huecos con nombre se les llama <b>espacios para contenido</b> (<i>slots</i>), por la etiqueta <code>&lt;slot&gt;</code> de los Web Components, y Vue y Angular los tienen como parte de su sintaxis (el capítulo 7 los compara). La técnica entera se llama <b>composición</b> (<i>composition</i>): armar componentes grandes metiendo unos dentro de otros, en lugar de crear variantes de cada uno.</p></div><figure class="fig fig-esquema" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:740px" role="img" aria-label="Composición con children y un espacio con nombre. A la izquierda, el componente Tarjeta como un molde con tres huecos: titulo, arriba a la izquierda; acciones, arriba a la derecha, un espacio con nombre o slot; y children, el contenido de adentro. A la derecha, el mismo molde usado dos veces. La tarjeta Pedidos recibe FiltroEstado en acciones y ListaPedidos como children. La tarjeta Pedido 59521 recibe la insignia entregado en acciones y la tabla de líneas como children. Tarjeta no sabe qué le ponen adentro: solo dónde va cada cosa.">
+<defs>
+<marker id="f02d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="160" y="22" class="t t-xs t-m" text-anchor="middle">EL MOLDE: Tarjeta.jsx</text>
+<rect x="20" y="34" width="280" height="250" rx="10" class="caja" style="stroke-width:2"/>
+<rect x="36" y="50" width="130" height="34" rx="6" class="c-apl" style="stroke-dasharray:5 3"/>
+<text x="101" y="72" class="t t-s t-mono k-apl" text-anchor="middle">{titulo}</text>
+<rect x="176" y="50" width="108" height="34" rx="6" style="fill:var(--warm-soft);stroke:var(--warm);stroke-dasharray:5 3"/>
+<text x="230" y="72" class="t t-s t-mono" style="fill:var(--warm)" text-anchor="middle">{acciones}</text>
+<rect x="36" y="98" width="248" height="170" rx="6" style="fill:var(--good-soft);stroke:var(--good);stroke-dasharray:5 3"/>
+<text x="160" y="180" class="t t-s t-mono" style="fill:var(--good)" text-anchor="middle">{children}</text>
+<text x="160" y="200" class="t t-s t-m" text-anchor="middle">lo que vaya entre</text>
+<text x="160" y="216" class="t t-s t-mono t-m" text-anchor="middle">&lt;Tarjeta&gt; … &lt;/Tarjeta&gt;</text>
+<text x="20" y="312" class="t t-s t-mono">function Tarjeta({ titulo, acciones,</text>
+<text x="20" y="330" class="t t-s t-mono">                   children })</text>
+<path d="M310 120H356" class="ln" marker-end="url(#f02d3-a)"/>
+<path d="M310 200C330 200 330 300 356 300" class="ln" marker-end="url(#f02d3-a)"/>
+<text x="620" y="22" class="t t-xs t-m" text-anchor="middle">EL MISMO MOLDE, DOS USOS</text>
+<rect x="360" y="34" width="520" height="160" rx="10" class="caja" style="stroke-width:2"/>
+<rect x="376" y="48" width="130" height="32" rx="6" class="c-apl"/>
+<text x="441" y="69" class="t t-s t-b" text-anchor="middle">Pedidos</text>
+<rect x="690" y="48" width="174" height="32" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="777" y="69" class="t t-s" text-anchor="middle">&lt;FiltroEstado /&gt;</text>
+<rect x="376" y="92" width="488" height="88" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="392" y="116" class="t t-s t-mono">&lt;ListaPedidos /&gt;</text>
+<text x="392" y="140" class="t t-s t-m">59530 · pagado · 48,90 USD</text>
+<text x="392" y="160" class="t t-s t-m">59521 · entregado · 173,70 USD</text>
+<rect x="360" y="216" width="520" height="160" rx="10" class="caja" style="stroke-width:2"/>
+<rect x="376" y="230" width="150" height="32" rx="6" class="c-apl"/>
+<text x="451" y="251" class="t t-s t-b" text-anchor="middle">Pedido 59521</text>
+<rect x="744" y="230" width="120" height="32" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="804" y="251" class="t t-s" text-anchor="middle">entregado</text>
+<rect x="376" y="274" width="488" height="88" rx="6" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="392" y="298" class="t t-s t-mono">&lt;table&gt; con las líneas</text>
+<text x="392" y="320" class="t t-s t-m">Reloj de pared modelo C · Parlante modelo D</text>
+<text x="392" y="342" class="t t-s t-b">Total 173,70 USD</text>
+<text x="160" y="370" class="t t-s t-b" text-anchor="middle">Tarjeta no sabe qué lleva adentro:</text>
+<text x="160" y="388" class="t t-s t-m" text-anchor="middle">solo dónde va cada cosa.</text>
+</svg></div><figcaption><b>Composición con <code>children</code> y un espacio con nombre.</b> A la izquierda, <code>Tarjeta</code> como un molde con tres huecos punteados: <code>{titulo}</code> arriba a la izquierda, <code>{acciones}</code> arriba a la derecha y <code>{children}</code> adentro. A la derecha, el mismo molde usado dos veces: la tarjeta «Pedidos», con <code>&lt;FiltroEstado /&gt;</code> en acciones y <code>&lt;ListaPedidos /&gt;</code> como contenido, y la tarjeta «Pedido 59521», con la insignia «entregado» en acciones y la tabla de líneas como contenido. Abajo, la regla: <code>Tarjeta</code> no sabe qué lleva adentro, solo dónde va cada cosa.</figcaption></figure><div class="prose"><p>La composición resuelve también un problema que aparece pronto: pasar una prop por tres niveles de componentes que no la usan, solo para que llegue al de abajo. En <code>PanelPedidos</code>, el filtro se arma ahí mismo y se entrega a la tarjeta ya listo; la tarjeta nunca ve <code>estado</code> ni <code>setEstado</code>. <code>DetallePedido</code> hace lo mismo con su propio <code>children</code>: lo pone al final del detalle, y así, cuando el capítulo 5 agregue el botón «Cancelar pedido», el detalle no tendrá que saber nada de cancelaciones. Cuando ni la composición alcanza, React tiene el contexto, que el capítulo 3 explica.</p></div></section>
+<section><h2>El ciclo de vida: montar, actualizar y desmontar</h2><div class="prose"><p>Un componente no está siempre en pantalla. Cuando <code>App</code> muestra el panel, <code>PanelPedidos</code> aparece; cuando la persona pulsa «Ocultar el panel», desaparece. Entre una cosa y la otra, se vuelve a dibujar cada vez que cambia el filtro o el pedido elegido. Esas tres fases son su <b>ciclo de vida</b> (<i>lifecycle</i>).</p><p><b>Montar</b> (<i>mount</i>) es la primera vez. React llama a la función del componente, recibe el JSX que debe verse y crea los nodos del DOM correspondientes. Llamar a la función se llama <b>renderizar</b> (<i>render</i>); escribir el resultado en el DOM, <b>confirmar</b> (<i>commit</i>). Después de confirmar corren los <b>efectos</b> (<i>effects</i>): el código que sincroniza el componente con algo de afuera, como pedir datos, suscribirse a avisos o poner un temporizador. <b>Actualizar</b> (<i>update</i>) pasa cada vez que cambian sus props o su estado: React vuelve a llamar a la función, compara el resultado nuevo con el anterior y toca en el DOM solo lo que cambió. Cómo hace esa comparación por dentro, la <b>reconciliación</b> (<i>reconciliation</i>), está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, capítulo 12</a>. <b>Desmontar</b> (<i>unmount</i>) es la salida: React corre la <b>limpieza</b> (<i>cleanup</i>) de cada efecto (cancelar la suscripción, borrar el temporizador) y quita los nodos del DOM.</p></div><figure class="fig fig-flujo" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:740px" role="img" aria-label="El ciclo de vida de un componente en tres fases, de izquierda a derecha. Montar: React llama a la función del componente, que devuelve lo que debe verse; React crea los nodos del DOM; después corren los efectos. Actualizar, que puede pasar muchas veces: cambian las props o el estado, React vuelve a llamar a la función, compara el resultado nuevo con el anterior, toca en el DOM solo lo que cambió y, si cambiaron las dependencias de un efecto, corre su limpieza y lo vuelve a correr. Desmontar: corre la limpieza de cada efecto y React quita los nodos del DOM. Abajo, lo que escribe en la consola el componente RegistroCiclo del proyecto, en desarrollo: montar, actualizar con 0 pedidos, desmontar y montar otra vez por el modo estricto, actualizar con 20 pedidos cuando llegan los datos, y desmontar al pulsar Ocultar el panel.">
+<defs>
+<marker id="f02d4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="20" y="30" width="250" height="210" rx="10" style="fill:var(--good-soft);stroke:var(--good);stroke-width:2"/>
+<text x="145" y="56" class="t t-b" style="fill:var(--good)" text-anchor="middle">1 · Montar</text>
+<text x="36" y="86" class="t t-s">① React llama a la función</text>
+<text x="52" y="104" class="t t-s t-m">y recibe lo que debe verse</text>
+<text x="36" y="132" class="t t-s">② crea los nodos del DOM</text>
+<text x="52" y="150" class="t t-s t-m">(se ven en la pantalla)</text>
+<text x="36" y="178" class="t t-s">③ corren los efectos</text>
+<text x="52" y="196" class="t t-s t-m">pedir datos, suscribirse,</text>
+<text x="52" y="214" class="t t-s t-m">poner un temporizador</text>
+<path d="M270 135H316" class="ln" marker-end="url(#f02d4-a)"/>
+<rect x="320" y="30" width="260" height="210" rx="10" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2"/>
+<text x="450" y="56" class="t t-b" style="fill:var(--accent)" text-anchor="middle">2 · Actualizar (0 o más veces)</text>
+<text x="336" y="86" class="t t-s">① cambian props o estado</text>
+<text x="336" y="114" class="t t-s">② React vuelve a llamar</text>
+<text x="352" y="132" class="t t-s t-m">y compara con lo anterior</text>
+<text x="336" y="160" class="t t-s">③ toca solo lo que cambió</text>
+<text x="336" y="188" class="t t-s">④ si cambiaron dependencias:</text>
+<text x="352" y="206" class="t t-s t-m">limpia el efecto y lo repite</text>
+<path d="M450 240C450 262 360 262 360 244" class="ln ln-d" marker-end="url(#f02d4-a)"/>
+<text x="470" y="262" class="t t-xs t-m">OTRA VEZ</text>
+<path d="M580 135H626" class="ln" marker-end="url(#f02d4-a)"/>
+<rect x="630" y="30" width="250" height="210" rx="10" style="fill:var(--warm-soft);stroke:var(--warm);stroke-width:2"/>
+<text x="755" y="56" class="t t-b" style="fill:var(--warm)" text-anchor="middle">3 · Desmontar</text>
+<text x="646" y="86" class="t t-s">① corre la limpieza</text>
+<text x="662" y="104" class="t t-s t-m">de cada efecto: cancelar,</text>
+<text x="662" y="122" class="t t-s t-m">desuscribirse, borrar el</text>
+<text x="662" y="140" class="t t-s t-m">temporizador</text>
+<text x="646" y="168" class="t t-s">② React quita los nodos</text>
+<text x="662" y="186" class="t t-s t-m">del DOM</text>
+<text x="20" y="300" class="t t-xs t-m">LA CONSOLA CON REGISTROCICLO (cap02_componentes, EN DESARROLLO)</text>
+<rect x="20" y="310" width="860" height="110" rx="8" class="caja"/>
+<text x="36" y="334" class="t t-s t-mono" style="fill:var(--good)">montar PanelPedidos</text>
+<text x="300" y="334" class="t t-s t-mono" style="fill:var(--accent)">actualizar PanelPedidos: 0 pedidos</text>
+<text x="36" y="356" class="t t-s t-mono" style="fill:var(--warm)">desmontar PanelPedidos</text>
+<text x="300" y="356" class="t t-s t-m">← el modo estricto monta, desmonta y vuelve a montar</text>
+<text x="36" y="378" class="t t-s t-mono" style="fill:var(--good)">montar PanelPedidos</text>
+<text x="300" y="378" class="t t-s t-mono" style="fill:var(--accent)">actualizar PanelPedidos: 0 pedidos</text>
+<text x="36" y="400" class="t t-s t-mono" style="fill:var(--accent)">actualizar PanelPedidos: 20 pedidos</text>
+<text x="330" y="400" class="t t-s t-m">← llegaron los datos</text>
+<text x="560" y="400" class="t t-s t-mono" style="fill:var(--warm)">desmontar PanelPedidos</text>
+</svg></div><figcaption><b>El ciclo de vida de un componente.</b> Tres fases de izquierda a derecha. Montar, en verde: React llama a la función, crea los nodos del DOM y corren los efectos. Actualizar, en azul, cero o más veces: cambian props o estado, React vuelve a llamar y compara, toca solo lo que cambió y, si cambiaron las dependencias de un efecto, lo limpia y lo repite. Desmontar, en naranja: corre la limpieza de cada efecto y React quita los nodos. Abajo, las líneas que escribe en la consola el componente <code>RegistroCiclo</code> del proyecto, incluido el montar, desmontar y volver a montar del modo estricto, y el «actualizar» cuando llegan los 20 pedidos.</figcaption></figure><div class="prose"><p>En los componentes de clase, la forma vieja de escribir React, cada fase tenía su método: <code>componentDidMount</code>, <code>componentDidUpdate</code> y <code>componentWillUnmount</code>. Con los componentes de función y los <i>hooks</i> (2019), las tres se expresan con un solo <code>useEffect</code>: el cuerpo corre después de montar y de cada actualización en la que cambien sus dependencias, y la función que devuelve es la limpieza. El componente <code>RegistroCiclo</code> del proyecto no dibuja nada; solo anota las fases en la consola:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">export default function RegistroCiclo({ nombre, valor }) {</span>
+<span class="ln">  useEffect(() =&gt; {</span>
+<span class="ln">    console.log(`montar ${nombre}`);</span>
+<span class="ln">    return () =&gt; console.log(`desmontar ${nombre}`);</span>
+<span class="ln">  }, [nombre]);</span>
+<span class="ln">  useEffect(() =&gt; {</span>
+<span class="ln">    console.log(`actualizar ${nombre}: ${valor}`);</span>
+<span class="ln">  }, [nombre, valor]);</span>
+<span class="ln">  return null;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cómo se eligen las dependencias de un efecto, y por qué muchos efectos sobran, es el corazón del capítulo 3. Aquí importa otra distinción, que el laboratorio muestra: <b>volver a renderizar no es lo mismo que cambiar el DOM</b>. Cuando eliges un pedido, <code>PanelPedidos</code> cambia su estado y, por defecto, React vuelve a llamar a la función de cada componente que cuelga de él: el filtro, la lista, cada fila y el detalle. Pero después de comparar, el DOM real cambia solo en tres lugares: la fila que deja de estar elegida, la que pasa a estarlo y el detalle. Renderizar es barato; tocar el DOM es lo caro, y React lo hace lo menos posible.</p></div><div class="lab" id="02-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un árbol de componentes que se vuelve a dibujar: cambia una prop y mira qué ramas se iluminan</h3></div><p class="hint">El árbol del panel con sus contadores de render. Elige un pedido, cambia el filtro o haz que <code>App</code> vuelva a pedir los datos, y mira qué componentes se vuelven a dibujar, cuáles se montan y cuáles se desmontan, y en cuántos lugares cambió de verdad el DOM. Después envuelve <code>FilaPedido</code> en <code>memo</code> y compara. El React del laboratorio es una simulación que sigue sus reglas.</p><style>
+[id="02-lab-2"] svg{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="02-lab-2"] .r2-n rect{fill:var(--paper);stroke:var(--line);stroke-width:1.5;transition:fill .3s,stroke .3s}
+[id="02-lab-2"] .r2-n.render rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+[id="02-lab-2"] .r2-n.monta rect{fill:var(--good-soft);stroke:var(--good);stroke-width:2.5}
+[id="02-lab-2"] .r2-n.desmonta rect{fill:var(--warm-soft);stroke:var(--warm);stroke-width:2;stroke-dasharray:5 3}
+[id="02-lab-2"] .r2-n.origen rect{stroke-width:3.5}
+[id="02-lab-2"] .r2-n text{font:600 11px var(--f-mono);fill:var(--ink);text-anchor:middle}
+[id="02-lab-2"] .r2-n text.c{font:500 10px var(--f-body);fill:var(--muted)}
+[id="02-lab-2"] .r2-l{stroke:var(--line);stroke-width:1.5;fill:none}
+[id="02-lab-2"] .r2-sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:2px solid}
+[id="02-lab-2"] .r2-casilla{display:block;font:500 .86rem var(--f-display)}
+[id="02-lab-2"] .readout.texto{display:block;line-height:1.55}
+[id="02-lab-2"] .r2-casilla input{margin:0 6px 0 0;vertical-align:-1px}
+</style>
+<div class="opciones">
+  <label>Elegir un pedido (clic en una fila)
+    <select id="r2-sel"><option value="">ninguno</option><option>59530</option><option>59521</option><option>59540</option><option>59538</option></select>
+  </label>
+  <label>Filtrar por estado
+    <select id="r2-fil"><option value="">Todos</option><option>pagado</option><option>entregado</option><option>cancelado</option></select>
+  </label>
+</div>
+<div class="btns">
+  <button type="button" id="r2-recargar">App vuelve a pedir los datos</button>
+  <button type="button" id="r2-cero">Reiniciar contadores</button>
+</div>
+<label class="r2-casilla"><input type="checkbox" id="r2-memo"> Envolver FilaPedido en <code>memo</code> (no se vuelve a dibujar si sus props no cambiaron)</label>
+<div class="legend"><span><i class="r2-sw" style="border-color:var(--accent);background:var(--accent-soft)"></i>se vuelve a dibujar</span><span><i class="r2-sw" style="border-color:var(--good);background:var(--good-soft)"></i>se monta</span><span><i class="r2-sw" style="border-color:var(--warm);background:var(--warm-soft)"></i>se desmonta</span><span><i class="r2-sw" style="border-color:var(--line);background:var(--paper)"></i>no se toca</span></div>
+<svg id="r2-svg" viewBox="0 0 640 330" role="img" aria-label="Árbol de componentes del panel: App, PanelPedidos, la tarjeta de pedidos con FiltroEstado y ListaPedidos con una FilaPedido por pedido, y DetallePedido. Se iluminan los que se vuelven a dibujar."></svg>
+<div class="readout texto" id="r2-out" aria-live="polite"></div></div><div class="prose"><p>La casilla de <code>memo</code> adelanta una herramienta del capítulo 3: <code>memo</code> envuelve un componente para que React se lo salte si sus props no cambiaron. Con él, elegir otro pedido vuelve a dibujar solo dos filas en lugar de cuatro. Pero si <code>App</code> vuelve a pedir los datos, llegan objetos nuevos aunque digan lo mismo, las props cambian de identidad y <code>memo</code> no ahorra nada. Por eso no se envuelve todo en <code>memo</code> por las dudas: primero se mide.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira el ciclo de vida y los cambios del DOM con las DevTools</h3></div><p>Vas a abrir el panel de este capítulo, ver en la consola las fases de <code>RegistroCiclo</code> y ver en la pestaña Elementos qué nodos del DOM cambian de verdad con cada clic. Necesitas el proyecto instalado (capítulo 1). En una terminal, desde la carpeta <code>panel-ejemplo</code>, levanta la API con <code>npm run api</code>, y en otra:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite cap02_componentes --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>http://localhost:5173</code> con las DevTools en la pestaña <b>Consola</b> y recarga. Lee las líneas que empiezan con «montar», «actualizar» y «desmontar».</span></li><li><span>Pasa a la pestaña <b>Elementos</b> (<i>Elements</i>) y despliega el <code>&lt;ul aria-label="Pedidos"&gt;</code> y la sección del detalle, para verlos a la vez.</span></li><li><span>Haz clic en la fila del 59521 y después en la del 59530. Mira qué nodos destella el panel Elementos.</span></li><li><span>Elige «pagado» en el filtro y mira qué pasa con los <code>&lt;li&gt;</code>.</span></li><li><span>Vuelve a la Consola y pulsa «Ocultar el panel». Después detén los servidores con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> al cargar, la consola muestra <code>montar PanelPedidos</code>, <code>actualizar PanelPedidos: 0 pedidos</code>, <code>desmontar PanelPedidos</code> y otra vez <code>montar</code> y <code>actualizar … 0 pedidos</code>: es el modo estricto de React, que en desarrollo monta, desmonta y vuelve a montar cada componente para que se note un efecto sin limpieza. Cuando llegan los datos aparece <code>actualizar PanelPedidos: 20 pedidos</code>. Al elegir un pedido, Elementos destella solo los atributos <code>aria-pressed</code> y <code>class</code> de dos filas y el contenido del detalle: las demás filas se renderizaron, pero su DOM no cambió. Con el filtro «pagado» se quitan los <code>&lt;li&gt;</code> que no corresponden y quedan seis pedidos: 59530, 59538, 59531, 59532, 59528 y 59523. Al ocultar el panel, la consola dice <code>desmontar PanelPedidos</code>.</p></div></section>
+<section><h2>Listas y claves. La reconciliación por dentro está en Aplicaciones web</h2><div class="prose"><p>Una lista de componentes se arma con <code>map</code> sobre un arreglo, como en <code>ListaPedidos</code>. Cada elemento de la lista lleva una prop especial, <code>key</code>, la <b>clave</b> (<i>key</i>): <code>&lt;FilaPedido key={pedido.pedidoId} … /&gt;</code>. Si la olvidas, React lo advierte en la consola. La clave no llega al componente como prop; es para React. Le dice quién es cada elemento, para que entre un render y el siguiente pueda reconocerlo aunque haya cambiado de lugar: si la lista se reordena, se agregan pedidos o el filtro saca algunos, React mueve el elemento con su estado y su DOM en lugar de destruirlo y crearlo otra vez. Cómo usa las claves la reconciliación por dentro está en <a href="https://aaramirez.github.io/aplicaciones-web/12-react.html" target="_blank" rel="noopener">Aplicaciones web, capítulo 12</a>.</p><p>La tentación es usar el índice del arreglo, <code>key={i}</code>, porque siempre está a mano. Funciona mientras la lista nunca cambie de orden ni de largo. En cuanto cambia, la clave ya no dice quién es cada elemento, sino dónde está, y React reutiliza el elemento de una posición para otro pedido. Lo que el elemento guardaba por su cuenta, como el texto escrito en un campo, se queda en el lugar equivocado.</p></div><figure class="fig fig-comparacion" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:740px" role="img" aria-label="Por qué importan las claves en una lista. La persona escribe la nota llamar a Renata en la fila del pedido 59521, que está en la posición 1, y después el filtro saca al 59530 de la lista. A la izquierda, con la clave igual al índice: React ve que la clave 2 desapareció y que las claves 0 y 1 siguen; reutiliza el elemento de la posición 1, con su campo y su texto, para el pedido que ahora ocupa ese lugar, el 59540, y la nota queda en el pedido equivocado. A la derecha, con la clave igual al pedidoId: React ve que desapareció la clave 59530 y mueve los otros elementos con su estado; la nota sigue en el 59521.">
+<defs>
+<marker id="f02d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="225" y="22" class="t t-xs" style="fill:var(--warm)" text-anchor="middle">key = ÍNDICE</text>
+<text x="675" y="22" class="t t-xs" style="fill:var(--good)" text-anchor="middle">key = pedidoId</text>
+<path d="M450 30V390" class="ln ln-d"/>
+<text x="30" y="50" class="t t-s t-m">antes</text>
+<rect x="30" y="60" width="390" height="34" rx="6" class="caja"/><text x="42" y="82" class="t t-s t-mono t-m">key=0</text><text x="110" y="82" class="t t-s t-b">59530</text><text x="200" y="82" class="t t-s t-m">nota: (vacía)</text>
+<rect x="30" y="100" width="390" height="34" rx="6" class="caja"/><text x="42" y="122" class="t t-s t-mono t-m">key=1</text><text x="110" y="122" class="t t-s t-b">59521</text><text x="200" y="122" class="t t-s">nota: «llamar a Renata»</text>
+<rect x="30" y="140" width="390" height="34" rx="6" class="caja"/><text x="42" y="162" class="t t-s t-mono t-m">key=2</text><text x="110" y="162" class="t t-s t-b">59540</text><text x="200" y="162" class="t t-s t-m">nota: (vacía)</text>
+<path d="M225 184V212" class="ln" marker-end="url(#f02d5-a)"/>
+<text x="235" y="204" class="t t-xs t-m">SALE EL 59530</text>
+<text x="30" y="234" class="t t-s t-m">después</text>
+<rect x="30" y="244" width="390" height="34" rx="6" class="caja"/><text x="42" y="266" class="t t-s t-mono t-m">key=0</text><text x="110" y="266" class="t t-s t-b">59521</text><text x="200" y="266" class="t t-s t-m">nota: (vacía)</text>
+<rect x="30" y="284" width="390" height="34" rx="6" class="caja" style="stroke:var(--warm);stroke-width:2"/><text x="42" y="306" class="t t-s t-mono t-m">key=1</text><text x="110" y="306" class="t t-s t-b">59540</text><text x="200" y="306" class="t t-s" style="fill:var(--warm)">nota: «llamar a Renata» ✗</text>
+<text x="30" y="346" class="t t-s">React reutiliza el elemento con key=1</text>
+<text x="30" y="364" class="t t-s">(su campo y su texto) para otro pedido.</text>
+<text x="30" y="384" class="t t-s t-m">El de key=2 se desmonta.</text>
+<text x="480" y="50" class="t t-s t-m">antes</text>
+<rect x="480" y="60" width="390" height="34" rx="6" class="caja"/><text x="492" y="82" class="t t-s t-mono t-m">59530</text><text x="560" y="82" class="t t-s t-b">59530</text><text x="650" y="82" class="t t-s t-m">nota: (vacía)</text>
+<rect x="480" y="100" width="390" height="34" rx="6" class="caja"/><text x="492" y="122" class="t t-s t-mono t-m">59521</text><text x="560" y="122" class="t t-s t-b">59521</text><text x="650" y="122" class="t t-s">nota: «llamar a Renata»</text>
+<rect x="480" y="140" width="390" height="34" rx="6" class="caja"/><text x="492" y="162" class="t t-s t-mono t-m">59540</text><text x="560" y="162" class="t t-s t-b">59540</text><text x="650" y="162" class="t t-s t-m">nota: (vacía)</text>
+<path d="M675 184V212" class="ln" marker-end="url(#f02d5-a)"/>
+<text x="685" y="204" class="t t-xs t-m">SALE EL 59530</text>
+<text x="480" y="234" class="t t-s t-m">después</text>
+<rect x="480" y="244" width="390" height="34" rx="6" class="caja" style="stroke:var(--good);stroke-width:2"/><text x="492" y="266" class="t t-s t-mono t-m">59521</text><text x="560" y="266" class="t t-s t-b">59521</text><text x="650" y="266" class="t t-s" style="fill:var(--good)">nota: «llamar a Renata» ✓</text>
+<rect x="480" y="284" width="390" height="34" rx="6" class="caja"/><text x="492" y="306" class="t t-s t-mono t-m">59540</text><text x="560" y="306" class="t t-s t-b">59540</text><text x="650" y="306" class="t t-s t-m">nota: (vacía)</text>
+<text x="480" y="346" class="t t-s">React ve que se fue la clave 59530</text>
+<text x="480" y="364" class="t t-s">y mueve los otros con su estado.</text>
+<text x="480" y="384" class="t t-s t-m">La prueba rojo_claves lo comprueba.</text>
+<text x="450" y="412" class="t t-s t-m" text-anchor="middle">La clave dice quién es cada elemento, no dónde está.</text>
+</svg></div><figcaption><b>Por qué importan las claves.</b> La persona escribe la nota «llamar a Renata» en la fila del pedido 59521, que está en la posición 1, y después sale el 59530 de la lista. A la izquierda, con <code>key</code> igual al índice: React ve que siguen las claves 0 y 1 y que se fue la 2; reutiliza el elemento con <code>key=1</code>, con su campo y su texto, para el 59540, y la nota queda en el pedido equivocado. A la derecha, con <code>key</code> igual a <code>pedidoId</code>: React ve que se fue la clave 59530 y mueve los otros con su estado; la nota sigue en el 59521. Abajo, la regla: la clave dice quién es cada elemento, no dónde está.</figcaption></figure><div class="prose"><p>La regla práctica: la clave es el identificador estable del dato, el que viene de la base o de la API (<code>pedidoId</code>, en el panel). Sirve el índice solo en listas que nunca cambian, y nunca sirve un valor aleatorio como <code>Math.random()</code>, porque cambia en cada render y obliga a React a destruir y recrear todo. El proyecto trae las dos versiones como pruebas, para que veas la falla de verdad.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Corre las pruebas de los componentes y la que falla a propósito</h3></div><p>Vas a correr las pruebas de Vitest y Testing Library de este capítulo y después la prueba roja, que demuestra el error de usar el índice como clave. Necesitas el proyecto instalado (capítulo 1); no hace falta la API, porque las pruebas usan cuatro pedidos de prueba. Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vitest run cap02_componentes</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>npx vitest run --config cap02_componentes/vitest.rojo.config.js</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En la primera salida, cuenta los archivos de prueba y las pruebas.</span></li><li><span>Abre <code>cap02_componentes/src/componentes/componentes.test.jsx</code> y busca cómo se prueba que <code>FilaPedido</code> avisa hacia arriba.</span></li><li><span>En la segunda salida, lee el mensaje de la falla y compáralo con el comentario de <code>cap02_componentes/src/claves/rojo_claves.test.jsx</code>.</span></li></ol><p><b>Qué observar:</b> la primera corrida pasa completa: 3 archivos y 14 pruebas. La prueba de <code>FilaPedido</code> le pasa una función falsa (<code>vi.fn()</code>) como <code>onSeleccionar</code>, hace clic con <code>userEvent</code> y comprueba que se llamó con 59521: el componente se prueba solo, con props, sin el resto del panel. La segunda corrida falla con <code>expect(element).toHaveValue(llamar a Renata)</code> y <code>Received:</code> vacío: después de quitar el 59530, el campo del 59521 quedó vacío porque su texto se fue al elemento que ahora muestra el 59540. La prueba hermana, <code>claves.test.jsx</code>, hace lo mismo con <code>key={pedido.pedidoId}</code> y pasa. <code>npm test</code> no corre la roja: el <code>vite.config.js</code> del proyecto excluye los archivos <code>rojo_*</code>.</p></div></section>
+<section><h2>Props tipadas: el detalle está en TypeScript</h2><div class="prose"><p>Una prop mal pasada falla en silencio. Si alguien escribe <code>&lt;FilaPedido pedido={59521} /&gt;</code>, con el número en lugar del objeto, el editor no dice nada y el error aparece recién al abrir el panel, como <code>Cannot read properties of undefined</code>. En una aplicación grande, saber qué props espera cada componente, y de qué forma, se vuelve indispensable.</p><p>Durante años, React ofreció <b>PropTypes</b>, una verificación de las props en tiempo de ejecución que avisaba en la consola. Se marcó como obsoleta en abril de 2017 (React 15.5) y React 19 dejó de verificarla: si un componente la declara, se ignora en silencio. La recomendación oficial es <b>TypeScript</b>, que comprueba los tipos de las props antes de ejecutar nada, en el editor y en la integración continua. Cómo se tipan las props, el estado, los eventos y los <i>hooks</i> de React está en <a href="https://aaramirez.github.io/typescript/10-frontend.html" target="_blank" rel="noopener">TypeScript, capítulo 10</a>.</p><p>El código de este curso está en JavaScript, para no mezclar dos temas, pero cada componente documenta sus props con <b>JSDoc</b> (<i>JSDoc</i>, comentarios con un formato que entienden los editores):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">/**</span>
+<span class="ln"> * @param {object} props</span>
+<span class="ln"> * @param {{pedidoId: number, creadoEn: string, estado: string, total: {monto: string, moneda: string}}} props.pedido</span>
+<span class="ln"> * @param {boolean} [props.seleccionado]          si es el pedido que se ve en el detalle</span>
+<span class="ln"> * @param {(pedidoId: number) =&gt; void} props.onSeleccionar   se llama con el número del pedido</span>
+<span class="ln"> */</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con eso, un editor como Visual Studio Code muestra qué props espera <code>FilaPedido</code> al escribir <code>&lt;FilaPedido</code>, y cuáles son opcionales (las que van entre corchetes). No es una verificación estricta, pero es un contrato escrito al lado del código, y el paso natural hacia TypeScript cuando el proyecto lo pida.</p></div><div class="ml"><b>En la práctica</b><p><b>Una biblioteca de componentes compartida.</b> En una empresa con varias aplicaciones, los componentes genéricos como <code>Tarjeta</code>, los botones o las tablas suelen salir de cada proyecto y pasar a una <b>biblioteca de componentes</b> (<i>component library</i>) común, a veces dentro de un monorepo como el del capítulo 1. Para desarrollarlos aislados se usa una herramienta como Storybook, que muestra cada componente con distintas props, una «historia» por caso: la fila elegida, la lista vacía, el detalle sin pedido. Hay también bibliotecas públicas listas para usar, como Material UI, Chakra UI o Radix y shadcn/ui, que traen componentes accesibles y se adaptan con estilos propios. Los componentes de dominio, como <code>FilaPedido</code> o <code>DetallePedido</code>, se quedan en la aplicación: saben de pedidos y no tienen sentido en otro lado. Son ejemplos públicos; la regla es la de este capítulo: componentes pequeños, con props claras y sin saber de dónde vienen sus datos.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Datos hacia abajo, eventos hacia arriba.</b> Una pantalla se parte en componentes con tres criterios: una responsabilidad cada uno, lo que se repite una sola vez y lo que cambia junto en el mismo lugar. En el panel de Tienda Ejemplo eso da <code>PanelPedidos</code>, <code>Tarjeta</code>, <code>FiltroEstado</code>, <code>ListaPedidos</code>, <code>FilaPedido</code> y <code>DetallePedido</code>. Las props bajan y son de solo lectura; los avisos suben como llamadas a funciones que también bajaron como props; el estado vive en un solo dueño, <code>PanelPedidos</code>, que decide. Con <code>children</code> y espacios con nombre, un componente como <code>Tarjeta</code> deja huecos que otros llenan, sin saber qué llevan. Cada componente se monta, se actualiza y se desmonta, y volver a renderizar no es lo mismo que tocar el DOM. Las listas necesitan claves que digan quién es cada elemento, no dónde está. En el capítulo siguiente, React a fondo: qué provoca cada render, <code>useEffect</code> sin efectos de más, <code>useMemo</code>, el contexto y los <i>hooks</i> propios.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué tres criterios usa Olga para decidir dónde termina un componente?</summary><p>Una responsabilidad por componente; lo que se repite se escribe una vez (una sola <code>FilaPedido</code>); y lo que cambia junto va junto (el título, las líneas y el total del detalle).</p></details><details><summary>¿Por qué <code>FilaPedido</code> no puede hacer <code>pedido.estado = "cancelado"</code>?</summary><p>Porque las props son de solo lectura. El dato tiene un dueño; si debe cambiar, cambia en el dueño y la prop nueva baja otra vez.</p></details><details><summary>¿Cómo se entera <code>PanelPedidos</code> de que la persona eligió un pedido?</summary><p>Le pasó a la lista una función como prop (<code>onSeleccionar</code>), la lista se la pasó a cada fila y la fila la llama con el número del pedido al hacer clic. El aviso sube por la función que bajó.</p></details><details><summary>¿Qué recibe un componente en <code>children</code>?</summary><p>Lo que se escribe entre su etiqueta de apertura y la de cierre. <code>Tarjeta</code> lo pone en su cuerpo sin saber qué es.</p></details><details><summary>Si al elegir un pedido React vuelve a renderizar todas las filas, ¿cambia el DOM de todas?</summary><p>No. React compara el resultado nuevo con el anterior y toca en el DOM solo lo que cambió: la fila que dejó de estar elegida, la que pasó a estarlo y el detalle.</p></details><details><summary>¿Por qué <code>key={i}</code> falla cuando el filtro saca un pedido de la lista?</summary><p>Porque la clave pasa a decir la posición y no la identidad: React reutiliza el elemento de cada posición para otro pedido, con lo que ese elemento guardaba (por ejemplo, el texto de un campo).</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué anuncia un lector de pantalla cuando un botón tiene <code>aria-pressed</code>, y por qué la fila elegida lo usa además del color de fondo?<small>Pista: busca «aria-pressed toggle button MDN».</small></li><li>¿Qué es un componente de orden superior (<i>higher-order component</i>) y por qué los <i>hooks</i> lo reemplazaron casi por completo?<small>Pista: busca «higher-order components React hooks».</small></li><li>¿Qué son las <i>render props</i> y qué problema resolvían antes de los <i>hooks</i>?<small>Pista: busca «render props pattern React».</small></li><li>¿Qué son los fragmentos (<code>&lt;&gt;…&lt;/&gt;</code>) y por qué un componente no puede devolver dos elementos sueltos sin ellos?<small>Pista: busca «React Fragment».</small></li><li>¿Qué son los <i>portales</i> de React y cuándo hace falta dibujar un componente fuera de su padre en el DOM?<small>Pista: busca «createPortal modal».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://es.react.dev/learn/thinking-in-react" target="_blank" rel="noopener">Pensar en React <small>la guía oficial para partir una maqueta en componentes y decidir dónde vive el estado</small></a><a class="vid" href="https://es.react.dev/learn/passing-props-to-a-component" target="_blank" rel="noopener">Pasar props a un componente <small>las props, los valores por defecto y <code>children</code>, en la documentación oficial</small></a><a class="vid" href="https://es.react.dev/learn/rendering-lists" target="_blank" rel="noopener">Renderizado de listas <small><code>map</code>, las claves y por qué no conviene usar el índice</small></a><a class="vid" href="https://es.react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener">Compartir estado entre componentes <small>subir el estado al antepasado común</small></a><a class="vid" href="https://es.react.dev/learn/lifecycle-of-reactive-effects" target="_blank" rel="noopener">Ciclo de vida de los efectos reactivos <small>cómo se sincroniza y se limpia un efecto al montar, actualizar y desmontar</small></a><a class="vid" href="https://testing-library.com/docs/react-testing-library/intro/" target="_blank" rel="noopener">React Testing Library <small>la biblioteca que usan las pruebas de los componentes del panel, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="02-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const svg=$('#p1-svg');
+  const NS='http://www.w3.org/2000/svg';
+  const FILAS=[['59530','16-10 12:10','pagado','48,90'],['59521','14-10 19:32','entregado','173,70'],['59540','14-10 19:24','cancelado','119,60'],['59538','13-10 17:39','pagado','115,80'],['59537','13-10 13:00','devuelto','13,90']];
+  const H={
+    tituloApp:{r:[16,14,230,30],nom:'el título'},
+    botonOcultar:{r:[470,14,114,30],nom:'el botón «Ocultar»'},
+    tituloLista:{r:[24,68,110,24],nom:'el título «Pedidos»'},
+    filtro:{r:[216,66,134,28],nom:'el filtro'},
+    tituloDetalle:{r:[384,68,140,24],nom:'el título del detalle'},
+    insignia:{r:[530,68,56,24],nom:'la insignia del estado'},
+    datosCliente:{r:[384,102,202,22],nom:'los datos del cliente'},
+    tablaLineas:{r:[384,132,202,92],nom:'la tabla de líneas'},
+    totalDet:{r:[384,232,202,26],nom:'el total'}
+  };
+  FILAS.forEach((f,i)=>{H['fila'+i]={r:[24,104+i*40,326,32],nom:'la fila '+f[0]};});
+  const FILAKEYS=FILAS.map((f,i)=>'fila'+i);
+  const DET=['tituloDetalle','insignia','datosCliente','tablaLineas','totalDet'];
+  const LISTA=['tituloLista','filtro'].concat(FILAKEYS);
+  const OLGA=[[8,54,584,318],[16,62,340,240],[212,63,142,34],[20,100,334,200]].concat(FILAS.map((f,i)=>[22,102+i*40,330,36])).concat([[376,62,212,204]]);
+  let rects=[];let msg='';
+  function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;}
+  function base(){
+    const g=el('g',{});
+    g.appendChild(el('rect',{x:12,y:58,width:348,height:310,rx:8,class:'p1-marco'}));
+    g.appendChild(el('rect',{x:372,y:58,width:216,height:212,rx:8,class:'p1-marco'}));
+    for(const k in H){const r=H[k].r;g.appendChild(el('rect',{x:r[0],y:r[1],width:r[2],height:r[3],rx:4,class:'p1-hoja'}));}
+    const t=(x,y,s,c)=>g.appendChild(el('text',{x:x,y:y,class:'p1-txt '+(c||'')},s));
+    t(24,34,'Panel de pedidos','b');t(490,34,'Ocultar el panel');t(32,84,'Pedidos','b');t(224,84,'Estado  [Todos ▾]');
+    FILAS.forEach((f,i)=>{const y=124+i*40;t(32,y,f[0],'b');t(86,y,f[1],'m');t(190,y,f[2]);t(282,y,f[3]+' USD');});
+    t(392,84,'Pedido 59521','b');t(536,84,'entregado','m');t(392,117,'Cliente 1042 · web','m');
+    t(392,150,'Reloj de pared modelo C','');t(392,172,'Parlante modelo D  ×2','');t(392,194,'13,90 · 79,90 USD','m');t(392,250,'Total  173,70 USD','b');
+    return g;
+  }
+  const area=r=>r[2]*r[3];
+  const dentro=(a,b)=>a[0]>=b[0]-0.5&&a[1]>=b[1]-0.5&&a[0]+a[2]<=b[0]+b[2]+0.5&&a[1]+a[3]<=b[1]+b[3]+0.5;
+  const toca=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
+  function hojas(r){return Object.keys(H).filter(k=>dentro(H[k].r,r));}
+  function cortadas(r){return Object.keys(H).filter(k=>toca(H[k].r,r)&&!dentro(H[k].r,r));}
+  const igual=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+  function nombrar(hs){
+    if(hs.length===1&&FILAKEYS.includes(hs[0]))return 'FilaPedido';
+    if(igual(hs,FILAKEYS))return 'ListaPedidos';
+    if(igual(hs,['filtro']))return 'FiltroEstado';
+    if(igual(hs,LISTA))return 'Tarjeta «Pedidos»';
+    if(igual(hs,DET))return 'DetallePedido';
+    if(igual(hs,['tablaLineas']))return 'TablaLineas';
+    if(igual(hs,['tituloApp']))return 'Titulo';
+    if(igual(hs,['botonOcultar']))return 'BotonOcultar';
+    if(igual(hs,LISTA.concat(DET)))return 'PanelPedidos';
+    if(hs.length===Object.keys(H).length)return 'App';
+    return null;
+  }
+  function agregar(r,silencioso){
+    const hs=hojas(r);
+    const c=cortadas(r);
+    if(!hs.length&&!c.length){if(!silencioso)msg='Ese recuadro no encierra ninguna pieza entera: no hay nada que convertir en componente.';return false;}
+    if(c.length){if(!silencioso)msg='Ese recuadro corta '+H[c[0]].nom+' por la mitad. Un componente encierra piezas enteras; agrándalo o achícalo.';return false;}
+    for(const o of rects){
+      const comun=hs.filter(x=>o.hs.includes(x));
+      if(igual(hs,o.hs)){if(!silencioso)msg='Ya hay un componente con exactamente esas piezas ('+o.nombre+').';return false;}
+      const anidado=hs.every(x=>o.hs.includes(x))||o.hs.every(x=>hs.includes(x));
+      if(comun.length&&!anidado){if(!silencioso)msg='Ese recuadro se cruza con '+o.nombre+': un componente va dentro de otro o al lado, nunca a medias.';return false;}
+    }
+    let n=nombrar(hs);
+    if(!n){n='Componente'+(rects.filter(o=>/^Componente/.test(o.nombre)).length+1);}
+    rects.push({r:r,hs:hs,nombre:n});
+    if(!silencioso)msg='Nuevo componente: <b>'+n+'</b>, con '+hs.length+(hs.length===1?' pieza.':' piezas.');
+    return true;
+  }
+  function padre(o){let mejor=null;for(const p of rects){if(p===o)continue;if(o.hs.every(x=>p.hs.includes(x))&&p.hs.length>o.hs.length&&(!mejor||p.hs.length<mejor.hs.length))mejor=p;}return mejor;}
+  function prof(o){let d=0,p=padre(o);while(p){d++;p=padre(p);}return d;}
+  function arbolHTML(p){
+    const hijos=rects.filter(o=>padre(o)===p).sort((a,b)=>a.r[1]-b.r[1]||a.r[0]-b.r[0]);
+    if(!hijos.length)return '';
+    const grupos=[];
+    hijos.forEach(h=>{const g=grupos.find(x=>x.nombre===h.nombre&&h.nombre==='FilaPedido');if(g)g.n++;else grupos.push({nombre:h.nombre,n:1,o:h});});
+    return '<ul>'+grupos.map(g=>'<li><small>'+(rects.indexOf(g.o)+1)+'</small> '+g.nombre+(g.n>1?' <small>×'+g.n+'</small>':'')+arbolHTML(g.o)+'</li>').join('')+'</ul>';
+  }
+  function pintar(){
+    svg.innerHTML='';
+    svg.appendChild(base());
+    const filasDibujadas=rects.filter(o=>o.nombre==='FilaPedido');
+    if(filasDibujadas.length&&filasDibujadas.length<FILAS.length){
+      FILAKEYS.forEach((k,i)=>{if(!filasDibujadas.some(o=>o.hs[0]===k)){const r=H[k].r;svg.appendChild(el('rect',{x:r[0]-2,y:r[1]-2,width:r[2]+4,height:r[3]+4,rx:5,class:'p1-rect copia d2'}));}});
+    }
+    const orden=rects.slice().sort((a,b)=>area(b.r)-area(a.r));
+    orden.forEach(o=>{const d=prof(o)%4;const r=o.r;svg.appendChild(el('rect',{x:r[0],y:r[1],width:r[2],height:r[3],rx:6,class:'p1-rect d'+d}));});
+    orden.forEach(o=>{const d=prof(o)%4;const r=o.r;const n=rects.indexOf(o)+1;
+      const cx=r[0]+10+prof(o)*16;
+      svg.appendChild(el('circle',{cx:cx,cy:r[1],r:8,class:'p1-badge d'+d}));
+      svg.appendChild(el('text',{x:cx,y:r[1]+3.5,class:'p1-num','text-anchor':'middle'},String(n)));});
+    const arbol=arbolHTML(null);
+    $('#p1-arbol').innerHTML='<b>App</b> <small>(la raíz)</small>'+(arbol||'<p><small>Todavía no hay componentes: todo está dentro de App.</small></p>');
+    let maxp=0;rects.forEach(o=>{maxp=Math.max(maxp,prof(o)+1);});
+    let txt=(msg?msg+'<br>':'')+'<span class="big">'+rects.length+' componente'+(rects.length===1?'':'s')+'</span> debajo de App, en '+maxp+' nivel'+(maxp===1?'':'es')+'. ';
+    const nf=filasDibujadas.length;
+    if(nf>0&&nf<FILAS.length)txt+='Dibujaste '+nf+' fila'+(nf===1?'':'s')+': las otras (punteadas) son <b>el mismo componente FilaPedido</b> con otras props; se escribe una vez y se usa cinco. ';
+    if(nf===FILAS.length&&!rects.some(o=>o.nombre==='ListaPedidos'))txt+='Las cinco filas son iguales salvo por sus datos: un recuadro que las encierre a todas sería ListaPedidos, el que las repite. ';
+    const conocidos=rects.filter(o=>!/^Componente/.test(o.nombre)).length;
+    if(rects.length&&conocidos<rects.length)txt+='Los recuadros «ComponenteN» agrupan piezas que no forman una unidad con sentido propio: pregúntate qué responsabilidad tendría ese componente. ';
+    if(!rects.length)txt+='Empieza por lo que se repite (una fila) o por lo que tiene una sola responsabilidad (el filtro).';
+    $('#p1-out').innerHTML=txt;
+  }
+  // Dibujar con el puntero
+  let ini=null,prev=null;
+  function punto(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const m=svg.getScreenCTM();if(!m)return {x:0,y:0};const q=p.matrixTransform(m.inverse());return {x:Math.max(0,Math.min(600,q.x)),y:Math.max(0,Math.min(380,q.y))};}
+  svg.addEventListener('pointerdown',ev=>{ini=punto(ev);try{svg.setPointerCapture(ev.pointerId);}catch(e){}prev=el('rect',{class:'p1-prev',x:ini.x,y:ini.y,width:0,height:0});svg.appendChild(prev);});
+  svg.addEventListener('pointermove',ev=>{if(!ini||!prev)return;const p=punto(ev);prev.setAttribute('x',Math.min(ini.x,p.x));prev.setAttribute('y',Math.min(ini.y,p.y));prev.setAttribute('width',Math.abs(p.x-ini.x));prev.setAttribute('height',Math.abs(p.y-ini.y));});
+  function soltar(ev){if(!ini)return;const p=punto(ev);const r=[Math.min(ini.x,p.x),Math.min(ini.y,p.y),Math.abs(p.x-ini.x),Math.abs(p.y-ini.y)];ini=null;prev=null;if(r[2]>6&&r[3]>6)agregar(r,false);pintar();}
+  svg.addEventListener('pointerup',soltar);
+  svg.addEventListener('pointercancel',()=>{ini=null;prev=null;pintar();});
+  $('#p1-olga').addEventListener('click',()=>{rects=[];OLGA.forEach(r=>agregar(r,true));msg='La propuesta de Olga: PanelPedidos reúne la tarjeta «Pedidos» (con FiltroEstado y ListaPedidos, que repite FilaPedido) y DetallePedido. El título y el botón quedan en App.';pintar();});
+  $('#p1-fila').addEventListener('click',()=>{rects=[];agregar([22,142,330,36],false);pintar();});
+  $('#p1-deshacer').addEventListener('click',()=>{const o=rects.pop();msg=o?'Se quitó '+o.nombre+'.':'No hay nada que deshacer.';pintar();});
+  $('#p1-borrar').addEventListener('click',()=>{rects=[];msg='';pintar();});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="02-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const svg=$('#r2-svg');
+  const PED=[{id:59530,e:'pagado'},{id:59521,e:'entregado'},{id:59540,e:'cancelado'},{id:59538,e:'pagado'}];
+  const est={fil:'',sel:null,ver:0};
+  let cuenta={};let marcas={};let fuera=[];let texto='';let origen='';
+  const visibles=f=>PED.filter(p=>!f||p.e===f);
+  function nodos(){
+    const v=visibles(est.fil);
+    const L=[{k:'App',x:320,y:28,p:null,c:'trae los pedidos'},{k:'PanelPedidos',x:320,y:92,p:'App',c:'estado: filtro y elegido'},
+      {k:'Tarjeta',x:190,y:158,p:'PanelPedidos',c:'«Pedidos»'},{k:'DetallePedido',x:500,y:158,p:'PanelPedidos',c:est.sel?'pedido '+est.sel:'sin pedido'},
+      {k:'FiltroEstado',x:85,y:222,p:'Tarjeta',c:'valor «'+(est.fil||'Todos')+'»'},{k:'ListaPedidos',x:290,y:222,p:'Tarjeta',c:v.length+' pedidos'}];
+    const todas=v.map(p=>p.id).concat(fuera);
+    const n=todas.length;
+    todas.forEach((id,i)=>{const x=n===1?290:150+i*(280/(Math.max(n,2)-1));L.push({k:'Fila '+id,x:x,y:292,p:'ListaPedidos',c:(id===est.sel?'elegida':''),fila:id});});
+    return L;
+  }
+  function dibujar(){
+    const L=nodos();const pos={};L.forEach(n=>pos[n.k]=n);
+    let h='';
+    L.forEach(n=>{if(n.p){const p=pos[n.p];h+='<path class="r2-l" d="M'+p.x+' '+(p.y+20)+'C'+p.x+' '+(p.y+40)+' '+n.x+' '+(n.y-40)+' '+n.x+' '+(n.y-20)+'"/>';}});
+    L.forEach(n=>{
+      const w=n.fila?84:Math.max(n.k.length>11?132:116,((n.c||'').length+5)*5.8);
+      const m=marcas[n.k]||'';
+      h+='<g class="r2-n '+m+(origen===n.k?' origen':'')+'"><rect x="'+(n.x-w/2)+'" y="'+(n.y-20)+'" width="'+w+'" height="40" rx="7"/>'+
+        '<text x="'+n.x+'" y="'+(n.y-3)+'">'+n.k+'</text><text class="c" x="'+n.x+'" y="'+(n.y+12)+'">'+(n.c?n.c+' · ':'')+'×'+(cuenta[n.k]||0)+'</text></g>';
+    });
+    svg.innerHTML=h;
+  }
+  // Simula un render que empieza en el componente «desde» y baja por el árbol.
+  function renderizar(desde,antes){
+    marcas={};fuera=[];origen=desde;
+    const memo=$('#r2-memo').checked;
+    const ahora=visibles(est.fil).map(p=>p.id);
+    const previas=visibles(antes.fil).map(p=>p.id);
+    const orden=['App','PanelPedidos','Tarjeta','DetallePedido','FiltroEstado','ListaPedidos'];
+    const desdeIdx=orden.indexOf(desde);
+    let dibujados=0,saltadas=0;const dom=[];
+    orden.forEach((k,i)=>{if(i>=desdeIdx){marcas[k]='render';cuenta[k]=(cuenta[k]||0)+1;dibujados++;}});
+    ahora.forEach(id=>{
+      const k='Fila '+id;
+      if(!previas.includes(id)){marcas[k]='monta';cuenta[k]=(cuenta[k]||0)+1;dibujados++;dom.push('se agregó la fila '+id);return;}
+      const cambioSel=(id===est.sel)!==(id===antes.sel);
+      const nuevoObjeto=desde==='App';
+      if(memo&&!cambioSel&&!nuevoObjeto){saltadas++;return;}
+      marcas[k]='render';cuenta[k]=(cuenta[k]||0)+1;dibujados++;
+      if(cambioSel)dom.push('la fila '+id+(id===est.sel?' se marcó como elegida':' dejó de estar elegida'));
+    });
+    previas.filter(id=>!ahora.includes(id)).forEach(id=>{fuera.push(id);marcas['Fila '+id]='desmonta';dom.push('se quitó la fila '+id);});
+    if(est.sel!==antes.sel)dom.push(est.sel?'el detalle ahora muestra el pedido '+est.sel:'el detalle vuelve a «elige un pedido»');
+    if(est.fil!==antes.fil)dom.push('el filtro muestra «'+(est.fil||'Todos')+'»');
+    const total=nodos().filter(n=>!fuera.includes(n.fila)).length;
+    let t='<span class="big">'+dibujados+' de '+total+' componentes</span> se volvieron a dibujar. ';
+    t+=texto+' ';
+    if(memo&&saltadas)t+='Con <code>memo</code>, '+saltadas+' fila'+(saltadas===1?'':'s')+' recibieron las mismas props y React se las saltó. ';
+    if(memo&&desde==='App')t+='Al volver a pedir los datos llegan objetos nuevos: las props de cada fila cambiaron de identidad y <code>memo</code> no ahorra nada. ';
+    t+=dom.length?'<br>Pero el DOM real cambió solo en '+dom.length+' lugar'+(dom.length===1?'':'es')+': '+dom.join('; ')+'.':'<br>El DOM real no cambió en ningún lugar: dibujar no es lo mismo que tocar el DOM.';
+    $('#r2-out').innerHTML=t;
+    dibujar();
+    fuera=[];
+  }
+  $('#r2-sel').addEventListener('change',e=>{const antes={...est};est.sel=e.target.value?+e.target.value:null;
+    if(est.sel&&!visibles(est.fil).some(p=>p.id===est.sel)){est.fil='';$('#r2-fil').value='';}
+    texto='La fila avisó hacia arriba (<code>onSeleccionar</code>) y cambió el estado de PanelPedidos (el borde grueso): se vuelve a dibujar él y, por defecto, todo lo que cuelga de él.';
+    renderizar('PanelPedidos',antes);});
+  $('#r2-fil').addEventListener('change',e=>{const antes={...est};est.fil=e.target.value;
+    texto='FiltroEstado avisó hacia arriba (<code>onCambiar</code>) y cambió el estado de PanelPedidos: la lista recibe otro arreglo de pedidos.';
+    renderizar('PanelPedidos',antes);});
+  $('#r2-recargar').addEventListener('click',()=>{const antes={...est};est.ver++;
+    texto='Cambió el estado de App (llegaron los pedidos otra vez): se vuelve a dibujar todo el árbol.';
+    renderizar('App',antes);});
+  $('#r2-cero').addEventListener('click',()=>{cuenta={};marcas={};origen='';$('#r2-out').innerHTML='Contadores en cero. Elige un pedido, cambia el filtro o recarga los datos.';dibujar();});
+  $('#r2-memo').addEventListener('change',()=>{$('#r2-out').innerHTML=$('#r2-memo').checked?'FilaPedido ahora está envuelta en <code>memo</code>. Elige otro pedido y compara cuántas filas se dibujan.':'FilaPedido sin <code>memo</code>: cada render de la lista vuelve a dibujar todas las filas.';});
+  // Montaje inicial: todo el árbol se monta una vez.
+  nodos().forEach(n=>{cuenta[n.k]=1;marcas[n.k]='monta';});
+  dibujar();
+  $('#r2-out').innerHTML='<span class="big">Montaje inicial:</span> los '+nodos().length+' componentes se dibujaron una vez y React creó su DOM. Ahora elige un pedido o cambia el filtro.';
+})();
+</script>
+</body>
+</html>

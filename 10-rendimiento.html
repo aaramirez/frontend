@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rendimiento · Frontend · Frontend</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Construir interfaces hoy: empaquetadores, componentes, React a fondo, estado, consumo de APIs, formularios, estilos, accesibilidad, rendimiento, pruebas y los patrones de arquitectura del frontend.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="rendimiento">
+<header class="topbar"><a class="brand" href="index.html"><b>Front</b>end</a><span class="eyebrow">Curso visual e interactivo · Desarrollo de software</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 13</span><h1>Rendimiento: Core Web Vitals</h1><p class="lede">El equipo de atención de Tienda Ejemplo se queja de que el panel de pedidos tarda en abrir y que, al buscar, las letras aparecen con retraso. Olga Montoya podría adivinar la causa y optimizar por intuición; en lugar de eso, mide. Este capítulo enseña las tres métricas con que hoy se juzga la experiencia de una página (LCP, INP y CLS), cómo medirlas en el laboratorio y con las personas que usan el panel, y las técnicas que más las mueven: presupuestos de tamaño, división de código, imágenes y fuentes, virtualización de una lista de 10 000 pedidos y renders de más. Todas las cifras se midieron en esta máquina, con el proyecto del curso.</p></header>
+<section><h2>Las Core Web Vitals: LCP, INP y CLS</h2><div class="prose"><p>El panel de pedidos ya se puede usar con el teclado y con un lector de pantalla. Ahora el equipo de atención tiene otra queja: con un año de pedidos cargados, la lista tarda en aparecer y, al escribir en el buscador, las letras se quedan atrás de los dedos. Olga Montoya, la desarrolladora del panel, arma una versión de prueba con <b>10 000 pedidos simulados</b> (del 70001 al 80000, siempre los mismos) para reproducir el problema. Antes de tocar una línea, decide qué va a medir.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en un restaurante. Lo que recuerdas no es cuántos cocineros tenía ni qué horno usaba, sino tres momentos: cuánto tardó en llegar el plato principal, cuánto tardó el mozo en reaccionar cada vez que levantaste la mano, y si en medio de la comida alguien movió tu plato sin avisar. Un restaurante puede tener la mejor cocina del mundo y fallar en los tres.</p></div><div class="prose"><p>Google propuso en 2020 un conjunto pequeño de métricas centradas en la persona, las <b>Core Web Vitals</b> (métricas web esenciales), y hoy son tres, una por cada momento del restaurante:</p><ul><li><b>LCP</b> (<i>Largest Contentful Paint</i>, el pintado del contenido más grande): cuánto tarda en dibujarse el elemento más grande de la pantalla inicial, sea un texto, una imagen o un video. Responde «¿ya cargó lo que vine a ver?». Bueno: hasta 2,5 segundos.</li><li><b>INP</b> (<i>Interaction to Next Paint</i>, de la interacción al siguiente pintado): cuánto tarda la página en mostrar una respuesta visible después de un clic, un toque o una tecla. Se observan todas las interacciones de la visita y se informa una de las peores. Responde «¿reacciona cuando la uso?». Bueno: hasta 200 milisegundos.</li><li><b>CLS</b> (<i>Cumulative Layout Shift</i>, el desplazamiento acumulado del diseño): cuánto se mueve el contenido sin que la persona lo pida, por ejemplo cuando una imagen sin tamaño empuja la tabla hacia abajo justo cuando ibas a tocar un botón. Es un número sin unidad. Bueno: hasta 0,1.</li></ul><p>INP es la más joven: el 12 de marzo de 2024 reemplazó a <b>FID</b> (<i>First Input Delay</i>, la demora de la primera entrada), que solo medía cuánto esperaba la <b>primera</b> interacción para empezar a atenderse, y no lo que tardaba en verse la respuesta ni las interacciones siguientes. Una página podía tener un FID excelente y ser lentísima al escribir en un buscador, que es justo la queja del equipo de atención.</p><p>Cada métrica tiene tres franjas, las que publica web.dev y usa la biblioteca <code>web-vitals</code>: «bueno», «necesita mejorar» y «malo».</p><div class="tbl"><table><thead><tr><th>Métrica</th><th>Bueno</th><th>Necesita mejorar</th><th>Malo</th></tr></thead><tbody><tr><td>LCP</td><td>hasta 2,5 s</td><td>hasta 4 s</td><td>más de 4 s</td></tr><tr><td>INP</td><td>hasta 200 ms</td><td>hasta 500 ms</td><td>más de 500 ms</td></tr><tr><td>CLS</td><td>hasta 0,1</td><td>hasta 0,25</td><td>más de 0,25</td></tr></tbody></table></div><p>Una página «pasa» si el <b>percentil 75</b> de sus visitas cae en la franja buena en las tres métricas: tres de cada cuatro personas tuvieron una buena experiencia. Se elige el 75 y no el promedio porque el promedio esconde a quienes la pasan mal (un celular viejo, una red lenta), y se elige el 75 y no el 99 porque el 99 lo deciden casos que nadie puede arreglar.</p></div><figure class="fig fig-comparacion" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 360" style="min-width:760px" role="img" aria-label="Las tres Core Web Vitals. Tres barras con tres tramos: bueno, necesita mejorar y malo. LCP, ya cargó lo que vine a ver: hasta 2,5 segundos, hasta 4 segundos, más de 4. INP, reacciona cuando la uso: hasta 200 milisegundos, hasta 500, más de 500. CLS, se queda quieto: hasta 0,1, hasta 0,25, más de 0,25. Un triángulo marca el valor del panel con 10 000 filas medido en esta máquina con el procesador frenado cuatro veces: LCP 6,9 segundos, malo; INP 832 milisegundos, malo; CLS 0,001, bueno. Al pie: se juzga el percentil 75 de las visitas; INP reemplazó a FID el 12-03-2024.">
+<g>
+<text x="20" y="64" class="t t-b">LCP</text>
+<text x="20" y="82" class="t t-s t-m">¿ya cargó lo que</text>
+<text x="20" y="97" class="t t-s t-m">vine a ver?</text>
+<rect x="200" y="58" width="270" height="30" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="470" y="58" width="162" height="30" style="fill:var(--mark);opacity:.55"/>
+<rect x="632" y="58" width="248" height="30" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="335" y="78" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">bueno · hasta 2,5 s</text>
+<text x="551" y="78" class="t t-s t-b" text-anchor="middle">hasta 4 s</text>
+<text x="756" y="78" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">malo · más de 4 s</text>
+<path d="M830 52l-7-12h14z" style="fill:var(--warm)"/>
+<text x="830" y="34" class="t t-s t-b t-mono" text-anchor="middle" style="fill:var(--warm)">6,9 s</text>
+</g>
+<g>
+<text x="20" y="164" class="t t-b">INP</text>
+<text x="20" y="182" class="t t-s t-m">¿reacciona cuando</text>
+<text x="20" y="197" class="t t-s t-m">la uso?</text>
+<rect x="200" y="158" width="270" height="30" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="470" y="158" width="162" height="30" style="fill:var(--mark);opacity:.55"/>
+<rect x="632" y="158" width="248" height="30" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="335" y="178" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">bueno · hasta 200 ms</text>
+<text x="551" y="178" class="t t-s t-b" text-anchor="middle">hasta 500 ms</text>
+<text x="756" y="178" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">malo · más de 500 ms</text>
+<path d="M800 152l-7-12h14z" style="fill:var(--warm)"/>
+<text x="800" y="134" class="t t-s t-b t-mono" text-anchor="middle" style="fill:var(--warm)">832 ms</text>
+</g>
+<g>
+<text x="20" y="264" class="t t-b">CLS</text>
+<text x="20" y="282" class="t t-s t-m">¿se queda quieto?</text>
+<rect x="200" y="258" width="270" height="30" style="fill:var(--good-soft);stroke:var(--good)"/>
+<rect x="470" y="258" width="162" height="30" style="fill:var(--mark);opacity:.55"/>
+<rect x="632" y="258" width="248" height="30" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="335" y="278" class="t t-s t-b" text-anchor="middle" style="fill:var(--good)">bueno · hasta 0,1</text>
+<text x="551" y="278" class="t t-s t-b" text-anchor="middle">hasta 0,25</text>
+<text x="756" y="278" class="t t-s t-b" text-anchor="middle" style="fill:var(--warm)">malo · más de 0,25</text>
+<path d="M206 252l-7-12h14z" style="fill:var(--good)"/>
+<text x="216" y="240" class="t t-s t-b t-mono" style="fill:var(--good)">0,001</text>
+</g>
+<text x="450" y="322" class="t t-s t-m" text-anchor="middle">Triángulos: el panel con 10 000 filas sin virtualizar, CPU ×4, medido en esta máquina con medir.mjs.</text>
+<text x="450" y="342" class="t t-s t-m" text-anchor="middle">Se juzga el percentil 75 de las visitas. INP reemplazó a FID el 12-03-2024.</text>
+</svg></div><figcaption><b>Las tres Core Web Vitals.</b> Tres barras horizontales, una por métrica, cada una dividida en tres tramos: verde («bueno»), amarillo («necesita mejorar») y naranja («malo»). LCP: 0 a 2,5 s, 2,5 a 4 s, más de 4 s; a su izquierda, la pregunta «¿ya cargó lo que vine a ver?». INP: 0 a 200 ms, 200 a 500 ms, más de 500 ms; «¿reacciona cuando la uso?». CLS: 0 a 0,1, 0,1 a 0,25, más de 0,25; «¿se queda quieto?». Sobre cada barra, un triángulo marca el valor del panel con 10 000 filas medido en esta máquina con el procesador frenado cuatro veces: LCP 6,9 s (naranja), INP 832 ms (naranja), CLS 0,001 (verde). Al pie: «se juzga el percentil 75 de las visitas; INP reemplazó a FID el 12-03-2024».</figcaption></figure><div class="prose"><p>Cada métrica se puede descomponer, y la descomposición dice dónde mirar. El LCP es la suma de cuatro tramos: lo que tarda en llegar el primer byte de la página (<b>TTFB</b>, <i>Time to First Byte</i>), la demora hasta que el navegador empieza a bajar el recurso principal, lo que tarda en bajarlo y la demora hasta que lo dibuja. En una aplicación de React, el último tramo suele ser el más largo: el HTML llega casi vacío y el contenido aparece recién cuando el JavaScript bajó, se ejecutó y React dibujó. El INP también tiene tres partes, que muestra la figura siguiente.</p></div><figure class="fig fig-flujo" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 330" style="min-width:760px" role="img" aria-label="Anatomía de una interacción. Línea de tiempo para la tecla c en el buscador del panel con 10 000 filas. Uno, la persona aprieta la tecla. Dos, demora de entrada: el hilo principal está ocupado y el evento espera. Tres, procesamiento: corre onChange y React filtra 10 000 pedidos. Cuatro, demora de presentación: React quita filas del DOM, el navegador recalcula estilos y diseño y pinta. Cinco, aparece la letra y la lista filtrada. Una llave de uno a cinco: INP es lo que tarda esto en las peores interacciones de la visita. Umbral: 200 milisegundos.">
+<defs>
+<marker id="f10d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<text x="20" y="30" class="t t-xs t-m">HILO PRINCIPAL DEL NAVEGADOR</text>
+<rect x="20" y="44" width="860" height="56" rx="6" class="caja"/>
+<rect x="60" y="52" width="120" height="40" rx="4" style="fill:var(--muted);opacity:.35"/>
+<text x="120" y="76" class="t t-s" text-anchor="middle">otra tarea</text>
+<rect x="180" y="52" width="300" height="40" rx="4" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="330" y="70" class="t t-s t-b" text-anchor="middle">onChange + React filtra</text>
+<text x="330" y="86" class="t t-s" text-anchor="middle">10 000 pedidos</text>
+<rect x="480" y="52" width="340" height="40" rx="4" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="650" y="70" class="t t-s t-b" text-anchor="middle">quitar filas del DOM, estilos,</text>
+<text x="650" y="86" class="t t-s" text-anchor="middle">diseño y pintado</text>
+<path d="M100 120V104" class="ln" marker-end="url(#f10d2-a)"/>
+<text x="100" y="138" class="t t-s t-b" text-anchor="middle">① tecla «c»</text>
+<path d="M820 120V104" class="ln" marker-end="url(#f10d2-a)"/>
+<text x="820" y="138" class="t t-s t-b" text-anchor="middle">⑤ se ve la letra</text>
+<text x="140" y="172" class="t t-s t-b">② demora de entrada</text>
+<text x="140" y="188" class="t t-s t-m">el evento espera a que</text>
+<text x="140" y="203" class="t t-s t-m">termine la tarea en curso</text>
+<text x="330" y="172" class="t t-s t-b" style="fill:var(--accent)">③ procesamiento</text>
+<text x="330" y="188" class="t t-s t-m">corre el manejador y</text>
+<text x="330" y="203" class="t t-s t-m">React calcula qué cambió</text>
+<text x="560" y="172" class="t t-s t-b" style="fill:var(--warm)">④ demora de presentación</text>
+<text x="560" y="188" class="t t-s t-m">el DOM cambia y el navegador</text>
+<text x="560" y="203" class="t t-s t-m">vuelve a dibujar</text>
+<path d="M100 236V250H820V236" class="ln" style="stroke-width:2"/>
+<path d="M460 250V262" class="ln" style="stroke-width:2"/>
+<text x="460" y="282" class="t t-s t-b" text-anchor="middle">INP = lo que tarda esto en las peores interacciones de la visita</text>
+<text x="460" y="304" class="t t-s t-m" text-anchor="middle">bueno: hasta 200 ms · en esta máquina, lista completa y CPU ×4: 832 ms; lista virtual: 112 ms</text>
+</svg></div><figcaption><b>Anatomía de una interacción.</b> Una línea de tiempo horizontal para la tecla «c» en el buscador del panel con 10 000 filas. Arriba, el hilo principal del navegador como una franja con bloques. ① La persona aprieta la tecla. ② <b>Demora de entrada</b> (<i>input delay</i>): el hilo principal está ocupado con otra tarea y el evento espera. ③ <b>Procesamiento</b> (<i>processing</i>): corre el manejador <code>onChange</code>, React filtra 10 000 pedidos y calcula qué cambió. ④ <b>Demora de presentación</b> (<i>presentation delay</i>): React quita del DOM las filas que ya no van, el navegador recalcula estilos y diseño y pinta. ⑤ Aparece la letra y la lista filtrada: ahí termina la interacción. Una llave abarca de ① a ⑤ con el rótulo «INP = lo que tarda esto en las peores interacciones de la visita». A la derecha, el umbral: 200 ms.</figcaption></figure></section>
+<section><h2>Medir en el laboratorio y medir con usuarios reales</h2><div class="prose"><p>Hay dos maneras de medir, y se necesitan las dos.</p><p><b>En el laboratorio</b> (<i>lab data</i>): una herramienta carga la página en condiciones fijas (una máquina, una red simulada, un procesador frenado) y la mide. Sirve para comparar antes y después de un cambio, para encontrar la causa y para correr en la integración continua. Las herramientas son conocidas: <b>Lighthouse</b>, en las DevTools de Chrome, carga la página y da una nota de 0 a 100 en rendimiento (en su versión 10, la nota pondera LCP un 25 %, CLS un 25 %, el tiempo total de bloqueo un 30 %, y el primer pintado con contenido y el índice de velocidad un 10 % cada uno); el panel <b>Rendimiento</b> de las DevTools graba lo que hace el navegador milisegundo a milisegundo y muestra en vivo el LCP, el CLS y el INP de tus propias interacciones. Lighthouse, al cargar la página sin tocarla, no puede medir el INP: en su lugar usa el <b>TBT</b> (<i>Total Blocking Time</i>, tiempo total de bloqueo), la suma de lo que las tareas largas tienen ocupado el hilo principal, que anticipa un INP malo.</p><p><b>Con usuarios reales</b> (<i>field data</i>, o RUM, <i>Real User Monitoring</i>): el navegador de cada persona mide su propia visita y la manda a un servidor. Es la única medición que refleja los celulares, las redes y las costumbres de uso de verdad, y es la que se juzga con el percentil 75. Chrome publica una muestra anónima de lo que miden sus usuarios en el <b>CrUX</b> (<i>Chrome User Experience Report</i>, informe de experiencia de usuario de Chrome), con ventanas de 28 días, y PageSpeed Insights lo muestra junto a Lighthouse. Pero el panel de pedidos es una herramienta interna, sin tráfico público: para él, el CrUX no tiene datos, y la medición con usuarios reales la tiene que hacer el propio panel.</p><p>Para eso existe <code>web-vitals</code>, la biblioteca de JavaScript que mantiene el equipo de Chrome. Usa las mismas API del navegador que las herramientas (<code>PerformanceObserver</code> con las entradas de LCP, de eventos y de desplazamientos) y aplica las mismas reglas. El panel del capítulo la usa así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { onCLS, onINP, onLCP } from "web-vitals";</span>
+<span class="ln"></span>
+<span class="ln">export function medirVitales(alCambiar) {</span>
+<span class="ln">  const opciones = { reportAllChanges: true };   // avisa cada cambio, para verlo en vivo</span>
+<span class="ln">  for (const medir of [onLCP, onINP, onCLS]) {</span>
+<span class="ln">    medir((m) =&gt; {</span>
+<span class="ln">      const valor = m.name === "CLS" ? m.value.toFixed(3) : `${Math.round(m.value)} ms`;</span>
+<span class="ln">      console.log(`${m.name}: ${valor} (${m.rating})`);   // rating: "good", "needs-improvement" o "poor"</span>
+<span class="ln">      alCambiar?.(m);</span>
+<span class="ln">      // En producción: navigator.sendBeacon("/api/v1/vitales", JSON.stringify(m));</span>
+<span class="ln">    }, opciones);</span>
+<span class="ln">  }</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En producción se quita <code>reportAllChanges</code> y la biblioteca avisa una sola vez, con el valor final, cuando la pestaña se oculta; <code>navigator.sendBeacon</code> manda el dato aunque la página se esté cerrando. El servidor guarda los valores y calcula el percentil 75 por pantalla, por tipo de dispositivo y por versión del panel. La biblioteca ya no trae <code>onFID</code>: se quitó junto con la métrica.</p></div><figure class="fig fig-esquema" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 400" style="min-width:760px" role="img" aria-label="Laboratorio y usuarios reales. A la izquierda, laboratorio: una máquina con condiciones fijas, red simulada y CPU por cuatro, con tres herramientas: Lighthouse, que da una nota y TBT en lugar de INP; el panel Rendimiento, que graba la carga y muestra LCP, CLS e INP en vivo; y medir.mjs del proyecto, Playwright con el Chrome instalado. Sirve para comparar antes y después, encontrar la causa y frenar un cambio en la integración continua. A la derecha, usuarios reales: muchos dispositivos con web-vitals que mandan sus valores con sendBeacon a un servidor que calcula el percentil 75. Al lado, CrUX y PageSpeed Insights, solo para sitios con tráfico público; el panel interno no aparece. Sirve para saber cómo le va de verdad a la gente. Una flecha une las dos: lo que el campo dice que está mal, el laboratorio lo reproduce y lo explica.">
+<defs>
+<marker id="f10d3-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="10" y="10" width="420" height="320" rx="10" class="c-tra"/>
+<text x="26" y="36" class="t t-b k-tra">Laboratorio</text>
+<text x="26" y="54" class="t t-s t-m">una máquina, condiciones fijas: red simulada, CPU ×4</text>
+<rect x="26" y="68" width="388" height="52" rx="6" class="caja"/>
+<text x="38" y="89" class="t t-s t-b">Lighthouse</text>
+<text x="38" y="106" class="t t-s">nota 0–100; sin interacciones: TBT en lugar de INP</text>
+<rect x="26" y="128" width="388" height="52" rx="6" class="caja"/>
+<text x="38" y="149" class="t t-s t-b">panel Rendimiento de las DevTools</text>
+<text x="38" y="166" class="t t-s">graba la carga; LCP, CLS e INP en vivo</text>
+<rect x="26" y="188" width="388" height="52" rx="6" class="caja"/>
+<text x="38" y="209" class="t t-s t-b t-mono">medir.mjs</text>
+<text x="38" y="226" class="t t-s">Playwright + el Chrome instalado + web-vitals</text>
+<text x="26" y="270" class="t t-s t-b">Para qué:</text>
+<text x="26" y="288" class="t t-s">comparar antes y después, encontrar la causa,</text>
+<text x="26" y="305" class="t t-s">frenar un cambio en la integración continua</text>
+<rect x="470" y="10" width="420" height="320" rx="10" class="c-apl"/>
+<text x="486" y="36" class="t t-b k-apl">Usuarios reales</text>
+<text x="486" y="54" class="t t-s t-m">cada navegador mide su propia visita</text>
+<use href="#i-celular" x="490" y="70" width="30" height="30" class="ico"/>
+<use href="#i-monitor" x="528" y="70" width="30" height="30" class="ico"/>
+<use href="#i-celular" x="566" y="70" width="30" height="30" class="ico"/>
+<text x="486" y="118" class="t t-s t-mono">web-vitals → sendBeacon</text>
+<path d="M610 86H690" class="ln" marker-end="url(#f10d3-a)"/>
+<rect x="694" y="66" width="180" height="58" rx="6" class="caja"/>
+<text x="706" y="88" class="t t-s t-b">servidor propio</text>
+<text x="706" y="106" class="t t-s">percentil 75 por pantalla</text>
+<rect x="486" y="140" width="388" height="62" rx="6" style="fill:var(--card);stroke:var(--line);stroke-dasharray:4 3"/>
+<text x="498" y="162" class="t t-s t-b">CrUX y PageSpeed Insights</text>
+<text x="498" y="180" class="t t-s">muestra pública de Chrome, ventanas de 28 días;</text>
+<text x="498" y="196" class="t t-s" style="fill:var(--warm)">solo sitios con tráfico público: el panel no aparece</text>
+<text x="486" y="270" class="t t-s t-b">Para qué:</text>
+<text x="486" y="288" class="t t-s">saber cómo le va de verdad a la gente,</text>
+<text x="486" y="305" class="t t-s">con sus teléfonos y sus redes</text>
+<path d="M640 340C640 380 260 380 260 340" class="ln ln-d" marker-end="url(#f10d3-a)"/>
+<text x="450" y="394" class="t t-s t-m" text-anchor="middle">lo que el campo dice que está mal, el laboratorio lo reproduce y lo explica</text>
+</svg></div><figcaption><b>Laboratorio y usuarios reales.</b> Dos columnas. A la izquierda, «laboratorio»: una máquina con condiciones fijas (red simulada, CPU ×4) y tres herramientas, Lighthouse (nota y TBT en lugar de INP), el panel Rendimiento (graba la carga y muestra LCP, CLS e INP en vivo) y el script <code>medir.mjs</code> del proyecto (Playwright con el Chrome instalado). Debajo, para qué sirve: «comparar antes y después, encontrar la causa, frenar un cambio en la integración continua». A la derecha, «usuarios reales»: muchos teléfonos y computadoras distintos, cada uno con <code>web-vitals</code>, que mandan sus valores con <code>sendBeacon</code> a un servidor que calcula el percentil 75. Al lado, el CrUX y PageSpeed Insights, con la nota «solo para sitios con tráfico público; el panel interno no aparece». Debajo: «saber cómo le va de verdad a la gente». Una flecha de vuelta une las dos columnas: «lo que el campo dice que está mal, el laboratorio lo reproduce y lo explica».</figcaption></figure><div class="prose"><p>El proyecto trae, además, un medidor de laboratorio propio. <code>medir.mjs</code> levanta el paquete de producción, abre un Chrome de verdad con Playwright (el que ya tienes instalado: no descarga navegadores), hace una acción y lee lo que informa <code>web-vitals</code>. Mide cinco escenarios tres veces cada uno e informa la mediana. Con el procesador frenado cuatro veces, como hace Lighthouse para simular un celular, esta máquina dio:</p><div class="tbl"><table><thead><tr><th>Escenario</th><th>LCP</th><th>INP</th><th>Nodos del DOM</th></tr></thead><tbody><tr><td>lista virtual, escribir «cafetera»</td><td>1,8 s</td><td>112 ms</td><td>154</td></tr><tr><td>lista completa, escribir «cafetera»</td><td>6,9 s</td><td>832 ms</td><td>60 027</td></tr><tr><td>lista completa con filtro diferido, escribir</td><td>7,3 s</td><td>416 ms</td><td>60 027</td></tr><tr><td>lista completa con <code>memo</code>, marcar la lista como revisada</td><td>8,2 s</td><td>152 ms</td><td>60 027</td></tr><tr><td>lista completa sin <code>memo</code>, marcar la lista como revisada</td><td>6,6 s</td><td>480 ms</td><td>60 027</td></tr></tbody></table></div><p>Medido el 02-12-2026 con Chrome 158 y <code>CPU=4</code>; el CLS fue 0,001 o 0,002 en todos. Fíjate en el LCP de las filas 2, 4 y 5: la carga es la misma (las 10 000 filas; lo que cambia es la acción posterior), y dio entre 6,6 y 8,2 segundos. Medir tiene ruido, y por eso se repite y se informa la mediana. Sin frenar el procesador, las cifras bajan (la lista virtual, 1,1 s y 40 ms; la completa, 2,5 s y 304 ms), pero la proporción se mantiene. Las secciones siguientes explican cada fila.</p></div><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Medidor de LCP, INP y CLS: activa y desactiva optimizaciones y mira cómo cambian las métricas</h3></div><p class="hint">Una versión del panel con un banner de la campaña arriba, una fuente propia y la lista de 10 000 pedidos. Elige la red y el procesador, activa una por una las optimizaciones del capítulo (virtualizar, dividir el código, dar tamaño al banner, <code>fetchpriority</code>, <code>font-display</code>, filtro diferido, <code>memo</code>) y la interacción que se mide. Las tres métricas cambian de color según sus franjas, y la línea de tiempo muestra de qué está hecho el LCP. Simulado, con un modelo calibrado con las medianas que midió <code>medir.mjs</code> en esta máquina.</p><style>
+[id="10-lab-1"] .f10l1-rot{font:700 .7rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin:6px 0 6px}
+[id="10-lab-1"] .f10l1-fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 16px}
+[id="10-lab-1"] .f10l1-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:2px 16px;margin:4px 0 8px}
+[id="10-lab-1"] .f10l1-opts label{display:block;font:500 .86rem/1.5 var(--f-body)}
+[id="10-lab-1"] .f10l1-opts input{vertical-align:-2px;margin-right:6px}
+[id="10-lab-1"] .f10l1-met{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+[id="10-lab-1"] .f10l1-m{border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);min-width:0}
+[id="10-lab-1"] .f10l1-m b{display:block;font:700 .72rem var(--f-display);letter-spacing:.06em;color:var(--muted)}
+[id="10-lab-1"] .f10l1-m span{display:block;font:700 1.25rem var(--f-mono);margin-top:2px}
+[id="10-lab-1"] .f10l1-m small{display:block;font:600 .74rem var(--f-body)}
+[id="10-lab-1"] .f10l1-m.bueno{border-color:var(--good)} [id="10-lab-1"] .f10l1-m.bueno small{color:var(--good)}
+[id="10-lab-1"] .f10l1-m.medio{border-color:var(--mark)} [id="10-lab-1"] .f10l1-m.medio small{color:var(--ink)}
+[id="10-lab-1"] .f10l1-m.malo{border-color:var(--warm);background:var(--warm-soft)} [id="10-lab-1"] .f10l1-m.malo small{color:var(--warm)}
+[id="10-lab-1"] .f10l1-barra{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:4px 0 2px}
+[id="10-lab-1"] .f10l1-barra div{height:100%;min-width:2px}
+[id="10-lab-1"] .f10l1-ley{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 .74rem var(--f-body);color:var(--muted);margin-bottom:8px}
+[id="10-lab-1"] .f10l1-ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+[id="10-lab-1"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Modelo simulado del panel con un banner de 1600 × 400 px, una fuente propia y 10 000 pedidos. Calibrado con las medianas de <code>medir.mjs</code> en esta máquina (Chrome 158): lista completa con CPU ×4, LCP ≈ 6,9 s e INP ≈ 830 ms; lista virtual, ≈ 1,8 s y ≈ 110 ms.</p>
+<div class="f10l1-fila">
+  <div><span class="f10l1-rot">Red</span>
+    <div class="btns" id="f10l1-red" role="group" aria-label="Red"><button type="button" data-v="rapida" aria-pressed="true">rápida</button><button type="button" data-v="lenta" aria-pressed="false">4G lenta</button></div></div>
+  <div><span class="f10l1-rot">Procesador</span>
+    <div class="btns" id="f10l1-cpu" role="group" aria-label="Procesador"><button type="button" data-v="1" aria-pressed="false">computadora (×1)</button><button type="button" data-v="4" aria-pressed="true">celular (×4)</button></div></div>
+  <div><span class="f10l1-rot">Interacción medida</span>
+    <div class="btns" id="f10l1-acc" role="group" aria-label="Interacción"><button type="button" data-v="escribir" aria-pressed="true">escribir en el buscador</button><button type="button" data-v="marcar" aria-pressed="false">marcar como revisada</button></div></div>
+</div>
+<span class="f10l1-rot">Optimizaciones</span>
+<div class="f10l1-opts" id="f10l1-opts">
+  <label><input type="checkbox" data-o="virt"> virtualizar la lista</label>
+  <label><input type="checkbox" data-o="split"> dividir el código (React.lazy)</label>
+  <label><input type="checkbox" data-o="dims"> banner con width y height</label>
+  <label><input type="checkbox" data-o="prio"> banner en AVIF con fetchpriority="high"</label>
+  <label><input type="checkbox" data-o="font"> fuente con preload y font-display: swap</label>
+  <label><input type="checkbox" data-o="dif"> filtro con useDeferredValue</label>
+  <label><input type="checkbox" data-o="memo"> filas con memo</label>
+</div>
+<div class="f10l1-met" aria-hidden="true">
+  <div class="f10l1-m" id="f10l1-lcp"><b>LCP</b><span></span><small></small></div>
+  <div class="f10l1-m" id="f10l1-inp"><b>INP</b><span></span><small></small></div>
+  <div class="f10l1-m" id="f10l1-cls"><b>CLS</b><span></span><small></small></div>
+</div>
+<span class="f10l1-rot">De qué está hecho el LCP</span>
+<div class="f10l1-barra" id="f10l1-tl"></div>
+<div class="f10l1-ley" id="f10l1-ley"></div>
+<span class="f10l1-rot">De qué está hecho el INP</span>
+<div class="f10l1-barra" id="f10l1-ti"></div>
+<div class="f10l1-ley"><span><i style="background:var(--muted)"></i>demora de entrada</span><span><i style="background:var(--accent)"></i>procesamiento</span><span><i style="background:var(--warm)"></i>presentación</span></div>
+<div class="readout texto" id="f10l1-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Medir el panel de 10 000 pedidos con Playwright y web-vitals</h3></div><p>Vas a armar el paquete de producción del capítulo y a medir sus cinco escenarios en tu Chrome, con y sin el procesador frenado. Necesitas el proyecto con <code>npm install</code> hecho y Chrome instalado (Playwright lo usa con <code>channel: "chrome"</code>; no descarga navegadores). Desde la carpeta <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>npx vite build cap10_rendimiento --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap10_rendimiento/medir.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:CPU = "4"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap10_rendimiento/medir.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Remove-Item Env:CPU</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>npx vite build cap10_rendimiento --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap10_rendimiento/medir.mjs</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>CPU=4 node cap10_rendimiento/medir.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Espera a que termine cada medición: son quince cargas de página, y con <code>CPU=4</code> tarda un par de minutos.</span></li><li><span>Compara, en cada tabla, la fila de la lista virtual con la de la lista completa.</span></li><li><span>Compara las dos últimas filas, que hacen la misma acción con y sin <code>memo</code>.</span></li></ol><p><b>Qué observar:</b> la lista virtual tiene 154 nodos en el DOM y la completa, 60 027; con el procesador frenado, la virtual queda en la franja buena en LCP e INP y la completa cae en la mala en las dos. Tus cifras serán otras (otra máquina, otro Chrome, y el ruido de una corrida a otra), pero el orden de las filas debería repetirse. El CLS es casi cero en todos: el panel no tiene imágenes ni contenido que llegue tarde, y por eso el laboratorio de arriba agrega un banner para ver esa métrica moverse.</p></div></section>
+<section><h2>Presupuestos de tamaño del paquete</h2><div class="prose"><p>El JavaScript es el recurso más caro que baja una página: además de descargarse, se tiene que interpretar y ejecutar, y en un celular de gama media eso lleva varias veces más que en una computadora de desarrollo. Por eso los equipos que cuidan el rendimiento fijan un <b>presupuesto de rendimiento</b> (<i>performance budget</i>): un límite, decidido de antemano, para lo que la página puede pesar o tardar. El más simple y el más útil en una aplicación es el del JavaScript que baja en la primera carga, medido comprimido.</p><p>Vite ya imprime los tamaños al armar el paquete, sin comprimir y comprimidos con gzip. Para el capítulo, en esta máquina:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">cap10_rendimiento/dist/index.html                            0.43 kB │ gzip:  0.29 kB</span>
+<span class="ln">cap10_rendimiento/dist/assets/index-C-Nqnv1v.css             0.97 kB │ gzip:  0.50 kB</span>
+<span class="ln">cap10_rendimiento/dist/assets/FormularioNuevo-DIgYvNh2.js   67.71 kB │ gzip: 20.22 kB</span>
+<span class="ln">cap10_rendimiento/dist/assets/index-CCGMCrEX.js            269.87 kB │ gzip: 84.60 kB</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>El archivo principal, con React, React DOM, el virtualizador, <code>web-vitals</code> y el panel, pesa 269,87 kB minificado y 84,60 kB comprimido. Vite avisa solo cuando un trozo pasa de 500 kB sin comprimir, un límite pensado para que nadie se olvide de mirar, no un objetivo. Un presupuesto de verdad lo fija el equipo según sus usuarios, y lo hace cumplir una máquina. El proyecto trae uno de juguete en <code>presupuesto.mjs</code>: lee <code>dist/index.html</code>, suma los <code>.js</code> que la página pide de entrada (los trozos que se piden después no cuentan), los comprime con gzip y sale con código 1 si pasan de 90 kB:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">archivo                                         min kB   gzip kB  carga</span>
+<span class="ln">FormularioNuevo-DIgYvNh2.js                      67.71     20.05  después</span>
+<span class="ln">index-CCGMCrEX.js                               269.87     83.74  primera</span>
+<span class="ln"></span>
+<span class="ln">JavaScript de la primera carga: 83.74 kB gzip; presupuesto: 90 kB → dentro</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La cifra de gzip no coincide del todo con la de Vite (83,74 frente a 84,60) porque cada uno comprime por su cuenta, con otro nivel. Lo importante es medir siempre con la misma herramienta. Los servidores modernos suelen mandar el JavaScript comprimido con Brotli, que en este archivo baja a unos 72 kB, pero el presupuesto se puede fijar en gzip, que es el caso peor. En la integración continua, un paso como este frena el cambio que agranda el paquete sin que nadie lo decida: es uno de los <i>quality gates</i> del <a href="12-patrones.html">capítulo 12</a>, y cómo se arma la integración continua está en <a href="https://aaramirez.github.io/devops/temario.html" target="_blank" rel="noopener">DevOps</a>. Herramientas públicas como <code>size-limit</code> o Lighthouse CI hacen lo mismo con más opciones.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Romper el presupuesto: el formulario sin división de código</h3></div><p>Vas a comprobar el presupuesto del capítulo, a cambiar la carga diferida del formulario por un <code>import</code> común y a ver cómo el paquete se pasa del límite. Necesitas el proyecto con <code>npm install</code> hecho. Desde <code>panel-ejemplo</code>:</p><div class="cmds"><div class="cmd-panel" data-so="win mac linux"><div class="cmd-l"><code>npx vite build cap10_rendimiento --config vite.config.js</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>node cap10_rendimiento/presupuesto.mjs</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Abre <code>cap10_rendimiento/src/App.jsx</code> y cambia la línea <code>const FormularioNuevo = lazy(() =&gt; import("./FormularioNuevo.jsx"));</code> por <code>import FormularioNuevo from "./FormularioNuevo.jsx";</code>. Guarda.</span></li><li><span>Vuelve a correr los dos comandos.</span></li><li><span>Deshaz el cambio y córrelos una vez más.</span></li></ol><p><b>Qué observar:</b> con la carga diferida, Vite arma dos archivos y el presupuesto dice <code>83.74 kB gzip … → dentro</code> y sale con código 0. Con el <code>import</code> común, el formulario y Zod se meten en el archivo principal: Vite muestra un solo <code>.js</code> de 336,14 kB (103,86 kB con gzip) y el presupuesto dice <code>102.83 kB gzip … → EXCEDIDO</code> y sale con código 1, el que haría fallar la integración continua. Los nombres de los archivos llevan un resumen de su contenido (<code>index-CCGMCrEX.js</code>): si el código cambia, el nombre cambia, y el navegador no usa una versión vieja de su caché.</p></div></section>
+<section><h2>División de código y carga diferida</h2><div class="prose"><p>El formulario de pedido nuevo se usa unas pocas veces al día; la lista, todo el tiempo. No tiene sentido que cada persona baje, interprete y ejecute el formulario (y Zod, la biblioteca de validación del <a href="06-formularios.html">capítulo 6</a>) cada vez que abre el panel. La <b>división de código</b> (<i>code splitting</i>) parte el paquete en trozos (<i>chunks</i>) y la <b>carga diferida</b> (<i>lazy loading</i>) baja cada trozo recién cuando hace falta. La idea nació con los empaquetadores y con <code>import()</code>, la importación dinámica de JavaScript; su historia, de AMD a las rutas que bajan solas, está en <a href="https://aaramirez.github.io/aplicaciones-web/09-modulos-y-carga-diferida.html" target="_blank" rel="noopener">Aplicaciones web, cap. 9</a>. En React se hace con dos piezas:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { lazy, Suspense } from "react";</span>
+<span class="ln"></span>
+<span class="ln">// El empaquetador ve el import() y pone FormularioNuevo.jsx (y lo que importa) en un trozo aparte.</span>
+<span class="ln">const FormularioNuevo = lazy(() =&gt; import("./FormularioNuevo.jsx"));</span>
+<span class="ln"></span>
+<span class="ln">{nuevo &amp;&amp; (</span>
+<span class="ln">  &lt;Suspense fallback={&lt;p&gt;Cargando el formulario…&lt;/p&gt;}&gt;</span>
+<span class="ln">    &lt;FormularioNuevo onCerrar={() =&gt; setNuevo(false)} /&gt;</span>
+<span class="ln">  &lt;/Suspense&gt;</span>
+<span class="ln">)}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><code>React.lazy</code> recibe una función que devuelve la promesa de un módulo con una exportación por defecto, y devuelve un componente que, la primera vez que se dibuja, dispara la descarga. Mientras llega, el <code>Suspense</code> más cercano muestra su <code>fallback</code>. La segunda vez, el módulo ya está en memoria y aparece al instante. Con el formulario del pedido 60234 de Renata Ortiz (una «Cafetera modelo A» y una «Olla modelo E», 90,80 USD) en su propio trozo, la primera carga baja 19,26 kB menos comprimidos que con todo junto: un 18,5 % menos de JavaScript para cada persona que solo quiere mirar la lista.</p></div><figure class="fig fig-comparacion" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 300" style="min-width:760px" role="img" aria-label="Un paquete o dos trozos, medido en esta máquina con npx vite build. Sin división: una sola barra de 103,86 kilobytes con gzip, 336,14 minificado, con React, el panel, el formulario y Zod, toda en la primera carga. Con React.lazy: una barra de 84,60 kilobytes, 269,87 minificado, en la primera carga, y otra de 20,22 kilobytes, 67,71 minificado, al tocar Pedido nuevo. Una línea punteada marca el presupuesto de 90 kilobytes: la barra sin división lo cruza, excedido; la primera con división queda antes, dentro. Al pie: 19,26 kilobytes menos en la primera carga.">
+<text x="20" y="30" class="t t-xs t-m">JAVASCRIPT COMPRIMIDO CON GZIP (KB) · ESCALA: 6 PX POR KB</text>
+<text x="20" y="74" class="t t-s t-b">sin división</text>
+<rect x="150" y="56" width="623" height="34" rx="4" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="160" y="78" class="t t-s">React + panel + formulario + Zod · primera carga</text>
+<text x="783" y="70" class="t t-s t-b t-mono">103,86 kB</text>
+<text x="783" y="86" class="t t-xs t-m">336,14 MIN</text>
+<text x="20" y="154" class="t t-s t-b">con React.lazy</text>
+<rect x="150" y="136" width="508" height="34" rx="4" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="160" y="158" class="t t-s">React + panel · primera carga</text>
+<text x="555" y="158" class="t t-s t-b t-mono">84,60 kB</text>
+<rect x="150" y="186" width="121" height="30" rx="4" style="fill:var(--accent-soft);stroke:var(--accent)"/>
+<text x="281" y="206" class="t t-s"><tspan class="t-b t-mono">20,22 kB</tspan> formulario + Zod, al tocar «Pedido nuevo» (67,71 min)</text>
+<path d="M690 44V230" class="ln ln-d" style="stroke:var(--ink);stroke-width:1.5"/>
+<text x="690" y="246" class="t t-s t-b" text-anchor="middle">presupuesto 90 kB</text>
+<text x="783" y="122" class="t t-s t-b" style="fill:var(--warm)">excedido</text>
+<text x="600" y="128" class="t t-s t-b" style="fill:var(--good)">dentro</text>
+<text x="450" y="284" class="t t-s t-m" text-anchor="middle">19,26 kB menos en la primera carga (un 18,5 %), medido con Vite 8.3.8 en esta máquina.</text>
+</svg></div><figcaption><b>Un paquete o dos trozos.</b> Dos barras horizontales con la misma escala, medidas en esta máquina con <code>npx vite build</code>. Arriba, «sin división»: una sola barra de 103,86 kB gzip (336,14 kB minificado) que contiene React, el panel, el formulario y Zod, toda en la primera carga. Abajo, «con React.lazy»: una barra de 84,60 kB gzip (269,87 kB) marcada «primera carga» y, separada por un hueco, otra de 20,22 kB (67,71 kB) marcada «al tocar "Pedido nuevo"». Una línea vertical punteada marca el presupuesto de 90 kB: la barra de arriba la cruza (naranja, «excedido»), la primera de abajo queda antes (verde, «dentro»). Al pie: «19,26 kB menos en la primera carga».</figcaption></figure><div class="prose"><p>Dónde partir es una decisión de producto, no técnica. Los cortes que casi siempre convienen son por <b>ruta</b> (cada pantalla en su trozo: los enrutadores de React lo hacen con <code>lazy</code> en la definición de rutas), por <b>funcionalidad poco usada</b> (un editor, un informe con gráficos, un formulario largo) y por <b>biblioteca pesada</b> que solo usa una parte (un visor de PDF, un editor de mapas). Partir de más también tiene costo: cada trozo es una petición más y una espera la primera vez. Dos técnicas lo compensan: <b>precargar</b> el trozo cuando es probable que se use (al pasar el ratón sobre «Pedido nuevo», un <code>import("./FormularioNuevo.jsx")</code> sin esperar el resultado lo deja listo) y dejar que el empaquetador agregue a la página <code>&lt;link rel="modulepreload"&gt;</code> para los trozos que ya sabe que se necesitarán.</p></div></section>
+<section><h2>Imágenes y fuentes</h2><div class="prose"><p>El panel del proyecto no tiene imágenes ni fuentes propias, y por eso su CLS es casi cero. La mayoría de las aplicaciones sí las tiene, y son las dos causas más comunes de un mal LCP y de un mal CLS. Las reglas caben en una lista.</p><p><b>Imágenes.</b></p><ul><li><b>Siempre con tamaño.</b> <code>width</code> y <code>height</code> en el <code>&lt;img&gt;</code> (o <code>aspect-ratio</code> en el CSS) le dicen al navegador cuánto espacio reservar antes de que la imagen llegue. Sin ellos, el banner de la campaña aparece a los dos segundos y empuja la tabla hacia abajo: un desplazamiento que en el laboratorio de este capítulo cuesta 0,18 de CLS, casi el doble de lo tolerable.</li><li><b>La imagen del LCP, primero.</b> Si el elemento más grande es una imagen, tiene que estar en el HTML (no como fondo de CSS ni puesta por JavaScript, que el navegador descubre tarde) y con <code>fetchpriority="high"</code>, para que se pida antes que lo demás. Nunca con <code>loading="lazy"</code>.</li><li><b>Las demás, después.</b> <code>loading="lazy"</code> en las imágenes que están fuera de la pantalla inicial: el navegador las pide cuando la persona se acerca.</li><li><b>El tamaño justo y el formato moderno.</b> <code>srcset</code> y <code>sizes</code> dejan que el navegador elija la versión según el ancho de la pantalla, y los formatos AVIF y WebP pesan bastante menos que JPEG o PNG con la misma calidad. Un CDN de imágenes o el componente de imagen de un <i>metaframework</i> (Next.js, Astro) lo hacen solos.</li></ul><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">&lt;img src="/campana-800.avif" srcset="/campana-800.avif 800w, /campana-1600.avif 1600w" sizes="100vw"</span>
+<span class="ln">     width="1600" height="400" fetchpriority="high" alt="Semana de la cocina: hasta 30 % en ollas y cafeteras"&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p><b>Fuentes.</b> Una fuente propia es un archivo más que el texto necesita para dibujarse. Por defecto, mientras la fuente baja, muchos navegadores esconden el texto hasta tres segundos, y ese texto escondido puede ser justo el elemento del LCP. Tres medidas lo resuelven. <code>font-display: swap</code> en la regla <code>@font-face</code> dibuja el texto enseguida con una fuente del sistema y la cambia cuando llega la propia. <code>&lt;link rel="preload" as="font" type="font/woff2" crossorigin&gt;</code> pide el archivo apenas empieza la página, sin esperar a descubrirlo en el CSS. Y <code>size-adjust</code> (con sus parientes <code>ascent-override</code> y <code>descent-override</code>) ajusta la fuente de reemplazo para que ocupe lo mismo que la propia, así el cambio no mueve el texto. Servir la fuente desde el mismo dominio y en WOFF2, con solo los caracteres que se usan, completa la lista. Cómo se definen las fuentes y los tokens de tipografía del panel está en el <a href="08-estilos.html">capítulo 8</a>.</p></div></section>
+<section><h2>Listas largas: virtualización</h2><div class="prose"><p>La lista completa de 10 000 pedidos tiene 10 000 filas en el DOM, cada una con cinco celdas: 60 027 nodos en total. El navegador tiene que crearlos, calcular sus estilos, ubicarlos y pintarlos al cargar, y cuando el filtro deja solo las cafeteras, React tiene que quitar miles de ellos. La persona, mientras tanto, ve 14 filas.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una persona que muestra fotos en una diapositiva no imprime las 10 000 fotos del archivo y las cuelga en una pared de un kilómetro: tiene una pantalla y cambia lo que proyecta a medida que avanza. La pantalla es siempre la misma; lo que cambia es qué foto está en ella.</p></div><div class="prose"><p>La <b>virtualización</b> (<i>virtualization</i>, también <i>windowing</i>) dibuja solo las filas que caben en la ventana visible, más unas pocas de reserva arriba y abajo (<i>overscan</i>), y reemplaza el resto por un espacio vacío con la altura total, para que la barra de desplazamiento siga diciendo la verdad. Cuando la persona se desplaza, las filas que salen se reutilizan para las que entran. En el panel se hace con <code>@tanstack/react-virtual</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">const virtual = useVirtualizer({</span>
+<span class="ln">  count: pedidos.length,                        // 10 000</span>
+<span class="ln">  getScrollElement: () =&gt; contenedor.current,   // el div con overflow: auto</span>
+<span class="ln">  estimateSize: () =&gt; 36,                       // alto de cada fila, en píxeles</span>
+<span class="ln">  overscan: 5,                                  // filas de reserva</span>
+<span class="ln">});</span>
+<span class="ln"></span>
+<span class="ln">&lt;div ref={contenedor} className="lista-virtual"&gt;</span>
+<span class="ln">  &lt;div style={{ height: virtual.getTotalSize(), position: "relative" }}&gt;   {/* 360 000 px de alto */}</span>
+<span class="ln">    {virtual.getVirtualItems().map((fila) =&gt; (</span>
+<span class="ln">      &lt;FilaPedido key={pedidos[fila.index].pedidoId} pedido={pedidos[fila.index]} indice={fila.index}</span>
+<span class="ln">        estilo={{ position: "absolute", top: 0, transform: `translateY(${fila.start}px)`, height: 36 }} /&gt;</span>
+<span class="ln">    ))}</span>
+<span class="ln">  &lt;/div&gt;</span>
+<span class="ln">&lt;/div&gt;</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En una ventana de 504 píxeles caben 14 filas de 36; con 5 de reserva, el DOM tiene 19, y eso comprueba una de las pruebas del capítulo. En el navegador, con la ventana de <code>medir.mjs</code>, la página entera queda en 154 nodos en lugar de 60 027, y con el procesador frenado el LCP baja de 6,9 a 1,8 segundos y el INP al escribir, de 832 a 112 milisegundos: de la franja mala a la buena en las dos métricas, con un solo cambio.</p></div><figure class="fig fig-esquema" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 420" style="min-width:760px" role="img" aria-label="Virtualización. A la izquierda, una columna alta que representa las 10 000 filas, 360 000 píxeles, casi toda gris: espacio vacío que solo da la altura. Cerca de arriba, la ventana visible de 504 píxeles con 14 filas dibujadas, pedidos 70001 a 70014, y debajo 5 filas de reserva. A la derecha, el DOM: 19 elementos div role row con transform translateY. Al desplazarse, la ventana baja y las filas se reutilizan. Cifras medidas en esta máquina: lista completa 60 027 nodos; lista virtual 154 nodos. En la tabla, aria-rowcount 10001 y en cada fila aria-rowindex.">
+<defs>
+<marker id="f10d5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<rect x="40" y="20" width="120" height="380" rx="4" style="fill:var(--muted);opacity:.15"/>
+<text x="100" y="250" class="t t-s t-m" text-anchor="middle">espacio vacío</text>
+<text x="100" y="266" class="t t-s t-m" text-anchor="middle">360 000 px</text>
+<text x="100" y="282" class="t t-s t-m" text-anchor="middle">solo da la altura</text>
+<rect x="34" y="40" width="132" height="98" rx="4" style="fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5"/>
+<g style="stroke:var(--accent);stroke-width:1"><path d="M40 54H160M40 68H160M40 82H160M40 96H160M40 110H160M40 124H160"/></g>
+<rect x="40" y="138" width="120" height="34" style="fill:var(--accent-soft);opacity:.5"/>
+<text x="176" y="60" class="t t-s t-b" style="fill:var(--accent)">ventana visible: 504 px</text>
+<text x="176" y="76" class="t t-s">14 filas (70001 a 70014)</text>
+<text x="176" y="160" class="t t-s t-m">+ 5 de reserva (overscan)</text>
+<text x="100" y="14" class="t t-xs t-m" text-anchor="middle">10 000 FILAS</text>
+<path d="M176 182C236 182 236 330 176 330" class="ln ln-d" marker-end="url(#f10d5-a)"/>
+<text x="244" y="240" class="t t-s t-m">al desplazarse,</text>
+<text x="244" y="256" class="t t-s t-m">la ventana baja y las</text>
+<text x="244" y="272" class="t t-s t-m">filas se reutilizan</text>
+<rect x="420" y="20" width="460" height="230" rx="8" class="c-enl"/>
+<text x="436" y="44" class="t t-s t-b k-enl">El DOM: 19 filas</text>
+<text x="436" y="68" class="t t-s t-mono">&lt;div role="table" aria-rowcount="10001"&gt;</text>
+<text x="452" y="90" class="t t-s t-mono">&lt;div style="height: 360000px"&gt;</text>
+<text x="468" y="112" class="t t-s t-mono">&lt;div role="row" aria-rowindex="2"</text>
+<text x="484" y="130" class="t t-s t-mono">style="transform: translateY(0px)"&gt;</text>
+<text x="468" y="152" class="t t-s t-mono">&lt;div role="row" aria-rowindex="3"</text>
+<text x="484" y="170" class="t t-s t-mono">style="transform: translateY(36px)"&gt;</text>
+<text x="468" y="192" class="t t-s t-m">… 17 filas más</text>
+<text x="436" y="226" class="t t-s">el lector de pantalla sabe que hay 10 001 filas</text>
+<rect x="420" y="276" width="220" height="70" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="436" y="302" class="t t-s t-b" style="fill:var(--warm)">lista completa</text>
+<text x="436" y="328" class="t t-b t-mono">60 027 nodos</text>
+<rect x="660" y="276" width="220" height="70" rx="8" style="fill:var(--good-soft);stroke:var(--good)"/>
+<text x="676" y="302" class="t t-s t-b" style="fill:var(--good)">lista virtual</text>
+<text x="676" y="328" class="t t-b t-mono">154 nodos</text>
+<text x="650" y="376" class="t t-s t-m" text-anchor="middle">nodos de la página entera, medidos en esta máquina con medir.mjs;</text>
+<text x="650" y="394" class="t t-s t-m" text-anchor="middle">con CPU ×4, LCP de 6,9 a 1,8 s e INP de 832 a 112 ms</text>
+</svg></div><figcaption><b>Virtualización.</b> A la izquierda, una columna muy alta y angosta que representa las 10 000 filas (360 000 px), casi toda en gris claro con la etiqueta «espacio vacío: solo da la altura». Cerca de la parte de arriba, un rectángulo con borde azul, la ventana visible de 504 px, que contiene 14 filas dibujadas (pedidos 70001 a 70014), y debajo 5 filas en un tono más suave, «reserva (overscan)». A la derecha, el DOM: 19 elementos <code>div role="row"</code>, cada uno con <code>transform: translateY(…)</code>. Una flecha muestra que al desplazarse la ventana baja y las filas se reutilizan. Abajo, dos cifras medidas en esta máquina: «lista completa: 60 027 nodos» y «lista virtual: 154 nodos». Al costado, en el contenedor de la tabla, <code>aria-rowcount="10001"</code> y en cada fila <code>aria-rowindex</code>, para que el lector de pantalla sepa en qué fila está.</figcaption></figure><div class="prose"><p>La virtualización tiene costos que conviene conocer. El buscador del navegador (Ctrl+F) no encuentra lo que no está en el DOM, así que la lista necesita su propio buscador. Las filas de altura variable piden medir cada una (<code>measureElement</code>). Y el lector de pantalla solo ve las filas dibujadas, por eso el panel declara <code>aria-rowcount</code> en la tabla y <code>aria-rowindex</code> en cada fila: así la persona oye «fila 5.320 de 10.001» aunque haya 19 en el DOM (el foco y la accesibilidad de la tabla son tema del <a href="09-accesibilidad.html">capítulo 9</a>). Antes de virtualizar, vale la pena preguntarse si alguien necesita desplazarse por 10 000 pedidos: muchas veces la respuesta es paginar en el servidor, como en el <a href="05-consumir-apis.html">capítulo 5</a>.</p></div><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Una lista de 10 000 pedidos con y sin virtualización</h3></div><p class="hint">Una lista de verdad, en tu navegador: elige cuántos pedidos (de 1.000 a 10.000), con o sin virtualización y cuántas filas de reserva, y presiona «Dibujar». La lectura dice cuántos nodos quedaron en el DOM y cuánto tardó tu navegador en crearlos y ubicarlos, medido con <code>performance.now()</code>. Desplázate por la lista virtual y mira cómo cambian las filas dibujadas.</p><style>
+[id="10-lab-2"] .f10l2-ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 16px;margin:6px 0}
+[id="10-lab-2"] .f10l2-cas{display:block;font:600 .9rem/1.5 var(--f-body);margin:6px 0}
+[id="10-lab-2"] .f10l2-cas input{vertical-align:-2px;margin-right:6px}
+[id="10-lab-2"] .f10l2-acc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+[id="10-lab-2"] .f10l2-acc button{font:700 .9rem var(--f-display);padding:7px 16px;border-radius:8px;border:1.5px solid var(--accent);background:var(--accent);color:var(--paper);cursor:pointer}
+[id="10-lab-2"] .f10l2-lista{height:252px;overflow:auto;border:1.5px solid var(--line);border-radius:8px;background:var(--card);position:relative}
+[id="10-lab-2"] .f10l2-f{display:grid;grid-template-columns:4.5em 1fr 5em;gap:8px;align-items:center;height:36px;box-sizing:border-box;padding:0 10px;border-bottom:1px solid var(--line);font:500 .8rem var(--f-body);left:0;right:0}
+[id="10-lab-2"] .f10l2-f span:first-child,[id="10-lab-2"] .f10l2-f span:last-child{font-family:var(--f-mono)}
+[id="10-lab-2"] .f10l2-f span:last-child{text-align:right}
+[id="10-lab-2"] .f10l2-f span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[id="10-lab-2"] .f10l2-cif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+[id="10-lab-2"] .f10l2-c{border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card);min-width:0}
+[id="10-lab-2"] .f10l2-c b{display:block;font:700 .7rem var(--f-display);letter-spacing:.06em;color:var(--muted)}
+[id="10-lab-2"] .f10l2-c span{font:700 1.1rem var(--f-mono)}
+[id="10-lab-2"] .readout.texto{display:block;line-height:1.55;font-family:var(--f-body)}
+</style>
+<p class="hint">Una lista real en tu navegador (no simulada): los tiempos se miden con <code>performance.now()</code> en tu equipo y cambian de una corrida a otra. Los pedidos son simulados, con semilla fija (del 70001 en adelante).</p>
+<div class="f10l2-ctrls">
+  <label class="ctl">Pedidos <output id="f10l2-on">10.000</output><input type="range" id="f10l2-n" min="1000" max="10000" step="1000" value="10000"></label>
+  <label class="ctl">Filas de reserva (overscan) <output id="f10l2-oo">5</output><input type="range" id="f10l2-o" min="0" max="20" step="1" value="5"></label>
+</div>
+<label class="f10l2-cas"><input type="checkbox" id="f10l2-v" checked> virtualizar (dibujar solo lo que se ve)</label>
+<div class="f10l2-acc"><button type="button" id="f10l2-dib">Dibujar</button></div>
+<div class="f10l2-cif" aria-hidden="true">
+  <div class="f10l2-c"><b>FILAS EN EL DOM</b><span id="f10l2-filas">—</span></div>
+  <div class="f10l2-c"><b>NODOS DE LA LISTA</b><span id="f10l2-nodos">—</span></div>
+  <div class="f10l2-c"><b>TIEMPO</b><span id="f10l2-ms">—</span></div>
+</div>
+<div class="f10l2-lista" id="f10l2-lista" tabindex="0" role="region" aria-label="Lista de pedidos del laboratorio"></div>
+<div class="readout texto" id="f10l2-out" aria-live="polite"></div></div></section>
+<section><h2>Evitar renders de más</h2><div class="prose"><p>Un <b>render</b> es la llamada a la función de un componente para saber qué tiene que mostrar (el ciclo completo está en el <a href="03-react-a-fondo.html">capítulo 3</a>). Por defecto, cuando un componente cambia de estado, React vuelve a llamar a todos sus hijos, aunque sus props no hayan cambiado. Con diez filas no importa. Con 10 000, sí: en el panel, el botón «Marcar la lista como revisada» cambia un estado de <code>App</code> que no tiene nada que ver con las filas, y sin más cuidado React vuelve a llamar a las 10 000.</p><p><code>memo</code> evita eso: envuelve un componente y React lo salta si sus props son las mismas que en el render anterior, comparando cada una con <code>Object.is</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">import { memo } from "react";</span>
+<span class="ln"></span>
+<span class="ln">export function FilaPedidoSinMemo({ pedido, indice, estilo, contarRender }) { /* … */ }</span>
+<span class="ln">export const FilaPedido = memo(FilaPedidoSinMemo);</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con la lista completa, marcar la lista como revisada dibuja <b>0</b> filas con <code>memo</code> y <b>10 000</b> sin él, como comprueban la prueba del capítulo y su prueba roja. En el navegador, con el procesador frenado, el INP de esa interacción pasa de 480 a 152 milisegundos. Para que <code>memo</code> funcione, las props tienen que ser realmente las mismas: un objeto o una función creados dentro del render son nuevos cada vez y anulan la comparación. Por eso <code>contarRender</code> se crea con <code>useCallback</code>, y por eso la lista virtual, que le pasa a cada fila un objeto <code>estilo</code> nuevo, no gana nada con <code>memo</code> al desplazarse (no le hace falta: dibuja 19 filas).</p></div><figure class="fig fig-esquema" id="10-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:760px" role="img" aria-label="El mismo clic, con y sin memo. Dos árboles. Arriba de cada uno, App en naranja: cambia revisada a true. Debajo, la tabla y un abanico de filas que representa las 10 000. Sin memo: todas las filas en naranja, 10 000 renders, INP 480 milisegundos, necesita mejorar. Con memo: las filas en gris, saltadas, 0 renders, INP 152 milisegundos, bueno. Nota: memo compara cada prop con Object.is; un objeto o una función creados en el render la anulan; contarRender usa useCallback. Medido en esta máquina con medir.mjs, CPU por cuatro, mediana de 3.">
+<defs>
+<marker id="f10d6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker>
+</defs>
+<g>
+<text x="225" y="24" class="t t-b" text-anchor="middle">sin memo</text>
+<rect x="155" y="36" width="140" height="44" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="225" y="55" class="t t-s t-b t-mono" text-anchor="middle">App</text>
+<text x="225" y="71" class="t t-s" text-anchor="middle">revisada = true</text>
+<path d="M225 80V102" class="ln" marker-end="url(#f10d6-a)"/>
+<rect x="175" y="104" width="100" height="30" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="225" y="124" class="t t-s t-mono" text-anchor="middle">ListaCompleta</text>
+<g class="ln"><path d="M225 134L60 178M225 134L120 178M225 134L180 178M225 134L270 178M225 134L330 178M225 134L390 178"/></g>
+<g style="fill:var(--warm-soft);stroke:var(--warm)">
+<rect x="36" y="180" width="48" height="24" rx="4"/><rect x="96" y="180" width="48" height="24" rx="4"/><rect x="156" y="180" width="48" height="24" rx="4"/>
+<rect x="246" y="180" width="48" height="24" rx="4"/><rect x="306" y="180" width="48" height="24" rx="4"/><rect x="366" y="180" width="48" height="24" rx="4"/>
+</g>
+<text x="225" y="197" class="t t-s t-b" text-anchor="middle">…</text>
+<text x="225" y="236" class="t t-b t-mono" text-anchor="middle" style="fill:var(--warm)">10 000 renders</text>
+<text x="225" y="258" class="t t-s t-b" text-anchor="middle">INP 480 ms · necesita mejorar</text>
+</g>
+<g>
+<text x="675" y="24" class="t t-b" text-anchor="middle">con memo</text>
+<rect x="605" y="36" width="140" height="44" rx="8" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="675" y="55" class="t t-s t-b t-mono" text-anchor="middle">App</text>
+<text x="675" y="71" class="t t-s" text-anchor="middle">revisada = true</text>
+<path d="M675 80V102" class="ln" marker-end="url(#f10d6-a)"/>
+<rect x="625" y="104" width="100" height="30" rx="6" style="fill:var(--warm-soft);stroke:var(--warm)"/>
+<text x="675" y="124" class="t t-s t-mono" text-anchor="middle">ListaCompleta</text>
+<g class="ln ln-d"><path d="M675 134L510 178M675 134L570 178M675 134L630 178M675 134L720 178M675 134L780 178M675 134L840 178"/></g>
+<g class="caja" style="opacity:.6">
+<rect x="486" y="180" width="48" height="24" rx="4"/><rect x="546" y="180" width="48" height="24" rx="4"/><rect x="606" y="180" width="48" height="24" rx="4"/>
+<rect x="696" y="180" width="48" height="24" rx="4"/><rect x="756" y="180" width="48" height="24" rx="4"/><rect x="816" y="180" width="48" height="24" rx="4"/>
+</g>
+<text x="675" y="197" class="t t-s t-b" text-anchor="middle">…</text>
+<text x="675" y="236" class="t t-b t-mono" text-anchor="middle" style="fill:var(--good)">0 renders</text>
+<text x="675" y="258" class="t t-s t-b" text-anchor="middle">INP 152 ms · bueno</text>
+</g>
+<rect x="60" y="282" width="780" height="54" rx="8" class="caja"/>
+<text x="450" y="304" class="t t-s" text-anchor="middle"><tspan class="t-mono">memo</tspan> compara cada prop con <tspan class="t-mono">Object.is</tspan>: un objeto o una función creados en el render la anulan.</text>
+<text x="450" y="322" class="t t-s" text-anchor="middle">Por eso <tspan class="t-mono">contarRender</tspan> se crea con <tspan class="t-mono">useCallback</tspan>.</text>
+<text x="450" y="364" class="t t-s t-m" text-anchor="middle">Medido en esta máquina con medir.mjs, CPU ×4, mediana de 3.</text>
+</svg></div><figcaption><b>El mismo clic, con y sin memo.</b> Dos árboles lado a lado. Arriba de cada uno, <code>App</code> en naranja con el rótulo «cambia: revisada = true». Debajo, la tabla y un abanico de filas que representa las 10 000. En el árbol de la izquierda, «sin memo», todas las filas en naranja con la cifra «10 000 renders» e «INP 480 ms» (franja amarilla). En el de la derecha, «con memo», las filas en gris con un ícono de salto y la cifra «0 renders» e «INP 152 ms» (franja verde). Debajo, una nota en una caja: «memo compara cada prop con Object.is: un objeto o una función creados en el render la anulan; contarRender usa useCallback». Al pie: «medido en esta máquina con medir.mjs, CPU ×4, mediana de 3».</figcaption></figure><div class="prose"><p>Hay renders que no se pueden evitar, pero sí se pueden <b>postergar</b>. Al escribir en el buscador, la letra tiene que aparecer ya; la lista filtrada puede tardar un poco. <code>useDeferredValue</code> hace exactamente eso: React actualiza primero el campo con el valor nuevo y después, con prioridad baja y de forma interrumpible, la lista con el valor diferido. Si llega otra tecla, abandona el trabajo a medias y empieza de nuevo. En el panel (<code>?diferido</code>), el INP al escribir con la lista completa bajó de 832 a 416 milisegundos con el procesador frenado: la mitad, pero todavía en la franja amarilla, porque quitar miles de nodos del DOM es una parte que React no puede interrumpir. <code>useTransition</code> hace lo mismo cuando el cambio lo dispara un evento y no un valor. Y el compilador de React, estable desde octubre de 2025, agrega <code>memo</code>, <code>useMemo</code> y <code>useCallback</code> automáticamente al compilar, de modo que muchas de estas decisiones ya no se escriben a mano (su funcionamiento está en el <a href="03-react-a-fondo.html">capítulo 3</a>).</p><p>La herramienta para encontrar renders de más es el <b>Profiler</b> de las React DevTools, una extensión gratuita para Chrome, Edge y Firefox: graba una interacción y muestra cada componente que se dibujó, cuánto tardó y por qué (qué prop o qué estado cambió). Su opción «Resaltar actualizaciones al dibujar» pinta un borde sobre cada componente que se vuelve a dibujar, y en una lista de 10 000 filas sin <code>memo</code> se ve la pantalla entera parpadear con un solo clic.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mirar el INP en vivo con el panel Rendimiento</h3></div><p>Con el paquete del capítulo armado (primera práctica), vas a servirlo y a mirar el INP de tus propias interacciones en el panel Rendimiento de Chrome o Edge. Desde <code>panel-ejemplo</code>, en una terminal, corre <code>npx vite preview cap10_rendimiento --config vite.config.js</code> y abre la dirección que imprime (por omisión, <code>http://localhost:4173/</code>).</p><ol class="steps"><li><span>Abre las DevTools (F12) y el panel «Rendimiento» (<i>Performance</i>). En la vista de métricas en vivo, elige en «Limitación de CPU» la opción de 4 veces más lento.</span></li><li><span>Abre <code>http://localhost:4173/?lista=completa</code> y escribe «cafetera» en el buscador. Mira el INP y la lista de interacciones.</span></li><li><span>Repite en <code>http://localhost:4173/</code> (lista virtual) y en <code>http://localhost:4173/?lista=completa&amp;diferido</code>.</span></li><li><span>En <code>http://localhost:4173/?lista=completa&amp;sinmemo</code>, toca «Marcar la lista como revisada» y compara con <code>?lista=completa</code>. Lee también la línea de estado del panel: «filas dibujadas en la última acción».</span></li><li><span>Detén el servidor con Ctrl+C.</span></li></ol><p><b>Qué observar:</b> el recuadro de arriba del panel muestra las mismas tres métricas que lee <code>web-vitals</code>, y deberían coincidir con las del panel Rendimiento. La lista completa da el peor INP al escribir, el filtro diferido lo reduce y la lista virtual lo deja en la franja buena. Con <code>sinmemo</code>, el estado dice <code>10000</code> filas dibujadas por un clic que no toca las filas; con <code>memo</code>, <code>0</code>. Si grabas una interacción, la tarea larga del hilo principal aparece marcada con un triángulo rojo: esa es la parte del INP que hay que achicar.</p></div><div class="ml"><b>En la práctica</b><p>Los equipos que sostienen un buen rendimiento no lo logran con una gran optimización, sino con una rutina: miden con usuarios reales para saber dónde duele, reproducen el problema en el laboratorio, lo arreglan y ponen una regla automática para que no vuelva. La regla suele ser un presupuesto en la integración continua (con herramientas públicas como Lighthouse CI o <code>size-limit</code>) que falla si el JavaScript inicial crece o si la nota de Lighthouse baja de un umbral, y un tablero con el percentil 75 de LCP, INP y CLS por pantalla. En el panel de Tienda Ejemplo, Olga hizo lo mismo en pequeño: midió con <code>medir.mjs</code>, encontró que el problema era la lista completa, virtualizó y dejó <code>presupuesto.mjs</code> listo para la integración continua.</p></div></section>
+<section><h2>Lo que te llevas</h2><div class="prose"><p><b>Medir primero, y optimizar lo que ve y siente la persona.</b> Las Core Web Vitals resumen la experiencia en tres preguntas: LCP (¿ya cargó?, hasta 2,5 s), INP (¿reacciona?, hasta 200 ms, y desde el 12-03-2024 en lugar de FID) y CLS (¿se queda quieto?, hasta 0,1), juzgadas en el percentil 75 de las visitas. Se miden en el laboratorio para encontrar la causa y comparar, y con usuarios reales (<code>web-vitals</code> y <code>sendBeacon</code>) para saber cómo le va a la gente de verdad. Las técnicas se eligen según lo que dice la medición: un presupuesto de tamaño que una máquina hace cumplir, <code>React.lazy</code> y <code>Suspense</code> para lo que se usa poco, imágenes con tamaño y prioridad, fuentes que no esconden el texto, virtualización para las listas largas y <code>memo</code>, <code>useDeferredValue</code> o el compilador para los renders de más. En el panel de 10 000 pedidos, virtualizar fue el cambio que movió todo; en otro panel puede ser otro, y solo la medición lo dice. En el capítulo siguiente, cómo se prueba que todo esto sigue funcionando después de cada cambio.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué medía FID que INP mide mejor, y por qué importa para el buscador del panel?</summary><p>FID medía solo cuánto esperaba la primera interacción para empezar a atenderse. INP mide cuánto tarda en verse la respuesta, en todas las interacciones de la visita; el buscador lento, que falla en cada tecla después de la primera, se ve en el INP y no se veía en el FID.</p></details><details><summary>¿Por qué Lighthouse informa el TBT en lugar del INP?</summary><p>Porque Lighthouse carga la página sin interactuar con ella, y sin interacciones no hay INP. El TBT (el tiempo que las tareas largas bloquean el hilo principal) anticipa un INP malo.</p></details><details><summary>El panel es una herramienta interna. ¿Por qué no sirve el CrUX para medirlo, y qué se hace en su lugar?</summary><p>El CrUX solo publica datos de páginas con tráfico público suficiente. El panel tiene que medir a sus propios usuarios con <code>web-vitals</code> y mandar los valores a un servidor que calcule el percentil 75.</p></details><details><summary>¿Qué hace <code>React.lazy</code> con el formulario de pedido nuevo, y cuánto bajó la primera carga en esta máquina?</summary><p>Lo pone, junto con Zod, en un trozo aparte que se descarga la primera vez que se dibuja el formulario. La primera carga bajó de 103,86 a 84,60 kB comprimidos: 19,26 kB menos.</p></details><details><summary>¿Por qué la lista virtual pone <code>aria-rowcount</code> y <code>aria-rowindex</code>?</summary><p>Porque el DOM solo tiene unas 19 filas; sin esos atributos, el lector de pantalla diría que la tabla tiene 19 filas en lugar de 10 001 y no sabría en cuál está la persona.</p></details><details><summary>Una fila con <code>memo</code> recibe <code>estilo={{ height: 36 }}</code> escrito en el render del padre. ¿Se salta cuando el padre se vuelve a dibujar?</summary><p>No. El objeto se crea nuevo en cada render, <code>Object.is</code> lo ve distinto y React dibuja la fila igual. Hay que crearlo una vez (fuera del componente o con <code>useMemo</code>).</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la caché de ida y vuelta del navegador (<i>back/forward cache</i>, bfcache) y cómo cambia el LCP de una página a la que se vuelve con el botón «Atrás»?<small>Pista: busca «bfcache web.dev».</small></li><li>¿En qué se diferencian gzip y Brotli, y por qué Brotli comprime mejor el texto de la web?<small>Pista: busca «Brotli static dictionary».</small></li><li>¿Qué es la API de <i>Long Animation Frames</i> (LoAF) y qué agrega a las tareas largas para encontrar la causa de un INP malo?<small>Pista: busca «Long Animation Frames API».</small></li><li>¿Por qué HTTP/2 cambió el consejo de juntar todo el JavaScript en un solo archivo?<small>Pista: busca «HTTP/2 multiplexing bundling».</small></li><li>¿Qué hace la propiedad CSS <code>content-visibility: auto</code> y en qué se parece y en qué se diferencia de virtualizar una lista?<small>Pista: busca «content-visibility auto rendering performance».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://web.dev/articles/vitals" target="_blank" rel="noopener">Web Vitals <small>qué son las Core Web Vitals, sus umbrales y el percentil 75, en web.dev, en inglés</small></a><a class="vid" href="https://web.dev/blog/inp-cwv-launch" target="_blank" rel="noopener">Interaction to Next Paint becomes a Core Web Vital on March 12 <small>el anuncio del 12-03-2024 en que INP reemplazó a FID, en inglés</small></a><a class="vid" href="https://web.dev/articles/optimize-inp" target="_blank" rel="noopener">Optimize Interaction to Next Paint <small>las tres partes del INP y qué hacer con cada una, en inglés</small></a><a class="vid" href="https://github.com/GoogleChrome/web-vitals" target="_blank" rel="noopener">web-vitals <small>la biblioteca para medir con usuarios reales, con su API y ejemplos de envío, en inglés</small></a><a class="vid" href="https://react.dev/reference/react/lazy" target="_blank" rel="noopener">lazy <small>la referencia de <code>React.lazy</code> y <code>Suspense</code>, en inglés</small></a><a class="vid" href="https://tanstack.com/virtual/latest" target="_blank" rel="noopener">TanStack Virtual <small>la documentación del virtualizador que usa el panel, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="10-lab-1"]');
+  const $=s=>raiz.querySelector(s);
+  const st={red:'rapida',cpu:4,acc:'escribir',o:{virt:false,split:false,dims:false,prio:false,font:false,dif:false,memo:false}};
+  const RED={rapida:{ttfb:100,bw:1.25},lenta:{ttfb:300,bw:0.2}};
+  const franja=(v,b,m)=>v<=b?'bueno':v<=m?'medio':'malo';
+  const NOM={bueno:'bueno',medio:'necesita mejorar',malo:'malo'};
+  function modelo(){
+    const r=RED[st.red], c=st.cpu, o=st.o;
+    const gz=o.split?84.6:103.9, mn=o.split?270:336;
+    const p={ttfb:r.ttfb, js:gz/r.bw, exec:mn*0.9*c, render:(o.virt?30:1250)*c, base:640};
+    const app=p.ttfb+p.js+p.exec+p.render+p.base;
+    p.fuente=o.font?0:(45/r.bw+r.ttfb);
+    const texto=app+p.fuente;
+    const imgKB=o.prio?60:480, inicio=o.prio?r.ttfb:r.ttfb+p.js;
+    const img=inicio+imgKB/r.bw;
+    p.imagen=Math.max(0,img-texto);
+    const lcp=Math.max(texto,img);
+    const cls=(!o.dims && img>app)?0.18:0.001;
+    let inp;
+    if(st.acc==='escribir') inp=o.virt?24*c+16:(o.dif?95*c+36:200*c+32);
+    else inp=o.virt?10*c+20:(o.memo?32*c+24:115*c+20);
+    const fases=o.virt||(st.acc==='marcar'&&o.memo)?[0.25,0.5,0.25]:[0.1,0.4,0.5];
+    return {p,lcp,cls,inp,fases,img,app};
+  }
+  function tarjeta(id,valor,txt,f){const e=$(id); e.className='f10l1-m '+f; e.querySelector('span').textContent=txt; e.querySelector('small').textContent=NOM[f];}
+  function pintar(){
+    const m=modelo(), p=m.p;
+    const fl=franja(m.lcp,2500,4000), fi=franja(m.inp,200,500), fc=franja(m.cls,0.1,0.25);
+    tarjeta('#f10l1-lcp',m.lcp,(m.lcp/1000).toFixed(1).replace('.',',')+' s',fl);
+    tarjeta('#f10l1-inp',m.inp,Math.round(m.inp)+' ms',fi);
+    tarjeta('#f10l1-cls',m.cls,m.cls.toFixed(3).replace('.',','),fc);
+    const partes=[['TTFB','ttfb','var(--muted)'],['bajar JS','js','var(--c-tra)'],['ejecutar JS','exec','var(--accent)'],['dibujar la lista','render','var(--warm)'],['arranque','base','var(--line)'],['esperar la fuente','fuente','var(--mark)'],['esperar el banner','imagen','var(--good)']];
+    $('#f10l1-tl').innerHTML=partes.map(([n,k,col])=>'<div title="'+n+'" style="flex:'+Math.max(p[k],0)+';background:'+col+'"></div>').join('');
+    $('#f10l1-ley').innerHTML=partes.filter(([n,k])=>p[k]>0).map(([n,k,col])=>'<span><i style="background:'+col+'"></i>'+n+' '+(p[k]/1000).toFixed(2).replace('.',',')+' s</span>').join('');
+    const cols=['var(--muted)','var(--accent)','var(--warm)'];
+    $('#f10l1-ti').innerHTML=m.fases.map((f,i)=>'<div style="flex:'+f+';background:'+cols[i]+'"></div>').join('');
+    let mayor=partes.reduce((a,b)=>p[b[1]]>p[a[1]]?b:a);
+    let txt='<b>LCP '+(m.lcp/1000).toFixed(1).replace('.',',')+' s ('+NOM[fl]+'), INP '+Math.round(m.inp)+' ms ('+NOM[fi]+'), CLS '+m.cls.toFixed(3).replace('.',',')+' ('+NOM[fc]+').</b> ';
+    txt+='Lo que más pesa en el LCP: «'+mayor[0]+'». ';
+    if(fc!=='bueno') txt+='El banner llega después de que React dibujó el panel y, sin tamaño reservado, empuja la lista: eso es el CLS. ';
+    else if(!st.o.dims) txt+='El banner no tiene tamaño, pero llega antes de que se dibuje el panel y no mueve nada. Prueba con la red lenta y la lista virtualizada: cuando el panel se dibuja rápido, el banner llega después y empuja la lista. ';
+    if(fi!=='bueno'&&!st.o.virt) txt+=(st.acc==='escribir'?(st.o.dif?'El filtro diferido ayuda, pero quitar miles de nodos del DOM no se puede interrumpir.':'Cada tecla filtra y vuelve a dibujar miles de filas.'):(st.o.memo?'':'Sin memo, el clic vuelve a dibujar las 10 000 filas.'));
+    if(fl==='bueno'&&fi==='bueno'&&fc==='bueno') txt+='Las tres métricas en la franja buena.';
+    $('#f10l1-out').innerHTML=txt;
+  }
+  function grupo(sel,cb){ $(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return; $(sel).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); cb(b.dataset.v); pintar();}); }
+  grupo('#f10l1-red',v=>st.red=v); grupo('#f10l1-cpu',v=>st.cpu=+v); grupo('#f10l1-acc',v=>st.acc=v);
+  $('#f10l1-opts').addEventListener('change',e=>{const c=e.target.closest('input'); if(c){ st.o[c.dataset.o]=c.checked; pintar(); }});
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="10-lab-2"]');
+  const $=s=>raiz.querySelector(s);
+  const ALTO=36;
+  const PROD=[['Lámpara de mesa modelo A',37.9],['Reloj de pared modelo A',47.9],['Reloj de pared modelo C',13.9],['Reloj de pared modelo D',17.9],['Cafetera modelo A',22.9],['Olla modelo E',67.9],['Parlante modelo D',79.9],['Agenda modelo A',7.9],['Mochila modelo A',13.9],['Bloques modelo B',48.9]];
+  function gen(n){ // la misma secuencia que generarPedidos.js del proyecto (producto, cantidad, cliente, estado)
+    let s=10>>>0; const r=()=> (s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
+    return Array.from({length:n},(_,i)=>{const p=PROD[Math.floor(r()*PROD.length)]; const q=1+Math.floor(r()*3); r(); r(); return [70001+i,q+' × '+p[0],(Math.round(p[1]*100)*q/100).toFixed(2)];}); }
+  let datos=[], virtual=true, overscan=5, ult=null;
+  const lista=$('#f10l2-lista');
+  const fila=(d,top)=>'<div class="f10l2-f"'+(top===undefined?'':' style="position:absolute;transform:translateY('+top+'px)"')+'><span>'+d[0]+'</span><span>'+d[1]+'</span><span>'+d[2]+'</span></div>';
+  function pintarVentana(){
+    const visibles=Math.ceil(lista.clientHeight/ALTO)||7;
+    const desde=Math.max(0,Math.floor(lista.scrollTop/ALTO)-overscan);
+    const hasta=Math.min(datos.length,Math.floor(lista.scrollTop/ALTO)+visibles+overscan);
+    let h='<div style="height:'+(datos.length*ALTO)+'px;position:relative">';
+    for(let i=desde;i<hasta;i++) h+=fila(datos[i],i*ALTO);
+    lista.innerHTML=h+'</div>';
+    return [desde,hasta];
+  }
+  function contar(){ return lista.getElementsByTagName('*').length; }
+  function dibujar(){
+    const n=+$('#f10l2-n').value; datos=gen(n);
+    lista.scrollTop=0;
+    const t0=performance.now();
+    let rango=null;
+    if(virtual) rango=pintarVentana();
+    else lista.innerHTML=datos.map(d=>fila(d)).join('');
+    void lista.offsetHeight; lista.lastElementChild&&lista.lastElementChild.getBoundingClientRect();
+    const ms=performance.now()-t0;
+    ult={n,ms,virtual};
+    actualizar(rango);
+  }
+  function actualizar(rango){
+    const filas=lista.querySelectorAll('.f10l2-f').length;
+    $('#f10l2-filas').textContent=filas.toLocaleString('es');
+    $('#f10l2-nodos').textContent=contar().toLocaleString('es');
+    $('#f10l2-ms').textContent=ult?ult.ms.toFixed(1).replace('.',',')+' ms':'—';
+    let txt='';
+    if(ult){
+      txt='<b>'+ult.n.toLocaleString('es')+' pedidos, '+(ult.virtual?'con':'sin')+' virtualización:</b> '+filas.toLocaleString('es')+' filas en el DOM, creadas y ubicadas en '+ult.ms.toFixed(1).replace('.',',')+' ms en tu navegador. ';
+      txt+= ult.virtual ? (rango?'Se dibujan las filas '+(rango[0]+1)+' a '+rango[1]+'; el resto es un espacio vacío de '+(datos.length*ALTO).toLocaleString('es')+' px que solo da la altura. Desplázate: las filas cambian, la cantidad no.':'') : 'Cada fila existe aunque nadie la vea; elige menos pedidos o activa la virtualización y compara el tiempo.';
+    }
+    $('#f10l2-out').innerHTML=txt||'Presiona «Dibujar».';
+  }
+  lista.addEventListener('scroll',()=>{ if(virtual&&datos.length){ const r=pintarVentana(); actualizar(r); } },{passive:true});
+  $('#f10l2-n').addEventListener('input',()=>{$('#f10l2-on').textContent=(+$('#f10l2-n').value).toLocaleString('es');});
+  $('#f10l2-o').addEventListener('input',()=>{overscan=+$('#f10l2-o').value; $('#f10l2-oo').textContent=overscan; if(virtual&&datos.length) actualizar(pintarVentana());});
+  $('#f10l2-v').addEventListener('change',()=>{virtual=$('#f10l2-v').checked; dibujar();});
+  $('#f10l2-dib').addEventListener('click',dibujar);
+  dibujar();
+})();
+</script>
+</body>
+</html>
